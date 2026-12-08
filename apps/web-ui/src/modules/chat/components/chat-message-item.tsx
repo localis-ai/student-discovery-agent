@@ -6,6 +6,7 @@ import { Check, Copy, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { RenderableBlock } from '../schemas/blocks';
 import { BlockRenderer } from './block-renderer';
+import { splitSuggestions } from './suggestions';
 
 export interface ChatMessageItemProps {
   id?: string;
@@ -15,6 +16,8 @@ export interface ChatMessageItemProps {
   showAvatar?: boolean;
   className?: string;
   onReact?: (id: string | undefined, reaction: 'up' | 'down') => void;
+  /** Có thì gợi ý cuối tin nhắn hiện thành nút bấm; bấm = gửi nội dung gợi ý. */
+  onSuggest?: (text: string) => void;
 }
 
 export function ChatMessageItem({
@@ -25,6 +28,7 @@ export function ChatMessageItem({
   showAvatar = true,
   className,
   onReact,
+  onSuggest,
 }: ChatMessageItemProps) {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [reaction, setReaction] = useState<'up' | 'down' | null>(null);
@@ -45,6 +49,19 @@ export function ChatMessageItem({
       : '');
 
   const hasActions = !isUser && Boolean(textToCopy);
+
+  // Chỉ text block mới mang gợi ý; tách ra để hiện nút và để phần thân không còn dòng "Gợi ý: ...".
+  const split =
+    onSuggest && block?.kind === 'known' && block.block.type === 'text'
+      ? splitSuggestions(block.block.content)
+      : null;
+  const suggestions = split?.suggestions ?? [];
+  const displayBlock: RenderableBlock | undefined =
+    block && split && split.suggestions.length > 0 && block.kind === 'known' && block.block.type === 'text'
+      ? split.body
+        ? { ...block, block: { ...block.block, content: split.body } }
+        : undefined
+      : block;
 
   const handleCopy = async () => {
     if (!textToCopy) return;
@@ -90,11 +107,26 @@ export function ChatMessageItem({
       {showAvatar ? <BotAvatar /> : <div className="w-8 shrink-0" aria-hidden="true" />}
       <div className="min-w-0 flex-1 pt-1">
         <div className="text-[15px] leading-7 text-foreground">
-          {block ? <BlockRenderer block={block} /> : <p className="whitespace-pre-wrap break-words">{text}</p>}
+          {block ? displayBlock && <BlockRenderer block={displayBlock} /> : <p className="whitespace-pre-wrap break-words">{text}</p>}
         </div>
 
+        {suggestions.length > 0 && onSuggest && (
+          <div role="group" aria-label="Gợi ý câu hỏi" className="mt-2 flex flex-wrap gap-2">
+            {suggestions.map((label) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => onSuggest(label)}
+                className="min-h-11 cursor-pointer rounded-full border border-primary/30 bg-primary-subtle px-4 py-2 text-left text-sm font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9 md:py-1.5"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {hasActions && (
-          <div className="-ml-1.5 mt-1 flex items-center gap-0.5 text-muted-foreground transition-opacity duration-200 md:opacity-0 md:focus-within:opacity-100 md:group-hover/msg:opacity-100">
+          <div className="-ml-2.5 mt-1 flex items-center gap-0.5 md:-ml-1.5 text-muted-foreground transition-opacity duration-200 md:opacity-0 md:focus-within:opacity-100 md:group-hover/msg:opacity-100">
             <button
               type="button"
               onClick={handleCopy}
@@ -144,7 +176,7 @@ export function ChatMessageItem({
 }
 
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex h-11 w-11 cursor-pointer md:h-8 md:w-8 items-center justify-center rounded-lg transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Avatar trợ lý, dùng chung cho tin nhắn bot và chỉ báo đang trả lời. */
 export function BotAvatar() {

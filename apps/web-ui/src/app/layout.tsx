@@ -7,8 +7,9 @@ const sans = Be_Vietnam_Pro({ subsets: ['latin', 'vietnamese'], weight: ['400', 
 const mono = IBM_Plex_Mono({ subsets: ['latin', 'vietnamese'], weight: ['400', '500'], variable: '--font-mono', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'SDA',
-  description: 'SDA Frontend',
+  title: 'IHRD Mentor',
+  description: 'Trợ lý hướng nghiệp IHRD',
+  icons: { icon: '/Logo-IHRD.png' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

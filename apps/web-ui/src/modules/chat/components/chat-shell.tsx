@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import { Info, ListChecks, Pencil, Sparkles } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -39,6 +39,23 @@ const INTRO_HIGHLIGHTS = [
   { icon: Sparkles, text: 'Nhận thẻ tính cách' },
 ];
 
+const DEFAULT_THREAD_TITLE = 'IHRD Mentor';
+
+function threadTitle(text: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean || clean === 'Bắt đầu') return DEFAULT_THREAD_TITLE;
+  return clean.length > 40 ? `${clean.slice(0, 40)}…` : clean;
+}
+
+function subscribeOnline(callback: () => void) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+
 const NOT_CONFIGURED_CODES = new Set(['EXPERIENCE_NOT_CONFIGURED', 'ACTIVE_RELEASE_CONFLICT']);
 
 /** Màn hình chat của học sinh (M-UI) theo cấu trúc LKP ChatPage. */
@@ -57,6 +74,11 @@ export function ChatShell() {
   /** Kết quả đã gửi lượt giải thích (`result_id:revision`), để không gửi lặp. */
   const explainedResults = useRef(new Set<string>());
 
+  const isOnline = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const [threads, setThreads] = useState<ChatThreadItem[]>([]);
@@ -111,7 +133,7 @@ export function ChatShell() {
         return [
           {
             id: newId,
-            title: 'IHRD Mentor',
+            title: DEFAULT_THREAD_TITLE,
             time: 'Vừa xong',
           },
           ...prev,
@@ -177,6 +199,12 @@ export function ChatShell() {
       dropFailedEcho.current?.();
       // Echo hiện ngay khi gửi; lượt bị bỏ hẳn (conflict, hết hạn, lỗi không retry) thì gỡ echo đi.
       const [echoId] = appendEntries([{ role: 'user', text: echo }], turnConvId);
+      // Tiêu đề hội thoại lấy từ câu đầu của học sinh để phân biệt trong danh sách.
+      setThreads((prev) =>
+        prev.map((t) =>
+          t.id === turnConvId && t.title === DEFAULT_THREAD_TITLE ? { ...t, title: threadTitle(echo) } : t,
+        ),
+      );
       const dropEcho = () => {
         if (echoId !== undefined) removeEntry(turnConvId, echoId);
       };
@@ -316,6 +344,15 @@ export function ChatShell() {
           onToggleDesktopSidebar={() => setIsDesktopSidebarOpen((prev) => !prev)}
         />
 
+        {!isOnline && (
+          <p
+            role="alert"
+            className="shrink-0 bg-amber-50 px-4 py-2 text-center text-sm font-medium text-amber-900 dark:bg-amber-400/10 dark:text-amber-200"
+          >
+            Bạn đang mất kết nối mạng. Tin nhắn sẽ gửi được khi có mạng trở lại.
+          </p>
+        )}
+
         <div
           ref={threadRef}
           id="thread"
@@ -403,6 +440,7 @@ export function ChatShell() {
                     conversation={view}
                     activity={activity}
                     disabled={busy}
+                    showFreeTextWhenIdle={!isInitial}
                     send={send}
                     onNewSession={startSession}
                   />
@@ -438,6 +476,11 @@ export function ChatShell() {
                         block={entry.block}
                         showAvatar={!isConsecutiveBot}
                         className={staggerClass}
+                        onSuggest={
+                          index === entries.length - 1 && !activity && !busy && view?.status === 'active'
+                            ? (label) => send({ type: 'message', content: { text: label } }, label)
+                            : undefined
+                        }
                       />
                     </li>
                   );
@@ -493,6 +536,7 @@ export function ChatShell() {
                   conversation={view}
                   activity={activity}
                   disabled={busy}
+                  showFreeTextWhenIdle={!isInitial}
                   send={send}
                   onNewSession={startSession}
                 />
