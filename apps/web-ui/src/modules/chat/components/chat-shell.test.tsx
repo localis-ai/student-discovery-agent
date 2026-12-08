@@ -9,6 +9,7 @@ import { splitGreeting } from './greeting';
 import { parseBlock } from '../schemas/blocks';
 import { getChatApi } from '../api';
 import { ApiError } from '@/lib/api/errors';
+import type { TurnResult } from '../schemas/conversation';
 
 const GREETING_HEADING = splitGreeting(GREETING_TEXT).heading;
 
@@ -105,6 +106,37 @@ describe('ChatShell với mock', () => {
     expect(
       await screen.findByLabelText('Mình gọi bạn là gì nhỉ?', {}, TIMEOUT),
     ).toBeInTheDocument();
+  });
+
+  it('sau lượt đầu của Chatflow không có activity: hiện composer để tiếp tục chat tự do', async () => {
+    const api = getChatApi();
+    const chatflowResult: TurnResult = {
+      conversationId: 'conv_mock',
+      revision: 1,
+      turnId: 'resp_chatflow',
+      messageId: 'msg_chatflow',
+      activity: null,
+      blocks: [
+        {
+          kind: 'known',
+          block: {
+            block_id: 'b_chatflow',
+            type: 'text',
+            schema_version: 1,
+            content: 'Chào mừng bạn đến với tư vấn hướng nghiệp.',
+          },
+        },
+      ],
+    };
+    vi.spyOn(api, 'sendTurn').mockResolvedValueOnce(chatflowResult);
+
+    renderShell();
+    fireEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }, TIMEOUT));
+
+    expect(
+      await screen.findByText('Chào mừng bạn đến với tư vấn hướng nghiệp.', {}, TIMEOUT),
+    ).toBeInTheDocument();
+    expect(await screen.findByLabelText('Nhập câu trả lời bằng chữ', {}, TIMEOUT)).toBeInTheDocument();
   });
 
   it('số avatar bot bằng số nhóm tin bot liên tiếp (isConsecutiveBot)', async () => {

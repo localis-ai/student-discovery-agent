@@ -4,6 +4,21 @@ import { ChatMessageItem } from './chat-message-item';
 import { parseBlock } from '../schemas/blocks';
 
 describe('ChatMessageItem', () => {
+  it('hiện gợi ý cuối tin nhắn thành nút và gửi đúng nội dung khi bấm', () => {
+    const block = parseBlock({
+      block_id: 'b1',
+      schema_version: 1,
+      type: 'text',
+      content: 'Bạn muốn biết gì?\n\nGợi ý: Học phí các trường · Cơ hội việc làm',
+    });
+    const onSuggest = vi.fn();
+    render(<ChatMessageItem role="bot" block={block} onSuggest={onSuggest} />);
+
+    expect(screen.queryByText(/Gợi ý:/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cơ hội việc làm' }));
+    expect(onSuggest).toHaveBeenCalledWith('Cơ hội việc làm');
+  });
+
   const originalClipboard = navigator.clipboard;
   const originalExecCommand = document.execCommand;
 

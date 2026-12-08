@@ -17,6 +17,7 @@ interface Props {
   conversation: ConversationView;
   activity: ActivityView | null;
   disabled: boolean;
+  showFreeTextWhenIdle?: boolean;
   send: SendFn;
   onNewSession: () => void;
 }
@@ -25,7 +26,14 @@ interface Props {
  * Khu thao tác duy nhất của học sinh. Mỗi lượt gửi kèm revision của conversation đang hiển thị.
  * Mọi lựa chọn đều lấy từ snapshot server, không suy ra từ transcript (FR-UI-02).
  */
-export function ActivityControls({ conversation, activity, disabled, send, onNewSession }: Props) {
+export function ActivityControls({
+  conversation,
+  activity,
+  disabled,
+  showFreeTextWhenIdle = false,
+  send,
+  onNewSession,
+}: Props) {
   if (conversation.status !== 'active') {
     return (
       <EndedPanel
@@ -47,6 +55,16 @@ export function ActivityControls({ conversation, activity, disabled, send, onNew
   }
 
   if (!activity) {
+    if (showFreeTextWhenIdle) {
+      return (
+        <FreeTextComposer
+          disabled={disabled}
+          placeholder="Hỏi trợ lý hướng nghiệp"
+          onSend={(text) => send({ type: 'message', content: { text } }, text)}
+        />
+      );
+    }
+
     return (
       <Button
         disabled={disabled}

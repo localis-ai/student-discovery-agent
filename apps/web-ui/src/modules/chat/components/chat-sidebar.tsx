@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { ChevronsRight, MessageSquare, Plus, Trash2, X } from 'lucide-react';
 
@@ -49,6 +49,43 @@ export function ChatSidebar({
   }, [isMobileSidebarOpen, onCloseMobileSidebar]);
 
   const isExpanded = isMobileSidebarOpen || isDesktopSidebarOpen;
+  const asideRef = useRef<HTMLElement>(null);
+
+  // Menu mobile là lớp phủ: đưa focus vào trong, giữ Tab trong menu, đóng thì trả focus về nút đã mở.
+  useEffect(() => {
+    if (!isMobileSidebarOpen) return;
+    const aside = asideRef.current;
+    if (!aside) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusable = () =>
+      Array.from(
+        aside.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'),
+      );
+    (focusable()[0] ?? aside).focus();
+
+    const trapTab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const items = focusable();
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (!aside.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', trapTab);
+    return () => {
+      document.removeEventListener('keydown', trapTab);
+      opener?.focus();
+    };
+  }, [isMobileSidebarOpen]);
 
   return (
     <>
@@ -56,12 +93,18 @@ export function ChatSidebar({
       {isMobileSidebarOpen && (
         <div
           onClick={onCloseMobileSidebar}
+          aria-hidden="true"
           className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm animate-in fade-in duration-200 md:hidden"
         />
       )}
 
       {/* Sidebar container */}
       <aside
+        ref={asideRef}
+        tabIndex={-1}
+        {...(isMobileSidebarOpen
+          ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Thanh bên cuộc trò chuyện' }
+          : {})}
         className={`fixed inset-y-0 left-0 z-50 flex h-full shrink-0 flex-col overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm transition-[width,transform] duration-300 ease-out dark:border-white/5 dark:bg-panel md:static ${
           isMobileSidebarOpen
             ? 'm-3 h-[calc(100%-1.5rem)] w-[288px] translate-x-0 shadow-2xl md:m-0 md:h-full'
@@ -250,7 +293,7 @@ export function ChatSidebar({
 }
 
 const ICON_BUTTON_CLASS =
-  'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/5';
+  'flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-muted-foreground md:h-10 md:w-10 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-white/5';
 
 function BrandMark() {
   return (
