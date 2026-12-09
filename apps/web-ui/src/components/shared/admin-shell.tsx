@@ -77,7 +77,7 @@ export function AdminShell({ children, account, knowledgeNav }: AdminShellProps)
   // Any navigation (including links inside `knowledgeNav`) closes the mobile menu.
   useEffect(() => setOpen(false), [pathname]);
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="studio-theme flex min-h-screen bg-background">
       <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 border-r bg-sidebar md:block">
         <SidebarBody pathname={pathname} account={account} knowledgeNav={knowledgeNav} />
       </aside>

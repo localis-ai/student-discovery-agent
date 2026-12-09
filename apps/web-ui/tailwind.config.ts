@@ -44,7 +44,13 @@ export default {
         ring: hsl('ring'),
         background: hsl('background'),
         foreground: hsl('foreground'),
-        brand: hsl('brand'),
+        brand: {
+          DEFAULT: hsl('brand'),
+          // SENIUS accents, defined only under .studio-theme (globals.css): decoration, never text.
+          pink: hsl('brand-pink'),
+          lotus: hsl('brand-lotus'),
+          mist: hsl('brand-mist'),
+        },
         primary: {
           DEFAULT: hsl('primary'),
           foreground: hsl('primary-foreground'),
