@@ -22,6 +22,7 @@
 | `CONFLICT_RESPONSE_NOT_CANCELLABLE` | `RESPONSE_NOT_CANCELLABLE` | Read the response and show its final state; do not retry the cancel. |
 | `CONFLICT_REVISION` | `REVISION_CONFLICT` | Reload current state and ask for a new action; do not automatically retry. |
 | `CONFLICT_STALE_CLARIFICATION` | `STALE_CLARIFICATION` | Reload current state and ask for a new action; do not automatically retry. |
+| `CONFLICT_STALE_PROFILE_PROPOSAL` |  | Reload current profile and ask for a new proposal; do not automatically retry. |
 | `CONFLICT_STALE_REPORT` | `STALE_REPORT` | Reload current state and ask for a new action; do not automatically retry. |
 | `CONFLICT_STALE_RESULT_REVISION` | `STALE_RESULT_REVISION` | Reload current state and ask for a new action; do not automatically retry. |
 | `CONFLICT_TURN_IN_PROGRESS` | `TURN_IN_PROGRESS` | Poll GET /responses/{details.response_id} until it finishes, then send again with the new revision. |
@@ -42,6 +43,7 @@
 | `SYS_REQUEST_TIMEOUT` | `REQUEST_TIMEOUT` | Use bounded backoff only when retryable; retain idempotency key and payload. |
 | `SYS_TURN_ABANDONED` | `TURN_ABANDONED` | Send the message again with a new idempotency key. |
 | `SYS_UNAVAILABLE` | `SERVICE_UNAVAILABLE` | For not_configured repair configuration; for dependency_down use bounded backoff and Retry-After when retryable. |
+| `VAL_CONSENT_REQUIRED` |  | Ask the student for explicit consent before submitting contact details. |
 | `VAL_INCOMPATIBLE_RELEASE` | `INCOMPATIBLE_RELEASE` | Show validation feedback and correct the request. |
 | `VAL_INCOMPATIBLE_SCHEMA` | `INCOMPATIBLE_SCHEMA` | Show validation feedback and correct the request. |
 | `VAL_INVALID_ACTIVITY_TRANSITION` | `INVALID_ACTIVITY_TRANSITION` | Show validation feedback and correct the request. |
@@ -49,6 +51,8 @@
 | `VAL_INVALID_INPUT` | `INVALID_INPUT`, `VAL_UNPROCESSABLE` | Show validation feedback and correct the request. |
 | `VAL_INVALID_OPTION` | `INVALID_OPTION` | Show validation feedback and correct the request. |
 | `VAL_INVALID_PASSWORD` |  | Show validation feedback and correct the request. |
+| `VAL_INVALID_PHONE` |  | Show validation feedback and ask for a valid Vietnamese mobile number. |
+| `VAL_INVALID_PROFILE_VALUE` |  | Show validation feedback; ask the student to correct the profile value. |
 | `VAL_INVALID_QUESTION` | `INVALID_QUESTION` | Show validation feedback and correct the request. |
 | `VAL_INVALID_REQUEST` | `INVALID_REQUEST` | Show validation feedback and correct the request. |
 | `VAL_METHOD_NOT_ALLOWED` | `METHOD_NOT_ALLOWED` | Show validation feedback and correct the request. |

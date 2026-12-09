@@ -1,0 +1,297 @@
+{
+  "version": "profile-fields.v1",
+  "fields": [
+    {
+      "key": "display_name",
+      "group": "personal",
+      "kind": "string",
+      "label_vi": "Tên gọi",
+      "min_length": 1,
+      "max_length": 40,
+      "ask_kind": "text"
+    },
+    {
+      "key": "entry_level",
+      "group": "personal",
+      "kind": "enum",
+      "label_vi": "Trình độ hiện tại",
+      "enum": [
+        "thpt_grade_10",
+        "thpt_grade_11",
+        "thpt_grade_12",
+        "thpt_graduated",
+        "trung_cap",
+        "cao_dang",
+        "van_bang_2"
+      ],
+      "enum_labels_vi": {
+        "thpt_grade_10": "Đang học lớp 10",
+        "thpt_grade_11": "Đang học lớp 11",
+        "thpt_grade_12": "Đang học lớp 12",
+        "thpt_graduated": "Đã tốt nghiệp THPT",
+        "trung_cap": "Trung cấp",
+        "cao_dang": "Cao đẳng",
+        "van_bang_2": "Văn bằng 2"
+      },
+      "ask_kind": "form"
+    },
+    {
+      "key": "school_name",
+      "group": "personal",
+      "kind": "string",
+      "label_vi": "Tên trường",
+      "max_length": 120,
+      "ask_kind": "text"
+    },
+    {
+      "key": "class_label",
+      "group": "personal",
+      "kind": "string",
+      "label_vi": "Lớp",
+      "max_length": 20,
+      "ask_kind": "text"
+    },
+    {
+      "key": "home_province",
+      "group": "personal",
+      "kind": "province",
+      "label_vi": "Tỉnh/thành quê quán",
+      "attributes": [
+        {
+          "key": "home_area",
+          "kind": "string",
+          "label_vi": "Khu vực (phường/xã, tên quen gọi)",
+          "max_length": 80
+        }
+      ],
+      "ask_kind": "text"
+    },
+    {
+      "key": "house",
+      "group": "personality",
+      "kind": "personality",
+      "label_vi": "Hệ",
+      "read_only": true,
+      "ask_kind": "form"
+    },
+    {
+      "key": "strengths",
+      "group": "personality",
+      "kind": "personality",
+      "label_vi": "Điểm mạnh",
+      "read_only": true,
+      "ask_kind": "form"
+    },
+    {
+      "key": "traits",
+      "group": "personality",
+      "kind": "personality",
+      "label_vi": "Đặc điểm",
+      "read_only": true,
+      "ask_kind": "form"
+    },
+    {
+      "key": "result_ref",
+      "group": "personality",
+      "kind": "personality",
+      "label_vi": "Kết quả đánh giá",
+      "read_only": true,
+      "ask_kind": "form"
+    },
+    {
+      "key": "gpa_latest",
+      "group": "academic",
+      "kind": "score",
+      "label_vi": "Điểm trung bình năm gần nhất",
+      "min": 0.0,
+      "max": 10.0,
+      "decimals": 1,
+      "ask_kind": "form"
+    },
+    {
+      "key": "subject_scores",
+      "group": "academic",
+      "kind": "subject_scores",
+      "label_vi": "Điểm theo môn",
+      "max_items": 15,
+      "min": 0.0,
+      "max": 10.0,
+      "decimals": 1,
+      "ask_kind": "form"
+    },
+    {
+      "key": "strong_subjects",
+      "group": "academic",
+      "kind": "subject_list",
+      "label_vi": "Môn học mạnh",
+      "max_items": 5,
+      "ask_kind": "text"
+    },
+    {
+      "key": "favorite_subjects",
+      "group": "academic",
+      "kind": "subject_list",
+      "label_vi": "Môn học yêu thích",
+      "max_items": 5,
+      "ask_kind": "text"
+    },
+    {
+      "key": "language_certificates",
+      "group": "academic",
+      "kind": "certificate_list",
+      "label_vi": "Chứng chỉ ngoại ngữ",
+      "enum": [
+        "IELTS",
+        "TOEFL iBT",
+        "TOEIC",
+        "VSTEP",
+        "Cambridge",
+        "other"
+      ],
+      "enum_labels_vi": {
+        "IELTS": "IELTS",
+        "TOEFL iBT": "TOEFL iBT",
+        "TOEIC": "TOEIC",
+        "VSTEP": "VSTEP",
+        "Cambridge": "Cambridge",
+        "other": "Khác"
+      },
+      "ask_kind": "form"
+    },
+    {
+      "key": "other_certificates",
+      "group": "academic",
+      "kind": "text_list",
+      "label_vi": "Chứng chỉ khác",
+      "max_items": 5,
+      "max_length": 200,
+      "ask_kind": "form"
+    },
+    {
+      "key": "achievements",
+      "group": "academic",
+      "kind": "text_list",
+      "label_vi": "Thành tích",
+      "max_items": 5,
+      "max_length": 200,
+      "ask_kind": "form"
+    },
+    {
+      "key": "interested_career_groups",
+      "group": "career",
+      "kind": "career_group_list",
+      "label_vi": "Nhóm ngành quan tâm",
+      "max_items": 5,
+      "ordered": true,
+      "ask_kind": "form"
+    },
+    {
+      "key": "interested_occupations",
+      "group": "career",
+      "kind": "occupation_list",
+      "label_vi": "Nghề quan tâm",
+      "max_items": 10,
+      "ask_kind": "form"
+    },
+    {
+      "key": "shortlisted_programs",
+      "group": "university",
+      "kind": "program_list",
+      "label_vi": "Chương trình đã lưu",
+      "max_items": 10,
+      "ask_kind": "form"
+    },
+    {
+      "key": "budget_tier",
+      "group": "constraints",
+      "kind": "enum",
+      "label_vi": "Học phí dự kiến mỗi năm",
+      "enum": [
+        "under_15m",
+        "15_25m",
+        "25_40m",
+        "over_40m",
+        "undecided"
+      ],
+      "enum_labels_vi": {
+        "under_15m": "Dưới 15 triệu/năm",
+        "15_25m": "15–25 triệu/năm",
+        "25_40m": "25–40 triệu/năm",
+        "over_40m": "Trên 40 triệu/năm",
+        "undecided": "Chưa xác định"
+      },
+      "attributes": [
+        {
+          "key": "budget_is_hard_limit",
+          "kind": "boolean",
+          "label_vi": "Đây là giới hạn cứng",
+          "default": false
+        }
+      ],
+      "ask_kind": "form"
+    },
+    {
+      "key": "study_destination",
+      "group": "constraints",
+      "kind": "enum",
+      "label_vi": "Nơi muốn học",
+      "enum": [
+        "home_province",
+        "other_city",
+        "abroad",
+        "undecided"
+      ],
+      "enum_labels_vi": {
+        "home_province": "Học gần nhà",
+        "other_city": "Thành phố khác trong nước",
+        "abroad": "Nước ngoài",
+        "undecided": "Chưa xác định"
+      },
+      "attributes": [
+        {
+          "key": "target_provinces",
+          "kind": "province",
+          "label_vi": "Tỉnh/thành muốn học",
+          "max_items": 3,
+          "applies_when": "other_city"
+        }
+      ],
+      "ask_kind": "form"
+    },
+    {
+      "key": "study_mode",
+      "group": "constraints",
+      "kind": "enum",
+      "label_vi": "Hình thức học",
+      "enum": [
+        "distance_online",
+        "on_campus_fulltime",
+        "part_time",
+        "no_preference"
+      ],
+      "enum_labels_vi": {
+        "distance_online": "Từ xa/trực tuyến",
+        "on_campus_fulltime": "Chính quy tập trung",
+        "part_time": "Vừa học vừa làm",
+        "no_preference": "Không ưu tiên"
+      },
+      "attributes": [
+        {
+          "key": "study_mode_is_hard",
+          "kind": "boolean",
+          "label_vi": "Đây là điều kiện bắt buộc",
+          "default": false
+        }
+      ],
+      "ask_kind": "form"
+    },
+    {
+      "key": "other_constraints",
+      "group": "constraints",
+      "kind": "string",
+      "label_vi": "Ràng buộc khác",
+      "max_length": 300,
+      "ask_kind": "text"
+    }
+  ]
+}

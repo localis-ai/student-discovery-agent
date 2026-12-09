@@ -22,7 +22,12 @@
             "confirm_answer",
             "edit_answer",
             "explain_result",
-            "select_majors"
+            "select_majors",
+            "confirm_profile",
+            "skip_profile",
+            "submit_profile_form",
+            "submit_contact",
+            "dismiss_contact_invite"
           ],
           "description": "Thao tác học sinh vừa bấm trên giao diện; null khi học sinh gõ chữ."
         },
@@ -63,6 +68,31 @@
             "expired"
           ],
           "description": "Trạng thái hoạt động khám phá đang mở; null khi chưa có."
+        },
+        {
+          "name": "event.action",
+          "type": "string",
+          "nullable": true,
+          "values": [
+            "confirm_profile",
+            "skip_profile",
+            "submit_profile_form",
+            "submit_contact",
+            "dismiss_contact_invite"
+          ],
+          "description": "Sự kiện hồ sơ vừa xảy ra (Product đã ghi xong); null khi lượt không phải sự kiện hồ sơ."
+        },
+        {
+          "name": "event.fields_written",
+          "type": "string_list",
+          "nullable": true,
+          "description": "Các trường hồ sơ vừa được ghi trong sự kiện; null khi lượt không phải sự kiện hồ sơ."
+        },
+        {
+          "name": "event.profile_revision",
+          "type": "number",
+          "nullable": true,
+          "description": "Phiên bản hồ sơ sau sự kiện; null khi không rõ."
         }
       ]
     },
@@ -628,6 +658,98 @@
       }
     },
     {
+      "type": "profile_ask",
+      "title": "Hỏi thêm hồ sơ",
+      "description": "Chọn tối đa 2 thông tin hồ sơ còn thiếu theo thứ tự cấu hình; trường có danh mục thành form, trường chữ ghi vào conv.profile_pending_fields để node sau hỏi bằng lời.",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "anyOf": [
+              {
+                "enum": [
+                  "career_explore",
+                  "university_match",
+                  "report",
+                  "handoff"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_fields": {
+            "default": 2,
+            "maximum": 2,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "exclude": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "type": "array"
+          },
+          "reason": {
+            "default": "để mình tư vấn sát với bạn hơn",
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "skip_if": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "x-widget": "condition_builder"
+          }
+        },
+        "type": "object"
+      },
+      "handles": {
+        "static": [
+          "asked",
+          "none"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "form_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "type": "profile_propose",
       "title": "Đề xuất cập nhật hồ sơ",
       "description": "LLM trích giá trị hồ sơ từ hội thoại; server kiểm và tạo đề xuất, không ghi thẳng vào hồ sơ.",
@@ -635,12 +757,20 @@
         "additionalProperties": false,
         "properties": {
           "fields": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 2,
-            "minItems": 1,
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "pattern": "^\\{\\{\\s*[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+\\s*\\}\\}$",
+                "type": "string"
+              }
+            ]
           },
           "target_step": {
             "anyOf": [
@@ -695,6 +825,77 @@
               "tool_error",
               "kb_unavailable"
             ]
+          }
+        }
+      }
+    },
+    {
+      "type": "contact_invite",
+      "title": "Mời để lại liên hệ",
+      "description": "Xin hệ thống cấp lời mời liên hệ (giới hạn do Product giữ); được phép thì hiện lời mời kèm lợi ích, riêng khi học sinh tự yêu cầu thì hiện thẳng form. Lượt đã hỏi hồ sơ thì không mời.",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "trigger": {
+            "enum": [
+              "assessment_completed",
+              "school_suggested",
+              "fee_answered",
+              "repeated_interest",
+              "student_requested"
+            ],
+            "type": "string"
+          },
+          "benefit": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "trigger",
+          "benefit"
+        ],
+        "type": "object"
+      },
+      "handles": {
+        "static": [
+          "shown",
+          "denied"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "invitation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "phone_guard",
+      "title": "Chặn SĐT gõ trong chat",
+      "description": "Nếu học sinh gõ số điện thoại, hiện form liên hệ điền sẵn số để học sinh kiểm; số không được lưu và bị che trước khi đưa cho model, trace.",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "handles": {
+        "static": [
+          "phone_found",
+          "none"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
           }
         }
       }

@@ -1,0 +1,7 @@
+{
+  "policy_version": "draft-2026-12",
+  "draft": true,
+  "scopes": ["contact", "profile", "personality", "interests"],
+  "summary": "Bạn đồng ý để IHRD và các đối tác tuyển sinh dùng số điện thoại cùng thông tin hồ sơ bạn đã xác nhận để liên hệ tư vấn. Bạn có thể rút lại đồng ý bất cứ lúc nào.",
+  "text_markdown": "**Đồng ý chia sẻ thông tin để được tư vấn** (bản nháp)\n\nKhi tích đồng ý, bạn cho phép IHRD dùng các thông tin sau:\n\n- Số điện thoại (SĐT) bạn nhập\n- Nhóm tuổi của bạn\n- Thông tin hồ sơ bạn đã xác nhận (ví dụ: tỉnh/thành, lớp, điểm, môn học)\n- Kết quả trắc nghiệm tính cách\n- Ngành, nhóm ngành bạn quan tâm\n\n**Để làm gì?** Tư vấn viên IHRD và các đối tác tuyển sinh sẽ liên hệ để tư vấn chọn ngành, chọn trường, học phí và học bổng cho bạn.\n\n**Chia sẻ với ai?** Thông tin được gửi sang hệ thống của IHRD và của đối tác tuyển sinh để họ liên hệ với bạn.\n\n**Lưu ý:** Thông tin đã gửi đi rồi thì không thể thu hồi lại được. Khi bạn rút đồng ý, IHRD sẽ ngừng gửi thông tin mới và báo cho đối tác.\n\n**Rút đồng ý:** Bạn có thể rút đồng ý bất cứ lúc nào, ngay trong cuộc trò chuyện hoặc ở màn hình hồ sơ.\n\n**Nếu bạn dưới 16 tuổi:** Bạn cần có sự đồng ý của bố mẹ hoặc người giám hộ trước khi gửi thông tin."
+}

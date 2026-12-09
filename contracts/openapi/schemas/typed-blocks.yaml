@@ -340,6 +340,126 @@ components:
       additionalProperties: true
       description: Server dựng từ revision knowledge mà model đã thấy trong lượt; value là chuỗi đã định dạng. Server hạ về
         markdown v1 (rồi text v1) nếu client không khai báo knowledge_card trong supported_blocks.
+    ProfileInput:
+      type: object
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [enum, multi_enum, province, subject_list, score, subject_scores, text, certificate_list]}
+      additionalProperties: true
+      description: Kiểu nhập của trường (options, max, maxLength... tùy kind).
+    ProfileConfirmationField:
+      type: object
+      required: [field_key, label, value, display, input]
+      properties:
+        field_key: {type: string, minLength: 1, maxLength: 60}
+        label: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        value: {description: Giá trị đề xuất (JSON bất kỳ theo kiểu của trường)}
+        display: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        attributes: {type: object, additionalProperties: true}
+        input:
+          $ref: '#/components/schemas/ProfileInput'
+      additionalProperties: false
+    ProfileConfirmationBlock:
+      type: object
+      properties:
+        block_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        type: {type: string, enum: [profile_confirmation]}
+        schema_version: {type: integer, enum: [1]}
+        proposal_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        fields:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/ProfileConfirmationField'
+        actions:
+          type: array
+          items: {type: string, enum: [confirm, edit, skip]}
+      required: [block_id, type, schema_version, proposal_id, fields]
+      additionalProperties: false
+      description: Giá trị hồ sơ đề xuất để học sinh xác nhận. Nút gửi confirm_profile (kèm values nếu sửa) hoặc skip_profile.
+        Hạ về text v1 nếu client không khai báo profile_confirmation.
+    ProfileFormAttribute:
+      type: object
+      required: [key, label, kind]
+      properties:
+        key: {type: string, minLength: 1, maxLength: 60}
+        label: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        kind: {type: string, minLength: 1, maxLength: 30}
+      additionalProperties: false
+    ProfileFormField:
+      type: object
+      required: [field_key, label, input]
+      properties:
+        field_key: {type: string, minLength: 1, maxLength: 60}
+        label: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        input:
+          $ref: '#/components/schemas/ProfileInput'
+        attributes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProfileFormAttribute'
+      additionalProperties: false
+    ProfileFormBlock:
+      type: object
+      properties:
+        block_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        type: {type: string, enum: [profile_form]}
+        schema_version: {type: integer, enum: [1]}
+        form_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        reason: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        fields:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/ProfileFormField'
+        actions:
+          type: array
+          items: {type: string, enum: [submit, skip]}
+      required: [block_id, type, schema_version, form_id, reason, fields]
+      additionalProperties: false
+      description: Form hỏi bổ sung hồ sơ. Nút gửi submit_profile_form hoặc skip_profile. Hạ về text v1 nếu client không hỗ trợ.
+    ContactInviteBlock:
+      type: object
+      properties:
+        block_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        type: {type: string, enum: [contact_invite]}
+        schema_version: {type: integer, enum: [1]}
+        invitation_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        benefit: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        actions:
+          type: array
+          items: {type: string, enum: [open_form, dismiss]}
+      required: [block_id, type, schema_version, invitation_id, benefit]
+      additionalProperties: false
+      description: Mời để lại thông tin liên hệ. open_form mở contact_form tại client; dismiss gửi dismiss_contact_invite.
+    ContactPolicy:
+      type: object
+      required: [policy_version, summary, scopes]
+      properties:
+        policy_version: {type: string, minLength: 1, maxLength: 40}
+        summary: {type: string, minLength: 1, maxLength: 2000}
+        scopes:
+          type: array
+          items: {type: string, enum: [contact, profile, personality, interests]}
+      additionalProperties: false
+    ContactFormBlock:
+      type: object
+      properties:
+        block_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        type: {type: string, enum: [contact_form]}
+        schema_version: {type: integer, enum: [1]}
+        invitation_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        prefill_phone: {type: string, nullable: true, maxLength: 20, description: Số học sinh gõ trong chat; không được lưu và không xuất hiện trong bản hạ text.}
+        policy:
+          $ref: '#/components/schemas/ContactPolicy'
+        age_groups:
+          type: array
+          items: {type: string, enum: [under_16, 16_17, 18_plus]}
+      required: [block_id, type, schema_version, policy]
+      additionalProperties: false
+      description: Form liên hệ. Submit gửi submit_contact. Hạ về text v1 (không kèm prefill_phone) nếu client không hỗ trợ.
     TypedBlock:
       oneOf:
       - $ref: '#/components/schemas/TextBlock'
@@ -351,6 +471,10 @@ components:
       - $ref: '#/components/schemas/AssessmentQuestionBlockV2'
       - $ref: '#/components/schemas/AssessmentClarificationBlockV2'
       - $ref: '#/components/schemas/KnowledgeCardBlock'
+      - $ref: '#/components/schemas/ProfileConfirmationBlock'
+      - $ref: '#/components/schemas/ProfileFormBlock'
+      - $ref: '#/components/schemas/ContactInviteBlock'
+      - $ref: '#/components/schemas/ContactFormBlock'
       discriminator:
         propertyName: type
         mapping:
@@ -361,6 +485,10 @@ components:
           assessment_clarification: '#/components/schemas/AssessmentClarificationBlockVersions'
           personality_card: '#/components/schemas/PersonalityCardBlock'
           knowledge_card: '#/components/schemas/KnowledgeCardBlock'
+          profile_confirmation: '#/components/schemas/ProfileConfirmationBlock'
+          profile_form: '#/components/schemas/ProfileFormBlock'
+          contact_invite: '#/components/schemas/ContactInviteBlock'
+          contact_form: '#/components/schemas/ContactFormBlock'
       description: Backend validates every block. IDs/version ổn định qua replay/history; text không thực thi HTML.
         Unknown block/version → incompatibility có kiểm soát trước submit tiếp.
     AssessmentQuestionBlockV2:

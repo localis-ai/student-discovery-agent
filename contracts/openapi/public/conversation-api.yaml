@@ -233,6 +233,16 @@ paths:
         409 CONFLICT_TURN_IN_PROGRESS với details.response_id. expected_revision cũ trả 409 CONFLICT_REVISION.
         Turn bị bỏ dở quá hạn chuyển failed với SYS_TURN_ABANDONED. Model lỗi không làm failed: Response completed với
         block template. Text dài hơn limits.max_input_chars trả 422 VAL_INVALID_INPUT.
+
+        Interaction hồ sơ (không cần `activity_id`): `confirm_profile`, `skip_profile`, `submit_profile_form`,
+        `submit_contact`, `dismiss_contact_invite`. Product ghi hồ sơ/liên hệ/đồng ý trong một transaction rồi mới
+        chuyển nguyên body cho runtime. Runtime coi đây là lượt sự kiện: không mở, không đổi activity (activity_id /
+        expected_activity_revision nếu gửi kèm bị bỏ qua), không ghi gì vào hồ sơ; chatflow chạy với `sys.query` rỗng,
+        `sys.interaction = action` và `sys.event = {action, fields_written[], profile_revision}`. `fields_written` và
+        `profile_revision` lấy từ `payload.result` (hoặc chính `payload`) nếu Product gửi kèm; không có thì
+        `fields_written = []` và `profile_revision` lấy từ snapshot hồ sơ đọc trong lượt. Mọi khóa payload khác (giá trị
+        hồ sơ, SĐT, đồng ý) bị bỏ ngay khi parse: tin nhắn người dùng lưu ở runtime chỉ là câu mô tả cố định (ví dụ
+        "[Học sinh đã gửi thông tin liên hệ]"), không bao giờ chứa SĐT. Các action khác vẫn bắt buộc `activity_id`.
       security:
         - AnonymousOwner: []
       requestBody:

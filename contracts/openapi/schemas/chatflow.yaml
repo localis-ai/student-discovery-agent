@@ -6,7 +6,7 @@ components:
       description: Định danh ổn định của node, cạnh, biến hoặc persona case.
     ChatflowNodeType:
       type: string
-      enum: [start, if_else, intent_classifier, llm, agent, knowledge_retrieval, tool, profile_propose, assign, answer, goto_flow]
+      enum: [start, if_else, intent_classifier, llm, agent, knowledge_retrieval, tool, profile_ask, profile_propose, contact_invite, phone_guard, assign, answer, goto_flow]
       description: Loại node người dựng luồng dùng được; goto_flow chuyển sang nghiệp vụ khác trong cùng lượt. code, http, vòng lặp và nhánh song song chưa được hỗ trợ (workflow_node_type_unsupported).
     ChatflowVariable:
       type: object
@@ -169,8 +169,8 @@ components:
           description: "Kỳ vọng sau lượt. path khớp chính xác, đúng thứ tự; conv chỉ kiểm các khóa được liệt kê."
           properties:
             path: {type: array, items: {$ref: '#/components/schemas/ChatflowIdentifier'}}
-            blocks_present: {type: array, items: {type: string, enum: [text, markdown, suggestions, assessment_question, assessment_clarification, personality_card, knowledge_card]}}
-            blocks_absent: {type: array, items: {type: string, enum: [text, markdown, suggestions, assessment_question, assessment_clarification, personality_card, knowledge_card]}}
+            blocks_present: {type: array, items: {type: string, enum: [text, markdown, suggestions, assessment_question, assessment_clarification, personality_card, knowledge_card, profile_form, profile_confirmation, contact_invite, contact_form]}}
+            blocks_absent: {type: array, items: {type: string, enum: [text, markdown, suggestions, assessment_question, assessment_clarification, personality_card, knowledge_card, profile_form, profile_confirmation, contact_invite, contact_form]}}
             conv: {type: object, additionalProperties: true}
             proposals: {type: integer, minimum: 0}
             status: {type: string, enum: [completed, fallback]}

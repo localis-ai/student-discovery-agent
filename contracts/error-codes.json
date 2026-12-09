@@ -110,6 +110,11 @@
         "STALE_CLARIFICATION"
       ]
     },
+    "CONFLICT_STALE_PROFILE_PROPOSAL": {
+      "description": "Conflict stale profile proposal.",
+      "ui_action": "Reload current profile and ask for a new proposal; do not automatically retry.",
+      "aliases": []
+    },
     "CONFLICT_STALE_REPORT": {
       "description": "Conflict stale report.",
       "ui_action": "Reload current state and ask for a new action; do not automatically retry.",
@@ -240,6 +245,11 @@
         "SERVICE_UNAVAILABLE"
       ]
     },
+    "VAL_CONSENT_REQUIRED": {
+      "description": "Val consent required.",
+      "ui_action": "Ask the student for explicit consent before submitting contact details.",
+      "aliases": []
+    },
     "VAL_INCOMPATIBLE_RELEASE": {
       "description": "Val incompatible release.",
       "ui_action": "Show validation feedback and correct the request.",
@@ -284,6 +294,16 @@
     "VAL_INVALID_PASSWORD": {
       "description": "Val invalid password.",
       "ui_action": "Show validation feedback and correct the request.",
+      "aliases": []
+    },
+    "VAL_INVALID_PHONE": {
+      "description": "Val invalid phone.",
+      "ui_action": "Show validation feedback and ask for a valid Vietnamese mobile number.",
+      "aliases": []
+    },
+    "VAL_INVALID_PROFILE_VALUE": {
+      "description": "Val invalid profile value.",
+      "ui_action": "Show validation feedback; ask the student to correct the profile value.",
       "aliases": []
     },
     "VAL_INVALID_QUESTION": {
