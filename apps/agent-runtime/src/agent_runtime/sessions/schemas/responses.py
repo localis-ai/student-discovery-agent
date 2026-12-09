@@ -38,7 +38,7 @@ class InteractionPart(ContractModel):
     activity_id: OpaqueId | None = None
     expected_activity_revision: JsonSafeInt | None = None
     action: Literal["set_name", "submit_answer", "confirm_answer", "edit_answer", "explain_result", "select_majors",
-                    "confirm_profile", "skip_profile", "submit_profile_form", "submit_contact",
+                    "confirm_profile", "confirm_profile_review", "skip_profile", "submit_profile_form", "submit_contact",
                     "dismiss_contact_invite"]
     payload: JsonObject
 

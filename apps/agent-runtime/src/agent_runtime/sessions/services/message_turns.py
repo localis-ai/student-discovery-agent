@@ -23,6 +23,7 @@ from agent_runtime.workflow.phones import redact_phones
 # The stored user turn of a profile event: what happened, never what was submitted (no values, no phone).
 PROFILE_EVENT_TEXTS: dict[str, str] = {
     "confirm_profile": "[Học sinh đã xác nhận thông tin hồ sơ]",
+    "confirm_profile_review": "[Học sinh đã xác nhận bảng hồ sơ]",
     "skip_profile": "[Học sinh đã bỏ qua câu hỏi hồ sơ]",
     "submit_profile_form": "[Học sinh đã gửi thông tin hồ sơ]",
     "submit_contact": "[Học sinh đã gửi thông tin liên hệ]",

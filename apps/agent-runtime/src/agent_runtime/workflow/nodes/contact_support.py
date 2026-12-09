@@ -5,7 +5,7 @@ from agent_runtime.sessions.schemas.activity import ContactFormBlock, ContactPol
 from agent_runtime.workflow.nodes.base import NodeContext
 
 # A turn that already asks for profile details asks for nothing else (FR-021: one request per turn).
-PROFILE_BLOCKS = frozenset({"profile_form", "profile_confirmation"})
+PROFILE_BLOCKS = frozenset({"profile_form", "profile_confirmation", "profile_review"})
 
 
 def asked_profile_this_turn(ctx: NodeContext) -> bool:

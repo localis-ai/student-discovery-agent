@@ -445,6 +445,24 @@ class ProfileConfirmationBlock(ContractModel):
     actions: tuple[Literal["confirm", "edit", "skip"], ...] = ("confirm", "edit", "skip")
 
 
+ProfileStep = Literal["career_explore", "university_match", "report", "handoff"]
+
+
+class ProfileReviewItem(ProfileConfirmationField):
+    proposal_id: OpaqueId
+
+
+class ProfileReviewBlock(ContractModel):
+    """All pending proposals of the student at once: confirm_profile_review confirms every item, edit opens the form."""
+    block_id: OpaqueId
+    type: Literal["profile_review"]
+    schema_version: Literal[1]
+    step: ProfileStep
+    lead: Annotated[str, StringConstraints(min_length=1, max_length=300)]
+    items: Annotated[tuple[ProfileReviewItem, ...], Field(min_length=1, max_length=20)]
+    actions: tuple[Literal["confirm", "edit"], ...] = ("confirm", "edit")
+
+
 class ProfileFormAttribute(ContractModel):
     key: Annotated[str, StringConstraints(min_length=1, max_length=60)]
     label: ProfileText
@@ -504,7 +522,8 @@ ClarificationBlock = Annotated[
 ]
 TypedBlock = Annotated[
     TextBlock | MarkdownBlock | SuggestionsBlock | QuestionBlock | ClarificationBlock | PersonalityCardBlock
-    | KnowledgeCardBlock | ProfileConfirmationBlock | ProfileFormBlock | ContactInviteBlock | ContactFormBlock,
+    | KnowledgeCardBlock | ProfileConfirmationBlock | ProfileReviewBlock | ProfileFormBlock
+    | ContactInviteBlock | ContactFormBlock,
     Field(discriminator="type"),
 ]
 

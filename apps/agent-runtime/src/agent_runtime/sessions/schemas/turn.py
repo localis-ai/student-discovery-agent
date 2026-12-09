@@ -113,7 +113,7 @@ class SelectMajorsInteraction(_InteractionBase):
 
 # Profile events: studio-api already wrote the Student Profile (proposal, form, contact, consent, invitation) before
 # forwarding the turn. The runtime writes nothing and touches no activity; the graph only hears what happened.
-ProfileEventAction = Literal["confirm_profile", "skip_profile", "submit_profile_form", "submit_contact",
+ProfileEventAction = Literal["confirm_profile", "confirm_profile_review", "skip_profile", "submit_profile_form", "submit_contact",
                              "dismiss_contact_invite"]
 PROFILE_EVENT_ACTIONS: frozenset[str] = frozenset(ProfileEventAction.__args__)
 _MAX_FIELDS_WRITTEN = 30

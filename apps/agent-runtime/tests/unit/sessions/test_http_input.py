@@ -132,3 +132,29 @@ def test_malformed_raw_target_is_safe_400(raw_path, query):
     assert sent[0]["status"] == 400
     body = json.loads(sent[1]["body"])
     assert body["error"]["code"] == "VAL_INVALID_REQUEST" and body["error"]["details"] is None
+
+
+def _post_status(path, size):
+    app = create_app()
+    sent = []
+    body = {"sent": False}
+
+    async def receive():
+        if body["sent"]:
+            return {"type": "http.disconnect"}
+        body["sent"] = True
+        return {"type": "http.request", "body": b"x" * size, "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "http",
+             "path": path, "raw_path": path.encode(), "query_string": b"", "headers": [],
+             "client": ("127.0.0.1", 123), "server": ("test", 80)}
+    asyncio.run(app(scope, receive, send))
+    return sent[0]["status"]
+
+
+def test_release_routes_accept_large_bodies_but_others_stay_small():
+    assert _post_status("/api/v1/internal/agent-snapshots:validate", 300 * 1024) != 413
+    assert _post_status("/api/v1/internal/conversations", 70 * 1024) == 413

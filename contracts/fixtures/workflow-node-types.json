@@ -30,6 +30,7 @@
             "explain_result",
             "select_majors",
             "confirm_profile",
+            "confirm_profile_review",
             "skip_profile",
             "submit_profile_form",
             "submit_contact",
@@ -81,6 +82,7 @@
           "nullable": true,
           "values": [
             "confirm_profile",
+            "confirm_profile_review",
             "skip_profile",
             "submit_profile_form",
             "submit_contact",

@@ -11,6 +11,7 @@ from agent_runtime.sessions.schemas.activity import (
     KnowledgeCardBlock,
     MarkdownBlock,
     ProfileConfirmationBlock,
+    ProfileReviewBlock,
     ProfileFormBlock,
     SuggestionsBlock,
     TextBlock,
@@ -81,6 +82,10 @@ def _degrade_profile_confirmation(block: ProfileConfirmationBlock) -> TypedBlock
     return _text(block.block_id, f"Mình ghi lại: {' · '.join(parts)}. Đúng không?")
 
 
+def _degrade_profile_review(block: ProfileReviewBlock) -> TypedBlock:
+    return _text(block.block_id, "\n".join([block.lead, *(f"- {item.label}: {item.display}" for item in block.items)]))
+
+
 def _degrade_profile_form(block: ProfileFormBlock) -> TypedBlock:
     return _text(block.block_id, "Bạn cho mình biết thêm: " + ", ".join(item.label for item in block.fields)
                  + ", " + block.reason + " nhé?")
@@ -102,6 +107,7 @@ _DEGRADE: dict[str, Callable[[TypedBlock], TypedBlock]] = {
     "suggestions": _degrade_suggestions,
     "knowledge_card": _degrade_knowledge_card,
     "profile_confirmation": _degrade_profile_confirmation,
+    "profile_review": _degrade_profile_review,
     "profile_form": _degrade_profile_form,
     "contact_invite": _degrade_contact_invite,
     "contact_form": _degrade_contact_form,
