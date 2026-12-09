@@ -10,13 +10,13 @@ from agent_runtime.agent.model import SystemMessage, UserMessage
 from agent_runtime.sessions.schemas.activity import ProfileConfirmationBlock
 from agent_runtime.sessions.schemas.common import ContractModel
 from agent_runtime.sessions.schemas.release import PROFILE_FIELD_LABELS, profile_field_keys
-from agent_runtime.sessions.schemas.workflow import value_fits
 from agent_runtime.workflow.effects import AssignConv, ProfileProposal
 from agent_runtime.workflow.nodes.base import NodeContext, NodeError, NodeResult, NodeSpec
 from agent_runtime.workflow.nodes.model_support import invoke, node_settings
 from agent_runtime.workflow.nodes.profile_ask import PENDING_VARIABLE
 from agent_runtime.workflow.registry import register
 from agent_runtime.workflow.templates import PLACEHOLDER, render
+from agent_runtime.workflow.variables import value_fits
 
 MAX_FIELDS = 2
 # A single placeholder whose value is the list of field keys, e.g. "{{conv.profile_pending_fields}}".

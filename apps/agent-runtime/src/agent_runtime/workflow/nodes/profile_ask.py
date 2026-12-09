@@ -21,12 +21,12 @@ from agent_runtime.sessions.schemas.release import (
     ProfileFieldKey,
     ProfileStep,
 )
-from agent_runtime.sessions.schemas.workflow import value_fits
 from agent_runtime.workflow.effects import AssignConv
 from agent_runtime.workflow.expressions import ExpressionError, evaluate, parse
 from agent_runtime.workflow.nodes.base import NodeContext, NodeResult, NodeSpec
 from agent_runtime.workflow.registry import register
 from agent_runtime.workflow.templates import render
+from agent_runtime.workflow.variables import value_fits
 
 PENDING_VARIABLE = "profile_pending_fields"
 # FR-010's default order, used when the agent snapshot configures none.
