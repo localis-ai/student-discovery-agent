@@ -165,6 +165,15 @@ describe('student profile screen API (integration)', () => {
     expect(view.consent.status).toBe('withdrawn');
   });
 
+  it('GET: an owner with only pending proposals sees them (200), with an empty profile', async () => {
+    await db().transaction((tx) => createProposal(tx, { ownerId: OTHER, conversationId: CONV, fields: [{ field_key: 'gpa_latest', value: 8.5 }] }));
+    const res = await call('GET', '/me/student-profile', OTHER);
+    expect(res.status).toBe(200);
+    const { data } = await res.json() as { data: any };
+    expect(data.profile_revision).toBe(0);
+    expect(data.pending_proposals).toEqual([expect.objectContaining({ fields: [expect.objectContaining({ field_key: 'gpa_latest', value: 8.5 })] })]);
+  });
+
   it('another owner never sees this profile (404) and cannot withdraw it', async () => {
     await seed();
     expect((await call('GET', '/me/student-profile', OTHER)).status).toBe(404);

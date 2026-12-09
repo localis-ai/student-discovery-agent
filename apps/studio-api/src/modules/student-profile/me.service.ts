@@ -87,15 +87,16 @@ function editableDescription(def: FieldDef): Pick<MeFieldView, 'input' | 'attrib
 
 /**
  * The owner's whole profile by group (every student-editable field, filled or not, so the student can also add a
- * value), pending proposals of every conversation, masked contact and consent state. 404 when the owner has neither
- * a profile nor a contact (no existence leak).
+ * value), pending proposals of every conversation, masked contact and consent state. 404 when the owner has no
+ * profile, no contact and no pending proposal (no existence leak). Values the chat captured silently are pending
+ * proposals before any field is written, so they alone make the screen exist.
  */
 export async function getMyProfile(db: ProductExecutor, ownerId: string): Promise<MeProfileView> {
   const [record, contact, consent, grant, proposals] = await Promise.all([
     getProfile(db, ownerId), getContact(db, ownerId), latestConsent(db, ownerId), latestGrant(db, ownerId),
     listOwnerPendingProposals(db, ownerId),
   ]);
-  if (!record && !contact) throw new ProductError(404, 'RES_NOT_FOUND', 'Student profile not found');
+  if (!record && !contact && proposals.length === 0) throw new ProductError(404, 'RES_NOT_FOUND', 'Student profile not found');
 
   const stored = new Map((record?.fields ?? []).map((f) => [f.field_key, f]));
   const groups = GROUPS.map(({ group, label }) => {
