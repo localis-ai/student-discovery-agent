@@ -145,7 +145,7 @@ def test_volunteered_fields_already_in_the_profile_are_not_asked_for():
     result, model, _ = volunteer(profile={"display_name": "Minh", "entry_level": "thpt_grade_11"},
                                  said='{"home_province": "Cần Thơ"}')
     asked = model.calls[0][0][0].text
-    assert "home_province" in asked and "display_name" not in asked and "entry_level" not in asked
+    assert "- home_province (" in asked and "- display_name (" not in asked and "- entry_level (" not in asked
 
 
 def test_a_complete_profile_makes_no_model_call():
@@ -202,3 +202,50 @@ def test_seed_propose_nodes_carry_the_school_name_instruction():
     seed = json.loads((CATALOG.parents[2] / "infra/local-releases/agent.json").read_text(encoding="utf-8"))
     nodes = [n for f in seed["workflow"]["flows"] for n in f["nodes"] if n["type"] == "profile_propose"]
     assert nodes and all("school_name" in n["config"]["instructions"] for n in nodes)
+
+
+def test_silent_proposals_show_no_block():
+    node = {**VOLUNTEER, "config": {**VOLUNTEER["config"], "silent": True}}
+    wf = workflow([node], [], variables=[PENDING])
+    scope = scope_for(wf, query="mình tên Minh", conv={"profile_pending_fields": []})
+    _, result, _, _ = run_node(node, wf, model=FakeModel(ModelReply(text='{"display_name": "Minh"}')), scope=scope, profile=Recording())
+    assert result.handle == "proposed" and result.blocks == ()
+
+
+def test_volunteered_fields_are_read_even_while_a_field_is_pending():
+    node = {**VOLUNTEER, "config": {**VOLUNTEER["config"], "volunteered": ["gpa_latest", "language_certificates"]}}
+    wf = workflow([node], [], variables=[PENDING])
+    scope = scope_for(wf, query="GPA em 8.9, IELTS 7.0", conv={"profile_pending_fields": ["home_province"]})
+    model = FakeModel(ModelReply(text='{"gpa_latest": 8.9}'))
+    run_node(node, wf, model=model, scope=scope, profile=Recording())
+    asked = model.calls[0][0][0].text
+    assert "home_province" in asked and "gpa_latest" in asked and "language_certificates" in asked
+
+
+def test_more_than_two_values_become_several_proposals():
+    port = Recording()
+    node = {**VOLUNTEER, "config": {**VOLUNTEER["config"], "silent": True, "volunteered": list(PREFERENCES)}}
+    wf = workflow([node], [], variables=[PENDING])
+    scope = scope_for(wf, query="...", conv={"profile_pending_fields": []})
+    said = '{"display_name": "Hà", "entry_level": "thpt_grade_12", "school_name": "Chu Văn An", "home_province": "Hà Nội", "strong_subjects": ["Toán"]}'
+    _, result, _, _ = run_node(node, wf, model=FakeModel(ModelReply(text=said)), scope=scope, profile=port)
+    assert [list(c[0]) for c in port.calls] == [["display_name", "entry_level"], ["school_name", "home_province"], ["strong_subjects"]]
+    assert result.handle == "proposed"
+
+
+def test_context_is_given_to_the_extractor():
+    node = {**VOLUNTEER, "config": {**VOLUNTEER["config"], "context": "{{sys.last_reply}}"}}
+    wf = workflow([node], [], variables=[PENDING])
+    scope = scope_for(wf, query="Huế", conv={"profile_pending_fields": []}, sys={"last_reply": "Bạn ở tỉnh nào nè?"})
+    model = FakeModel(ModelReply(text='{"home_province": "Huế"}'))
+    run_node(node, wf, model=model, scope=scope, profile=Recording())
+    user = model.calls[0][0][1].text
+    assert "Bạn ở tỉnh nào nè?" in user and "Huế" in user
+
+
+def test_extraction_rules_guard_names_levels_and_parents():
+    _, _, model = propose(pending=("display_name", "entry_level"), said="{}", query="x")
+    system = model.calls[0][0][0].text
+    assert "tên người" in system and "admin" in system.lower()
+    assert "điểm của một lớp không phải lớp đang học" in system
+    assert "cháu" in system and "con" in system

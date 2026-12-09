@@ -801,12 +801,20 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 12,
+            "maxItems": 16,
             "type": "array"
           },
           "input": {
             "default": "{{sys.query}}",
             "type": "string"
+          },
+          "context": {
+            "default": "",
+            "type": "string"
+          },
+          "silent": {
+            "default": false,
+            "type": "boolean"
           },
           "instructions": {
             "default": "",
