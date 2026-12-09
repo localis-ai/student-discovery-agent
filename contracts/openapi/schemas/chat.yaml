@@ -465,7 +465,7 @@ components:
       required: [type, action, payload]
       description: >-
         activity_id bắt buộc với các action của activity (set_name, submit_answer, confirm_answer, edit_answer,
-        explain_result, select_majors); thiếu thì 422. Sự kiện hồ sơ (confirm_profile, skip_profile,
+        explain_result, select_majors); thiếu thì 422. Sự kiện hồ sơ (confirm_profile, confirm_profile_review, skip_profile,
         submit_profile_form, submit_contact, dismiss_contact_invite) không có activity_id: Product ghi hồ sơ trước
         rồi chuyển lượt cho runtime, runtime chạy đồ thị với sys.event và không đổi activity.
       properties:
@@ -479,14 +479,27 @@ components:
         action:
           type: string
           enum: [set_name, submit_answer, confirm_answer, edit_answer, explain_result, select_majors,
-                 confirm_profile, skip_profile, submit_profile_form, submit_contact, dismiss_contact_invite]
-        payload: {type: object}
+                 confirm_profile, confirm_profile_review, skip_profile, submit_profile_form, submit_contact,
+                 dismiss_contact_invite]
+        payload:
+          type: object
+          description: Với confirm_profile_review xem ConfirmProfileReviewPayload.
       anyOf:
         - required: [activity_id]
           properties:
             action: {enum: [set_name, submit_answer, confirm_answer, edit_answer, explain_result, select_majors]}
         - properties:
-            action: {enum: [confirm_profile, skip_profile, submit_profile_form, submit_contact, dismiss_contact_invite]}
+            action: {enum: [confirm_profile, confirm_profile_review, skip_profile, submit_profile_form, submit_contact, dismiss_contact_invite]}
+    ConfirmProfileReviewPayload:
+      type: object
+      additionalProperties: false
+      required: [proposal_ids]
+      properties:
+        proposal_ids: {type: array, minItems: 1, maxItems: 20, uniqueItems: true, items: {type: string, minLength: 1, maxLength: 64}}
+        values: {type: object, additionalProperties: true, description: "field_key -> giá trị đã sửa; thiếu là giữ nguyên"}
+        expected_profile_revision: {type: integer, minimum: 0}
+      description: Payload của interaction confirm_profile_review. All-or-nothing; proposal cũ/không còn chờ trả
+        409 CONFLICT_STALE_PROFILE_PROPOSAL.
     MessageInput:
       type: object
       additionalProperties: false
