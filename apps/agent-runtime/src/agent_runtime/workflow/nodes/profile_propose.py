@@ -48,9 +48,15 @@ HINTS: dict[str, str] = {
 }
 
 
+MAX_VOLUNTEERED = 4
+
+
 class ProfileProposeConfig(ContractModel):
     fields: Annotated[tuple[str, ...], Field(min_length=1, max_length=MAX_FIELDS)] | FieldsTemplate
     target_step: str | None = None
+    # Read when nothing is pending: fields a student often states unasked ("mình tên Minh, lớp 11 ở Cần Thơ"),
+    # extracted only while still missing from the profile. Empty: only the pending fields are read.
+    volunteered: Annotated[tuple[str, ...], Field(max_length=MAX_VOLUNTEERED)] = ()
     input: str = "{{sys.query}}"
     instructions: str = ""
 
@@ -64,6 +70,13 @@ def wanted_fields(ctx: NodeContext, fields: tuple[str, ...] | str) -> list[str]:
         fields = tuple(value) if isinstance(value, list | tuple) else ()
     known = profile_field_keys()
     return [key for key in dict.fromkeys(fields) if isinstance(key, str) and key in known][:MAX_FIELDS]
+
+
+def volunteered_fields(ctx: NodeContext, keys: tuple[str, ...]) -> list[str]:
+    """Catalog keys of ``volunteered`` the profile has no value for yet, in their configured order."""
+    known = profile_field_keys()
+    return [key for key in dict.fromkeys(keys)
+            if key in known and ctx.scope.get(f"profile.{key}") in (None, "", [], {})]
 
 
 def _system(fields: list[str], instructions: str) -> str:
@@ -99,7 +112,10 @@ def _clear_pending(ctx: NodeContext, proposed: list[str]) -> tuple[AssignConv, .
 def run(ctx: NodeContext, config: ProfileProposeConfig) -> NodeResult:
     fields = wanted_fields(ctx, config.fields)
     text = render(config.input, ctx.scope.get)
-    if not fields:  # nothing pending: no model call
+    unasked = not fields
+    if unasked and ctx.budget.llm_calls < ctx.budget.max_llm_calls:  # optional: only while a model call is left
+        fields = volunteered_fields(ctx, config.volunteered)
+    if not fields or (unasked and not text.strip()):  # nothing pending or volunteerable: no model call
         return NodeResult("none", {"fields": []}, input=text, reason={"skipped": "no_fields"})
     reply = invoke(ctx, [SystemMessage(_system(fields, config.instructions)),
                          UserMessage(text or "[Không có tin nhắn]")],
@@ -111,6 +127,7 @@ def run(ctx: NodeContext, config: ProfileProposeConfig) -> NodeResult:
     if not isinstance(found, dict):
         raise NodeError("invalid_output")
     wanted = {key: value for key, value in found.items() if key in fields and value not in (None, "", [], {})}
+    wanted = dict(list(wanted.items())[:MAX_FIELDS])  # a proposal holds at most two fields
     if not wanted:
         return NodeResult("none", {"fields": []}, input=text)
     profile = ctx.ports.profile

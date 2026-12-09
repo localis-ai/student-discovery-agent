@@ -116,3 +116,50 @@ def test_enum_codes_in_the_hints_exist_in_the_catalog():
     for key in ("entry_level", "budget_tier", "study_destination", "study_mode", "language_certificates"):
         for code in fields[key]["enum_labels_vi"]:
             assert code in HINTS[key], (key, code)
+
+
+VOLUNTEER = {"id": "p", "type": "profile_propose",
+             "config": {"fields": "{{conv.profile_pending_fields}}", "target_step": None,
+                        "volunteered": ["display_name", "entry_level", "home_province"]}}
+
+
+def volunteer(*, profile=None, said='{"display_name": "Minh", "home_province": "Cần Thơ"}',
+              query="mình tên Minh, học lớp 11 ở Cần Thơ", port=None):
+    wf = workflow([VOLUNTEER], [], variables=[PENDING])
+    scope = scope_for(wf, query=query, conv={"profile_pending_fields": []}, profile=profile)
+    model = FakeModel(ModelReply(text=said))
+    port = port or Recording()
+    _, result, _, _ = run_node(VOLUNTEER, wf, model=model, scope=scope, profile=port)
+    return result, model, port
+
+
+def test_unasked_volunteered_fields_are_extracted_when_nothing_is_pending():
+    result, model, port = volunteer()
+    assert result.handle == "proposed"
+    asked = model.calls[0][0][0].text
+    assert "display_name" in asked and "entry_level" in asked and "home_province" in asked
+    assert port.calls[0][0] == {"display_name": "Minh", "home_province": "Cần Thơ"}
+
+
+def test_volunteered_fields_already_in_the_profile_are_not_asked_for():
+    result, model, _ = volunteer(profile={"display_name": "Minh", "entry_level": "thpt_grade_11"},
+                                 said='{"home_province": "Cần Thơ"}')
+    asked = model.calls[0][0][0].text
+    assert "home_province" in asked and "display_name" not in asked and "entry_level" not in asked
+
+
+def test_a_complete_profile_makes_no_model_call():
+    result, model, _ = volunteer(profile={"display_name": "Minh", "entry_level": "thpt_grade_11",
+                                          "home_province": "can_tho"})
+    assert result.handle == "none" and model.calls == []
+
+
+def test_at_most_two_volunteered_values_go_into_one_proposal():
+    _, _, port = volunteer(said='{"display_name": "Minh", "entry_level": "thpt_grade_11", "home_province": "Cần Thơ"}')
+    assert list(port.calls[0][0]) == ["display_name", "entry_level"]
+
+
+def test_volunteered_is_bounded():
+    with pytest.raises(ValidationError):
+        from agent_runtime.workflow.nodes.profile_propose import ProfileProposeConfig
+        ProfileProposeConfig(fields=("display_name",), volunteered=("a", "b", "c", "d", "e"))
