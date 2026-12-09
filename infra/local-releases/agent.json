@@ -612,7 +612,12 @@
       "title": "Ghi nhận câu trả lời hồ sơ",
       "config": {
        "fields": "{{conv.profile_pending_fields}}",
-       "target_step": "university_match"
+       "target_step": "university_match",
+       "volunteered": [
+        "display_name",
+        "entry_level",
+        "home_province"
+       ]
       }
      },
      {
@@ -907,7 +912,12 @@
       "title": "Ghi nhận câu trả lời hồ sơ",
       "config": {
        "fields": "{{conv.profile_pending_fields}}",
-       "target_step": "university_match"
+       "target_step": "university_match",
+       "volunteered": [
+        "display_name",
+        "entry_level",
+        "home_province"
+       ]
       }
      },
      {
@@ -1186,7 +1196,12 @@
       "title": "Ghi nhận câu trả lời hồ sơ",
       "config": {
        "fields": "{{conv.profile_pending_fields}}",
-       "target_step": "career_explore"
+       "target_step": "career_explore",
+       "volunteered": [
+        "display_name",
+        "entry_level",
+        "home_province"
+       ]
       }
      },
      {
@@ -1805,7 +1820,12 @@
       "title": "Ghi nhận câu trả lời hồ sơ",
       "config": {
        "fields": "{{conv.profile_pending_fields}}",
-       "target_step": null
+       "target_step": null,
+       "volunteered": [
+        "display_name",
+        "entry_level",
+        "home_province"
+       ]
       }
      },
      {
@@ -1999,6 +2019,15 @@
           "missing": [
            "sys.interaction"
           ]
+         },
+         {
+          "!": [
+           {
+            "missing": [
+             "sys.typed_name"
+            ]
+           }
+          ]
          }
         ]
        }
@@ -2010,7 +2039,7 @@
       "config": {
        "tool": "assessment.set_name",
        "arguments": {
-        "display_name": "{{sys.query}}"
+        "display_name": "{{sys.typed_name}}"
        }
       }
      },
@@ -2153,6 +2182,15 @@
          "missing": [
           "sys.interaction"
          ]
+        },
+        {
+         "!": [
+          {
+           "missing": [
+            "sys.typed_name"
+           ]
+          }
+         ]
         }
        ]
       }
@@ -2160,7 +2198,7 @@
     },
     "examples": [],
     "routable": false,
-    "description": "Lượt học sinh bấm nút trong bài khám phá (nhập tên, chọn đáp án, xem kết quả) hoặc gõ tên khi bài đang chờ tên."
+    "description": "Lượt học sinh bấm nút trong bài khám phá (nhập tên, chọn đáp án, xem kết quả) hoặc gõ đúng một cái tên khi bài đang chờ tên."
    },
    {
     "id": "lien_he",
