@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 
 /**
@@ -8,28 +7,20 @@ import Link from 'next/link';
  */
 export function StudioAuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-background px-4 py-10">
+    <div className="studio-theme relative flex min-h-dvh w-full flex-col items-center justify-center bg-background px-4 py-10">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(hsl(var(--border))_1px,transparent_1px)] [background-size:20px_20px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_75%)]"
       />
 
       <div className="relative w-full max-w-sm">
-        <div className="mb-6 flex items-center justify-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-card p-1.5 shadow-sm">
-            <Image
-              src="/Logo-IHRD.png"
-              alt="Logo IHRD"
-              width={32}
-              height={32}
-              priority
-              className="h-full w-full object-contain"
-            />
-          </div>
-          <div className="leading-tight">
-            <div className="text-base font-semibold text-brand">Agent Studio</div>
-            <div className="text-xs text-muted-foreground">Khu vực quản trị IHRD</div>
-          </div>
+        <div className="mb-6 flex flex-col items-center gap-1">
+          {/* The SVG keeps the kit's 25-unit clear space on every side. 208px wide (artwork ~190px) is a
+              deliberate choice below the kit's 240px print-led minimum, so the form stays the focus.
+              Plain <img>: an SVG needs no optimisation. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/senius-ai.svg" alt="SENIUS AI" width={208} height={124} className="h-auto w-[208px]" />
+          <div className="text-sm font-medium text-muted-foreground">Agent Studio</div>
         </div>
 
         <div className="rounded-xl border bg-card p-6 text-card-foreground shadow-sm sm:p-8">{children}</div>

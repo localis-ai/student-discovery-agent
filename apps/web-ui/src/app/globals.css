@@ -2,8 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Studio is its own product with its own colour: wood green (--primary, #347951) for actions, links and focus, a dark
-   green ink (--brand) for the wordmark. Student chat keeps IHRD blue through .chat-theme below. shadcn names kept; HSL channels. */
+/* Defaults (wood green #347951 actions, dark green --brand) cover the student auth pages. Studio overrides them with
+   SENIUS AI through .studio-theme below; student chat keeps IHRD blue through .chat-theme. shadcn names kept; HSL channels. */
 @layer base {
   :root {
     --background: 220 45% 98%;
@@ -72,6 +72,46 @@
     --warning-subtle: 19 84% 15%;
     --warning-foreground: 34 94% 60%;
     --success-foreground: 152 60% 55%;
+  }
+
+  /* Studio (admin) wears the SENIUS AI identity (SENIUS Brand Identity Kit v0.9.2, 05_Design_System).
+     Set on the root whenever a .studio-theme element is on the page, so Radix portals (dialogs, menus,
+     toasts) rendered outside the shell get it too; student pages never mount .studio-theme.
+     ink #39235E text, violet #7842C5 actions (6.2:1 on white), pink #ED4D98 decoration only (3.4:1, never text). */
+  :root:has(.studio-theme) {
+    --font-sans: var(--font-studio);
+    --background: 225 100% 99%; /* paper #F8FAFF */
+    --foreground: 262 46% 25%; /* ink #39235E */
+    --card: 0 0% 100%;
+    --card-foreground: 262 46% 25%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 262 46% 25%;
+    --primary: 265 53% 52%; /* violet #7842C5 */
+    --primary-foreground: 0 0% 100%;
+    --primary-subtle: 268 100% 96%; /* lavender wash */
+    --secondary: 240 60% 96%;
+    --secondary-foreground: 262 35% 30%;
+    --muted: 240 60% 96%;
+    --muted-foreground: 260 15% 42%;
+    --accent: 268 100% 96%;
+    --accent-foreground: 262 46% 25%;
+    --border: 256 60% 92%; /* periwinkle #C9B6FF, lightened */
+    --input: 256 40% 84%;
+    --ring: 265 53% 52%;
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 262 30% 32%;
+    --brand: 262 46% 25%;
+    --brand-pink: 332 82% 62%; /* #ED4D98 */
+    --brand-lotus: 329 79% 91%; /* #F9D5E8 */
+    --brand-mist: 212 100% 95%; /* #E7F2FF */
+  }
+
+  /* Studio body text sits at 500: at 400 the face reads too light on the pale SENIUS surfaces.
+     Plus Jakarta Sans draws its word space at ~0.17em (UI faces sit near 0.25em), so Vietnamese syllables run
+     together ("tài liệu" reads "tàiliệu"); 0.06em brings it back to ~0.23em. */
+  :root:has(.studio-theme) body {
+    font-weight: 500;
+    word-spacing: 0.06em;
   }
 
   /* Student chat: IHRD blue (#4963a8; #7c9bff in dark), scoped so Studio keeps its own colour. */
