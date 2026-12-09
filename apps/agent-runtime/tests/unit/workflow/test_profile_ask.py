@@ -35,7 +35,9 @@ def test_enrichment_order_decides_without_a_step():
     result, scope = ask()
     assert result.handle == "asked"
     # display_name is text (asked in words), entry_level is a form field
-    assert result.output == {"fields": ["display_name"], "labels": ["Tên gọi"], "form_fields": ["entry_level"]}
+    assert {k: v for k, v in result.output.items() if k != "hint"} == {
+        "fields": ["display_name"], "labels": ["Tên gọi"], "form_fields": ["entry_level"]}
+    assert "Tên gọi" in result.output["hint"]
     form = result.blocks[0]
     assert form.type == "profile_form" and [f.field_key for f in form.fields] == ["entry_level"]
     assert form.reason == "để mình tư vấn sát với bạn hơn" and form.schema_version == 1
@@ -125,3 +127,34 @@ def test_unknown_config_values_are_rejected():
     for config in ({"step": "nope"}, {"exclude": ["not_a_field"]}, {"skip_if": {"bogus": []}}):
         with pytest.raises(ValidationError):
             ask(config)
+
+
+class _RecordingPort(InMemoryProfilePort):
+    def __init__(self):
+        super().__init__()
+        self.form_calls = []
+
+    def request_form(self, field_keys, target_step):
+        self.form_calls.append(list(field_keys))
+        return super().request_form(field_keys, target_step)
+
+
+def test_chat_mode_asks_a_form_field_in_words_without_a_form():
+    port = _RecordingPort()
+    result, _ = ask({"mode": "chat", "max_fields": 1}, settings={"enrichment_order": ["entry_level"]}, port=port)
+    assert result.handle == "asked" and result.blocks == () and port.form_calls == []
+    assert result.output["fields"] == ["entry_level"] and result.output["form_fields"] == []
+    assert "Trình độ hiện tại" in result.output["hint"] and "MỘT câu" in result.output["hint"]
+
+
+def test_chat_mode_skips_form_only_fields():
+    result, _ = ask({"mode": "chat", "max_fields": 1}, settings={"enrichment_order": ["subject_scores"]})
+    assert result.handle == "none"
+
+
+def test_no_question_gives_an_empty_hint():
+    profile = {key: "x" for key in SETTINGS["enrichment_order"]}
+    result, _ = ask({"mode": "chat"}, profile=profile)
+    assert result.output["hint"] == ""
+    result, _ = ask(profile=profile)
+    assert result.output["hint"] == ""

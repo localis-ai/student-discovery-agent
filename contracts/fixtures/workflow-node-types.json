@@ -694,6 +694,14 @@
             ],
             "default": null
           },
+          "mode": {
+            "default": "form",
+            "enum": [
+              "form",
+              "chat"
+            ],
+            "type": "string"
+          },
           "max_fields": {
             "default": 2,
             "maximum": 2,
@@ -758,6 +766,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "hint": {
+            "type": "string"
           }
         }
       }
