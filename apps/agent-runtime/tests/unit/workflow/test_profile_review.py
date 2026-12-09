@@ -1,4 +1,7 @@
 """profile_review: one table of every pending proposal, once per step, before a step that needs the profile."""
+import json
+from pathlib import Path
+
 from agent_runtime.agent.model import FakeModel
 from agent_runtime.sessions.schemas.activity import ContactInviteBlock
 from agent_runtime.workflow.effects import AssignConv
@@ -61,3 +64,38 @@ def test_not_in_the_same_turn_as_a_contact_block():
                               benefit="Tư vấn viên gửi học phí chi tiết")
     result = review({"pending_proposals": PENDING}, state=RunState(blocks_by_node=[("invite", (invite,))]))
     assert result.handle == "none"
+
+
+SEED = json.loads((Path(__file__).resolve().parents[5] / "infra/local-releases/agent.json").read_text(encoding="utf-8"))
+NODES = {n["id"]: (f["id"], n) for f in SEED["workflow"]["flows"] for n in f["nodes"]}
+
+
+def test_seed_captures_silently_everywhere():
+    props = [n for _, n in NODES.values() if n["type"] == "profile_propose"]
+    assert {f for f, n in NODES.values() if n["type"] == "profile_propose"} >= {"hoi_dap", "hoc_phi", "viec_lam",
+                                                                               "tu_van_nhu_cau", "chao_mung"}
+    assert all(n["config"]["silent"] and n["config"]["context"] == "{{sys.last_reply}}" for n in props)
+
+
+def test_seed_reviews_before_school_and_handoff_steps():
+    reviews = {(f, n["config"]["step"]) for f, n in NODES.values() if n["type"] == "profile_review"}
+    assert reviews == {("hoi_dap", "university_match"), ("hoc_phi", "university_match"), ("lien_he", "handoff")}
+    assert any(v["name"] == "profile_reviewed_steps" and v["type"] == "string_list"
+               for v in SEED["workflow"]["variables"])
+
+
+def test_seed_asks_in_words_only():
+    asks = [n for _, n in NODES.values() if n["type"] == "profile_ask" and n["id"] != "ev_ask"]
+    assert asks and all(n["config"].get("mode") == "chat" and n["config"].get("max_fields") == 1 for n in asks)
+    assert "hd_q" not in NODES and "fee_q" not in NODES and "job_q" not in NODES
+
+
+def test_seed_thanks_the_student_for_a_confirmed_review():
+    _, done = NODES["ev_rv_ok"]
+    assert done["config"]["text"] == "Xong rồi nè, mình lưu vào hồ sơ của bạn rồi ✓"
+    assert {"ev_ask", "ev_rst", "ev_txt", "ev_q", "ev_form"}.isdisjoint(NODES)
+
+
+def test_seed_fits_the_draft_body_limit():
+    body = json.dumps({"content": SEED, "expected_revision": 0}, ensure_ascii=False, separators=(",", ":")).encode()
+    assert len(body) < 256 * 1024
