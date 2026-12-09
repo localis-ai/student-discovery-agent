@@ -11,8 +11,8 @@ GOLDEN = Path(__file__).resolve().parents[5] / "contracts/fixtures/workflow-node
 def test_catalog_covers_every_node_type_once_and_in_the_golden_order():
     catalog = node_type_catalog()
     assert [item["type"] for item in catalog["node_types"]] == [
-        "start", "if_else", "intent_classifier", "llm", "agent", "knowledge_retrieval", "tool", "profile_propose",
-        "assign", "answer", "goto_flow"]
+        "start", "if_else", "intent_classifier", "llm", "agent", "knowledge_retrieval", "tool", "profile_ask",
+        "profile_propose", "contact_invite", "phone_guard", "assign", "answer", "goto_flow"]
     assert {item["type"] for item in catalog["node_types"]} == NODE_TYPES == set(registry.REGISTRY) - INTERNAL_NODE_TYPES
 
 
@@ -24,7 +24,9 @@ SAMPLES = {
     "start": {}, "if_else": {"condition": {"==": [{"var": "conv.x"}, 1]}},
     "intent_classifier": {"labels": [{"id": "a", "description": "x"}, {"id": "b", "description": "y"}]},
     "llm": {"prompt": "x"}, "agent": {}, "tool": {"tool": "assessment.start"},
-    "knowledge_retrieval": {"knowledge_base_id": "kb", "query": "q"}, "profile_propose": {"fields": ["a"]},
+    "knowledge_retrieval": {"knowledge_base_id": "kb", "query": "q"}, "profile_ask": {},
+    "profile_propose": {"fields": ["a"]},
+    "contact_invite": {"trigger": "fee_answered", "benefit": "x"}, "phone_guard": {},
     "assign": {"assignments": [{"variable": "conv.x", "operation": "clear"}]}, "answer": {"text": ""},
     "goto_flow": {"flow": "hoc_phi"}}
 
@@ -83,9 +85,12 @@ def test_fixed_value_sets_come_from_the_code_that_produces_them():
     from typing import get_args
 
     from agent_runtime.sessions.schemas.activity import ActivityStatus, StoredInteraction
+    from agent_runtime.sessions.schemas.turn import ProfileEventAction
     from agent_runtime.workflow.constants import OUTCOME_VALUES
 
-    assert _static("sys", "interaction")["values"] == list(get_args(StoredInteraction.model_fields["action"].annotation))
+    assert _static("sys", "interaction")["values"] == [
+        *get_args(StoredInteraction.model_fields["action"].annotation), *get_args(ProfileEventAction)]
+    assert _static("sys", "event.action")["values"] == list(get_args(ProfileEventAction))
     assert _static("sys", "activity_status")["values"] == list(get_args(ActivityStatus))
     assert _static("sys", "interaction_outcome")["values"] == list(OUTCOME_VALUES)
     assert "values" not in _static("sys", "query")

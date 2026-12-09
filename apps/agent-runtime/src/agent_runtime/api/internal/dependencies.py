@@ -23,6 +23,7 @@ from agent_runtime.infrastructure.http.strict_json import read_strict_json
 from agent_runtime.infrastructure.http.trace import request_trace_context
 from agent_runtime.infrastructure.product.delivery import CompositeReleaseSource, HttpProductReleaseSource
 from agent_runtime.infrastructure.product.local_files import LocalReleaseSource
+from agent_runtime.infrastructure.product.profile import HttpProfilePorts
 from agent_runtime.infrastructure.product.releases import ProductUnavailable
 from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.schemas.common import RuntimePolicy
@@ -135,18 +136,36 @@ def _choose_release_source(settings: Settings, local, student_keys: dict[str, by
     if settings.RUNTIME_AGENT_RELEASE_SOURCE != "product":
         return local
     # Fail closed, but say why: names of settings only, never their values.
-    if not (settings.RUNTIME_PRODUCT_URL and settings.RUNTIME_PRODUCT_SIGNING_KEY):
-        logger.error("release source disabled: RUNTIME_PRODUCT_URL or RUNTIME_PRODUCT_SIGNING_KEY is not set")
-        return None
-    try:
-        delivery_key = _decode_key(settings.RUNTIME_PRODUCT_SIGNING_KEY.get_secret_value())
-    except Exception:
-        logger.error("release source disabled: RUNTIME_PRODUCT_SIGNING_KEY is not canonical base64 >=32 bytes")
-        return None
-    if delivery_key in _other_runtime_keys(settings, student_keys):
-        logger.error("release source disabled: RUNTIME_PRODUCT_SIGNING_KEY reuses another runtime key")
+    delivery_key, reason = _product_key(settings, student_keys)
+    if delivery_key is None:
+        logger.error("release source disabled: %s", reason)
         return None
     return HttpProductReleaseSource(settings.RUNTIME_PRODUCT_URL, delivery_key, settings.RUNTIME_PRODUCT_SIGNING_KID)
+
+
+def _product_key(settings: Settings, student_keys: dict[str, bytes]) -> tuple[bytes | None, str | None]:
+    """The runtime -> studio-api signing key, or why there is none (setting names only, never values)."""
+    if not (settings.RUNTIME_PRODUCT_URL and settings.RUNTIME_PRODUCT_SIGNING_KEY):
+        return None, "RUNTIME_PRODUCT_URL or RUNTIME_PRODUCT_SIGNING_KEY is not set"
+    try:
+        key = _decode_key(settings.RUNTIME_PRODUCT_SIGNING_KEY.get_secret_value())
+    except Exception:
+        return None, "RUNTIME_PRODUCT_SIGNING_KEY is not canonical base64 >=32 bytes"
+    if key in _other_runtime_keys(settings, student_keys):
+        return None, "RUNTIME_PRODUCT_SIGNING_KEY reuses another runtime key"
+    return key, None
+
+
+def _build_profiles(settings: Settings, student_keys: dict[str, bytes]) -> HttpProfilePorts | None:
+    """Per-turn Student Profile ports over studio-api; None (every turn gets NullProfilePort) without Product config.
+
+    Independent of the release source: a local-release runtime still reads the profile when Product is configured.
+    """
+    key, reason = _product_key(settings, student_keys)
+    if key is None:
+        logger.warning("student profile disabled: %s", reason)
+        return None
+    return HttpProfilePorts(settings.RUNTIME_PRODUCT_URL, key, settings.RUNTIME_PRODUCT_SIGNING_KID)
 
 
 def _build_index_runner(settings: Settings):
@@ -233,7 +252,9 @@ def build_runtime(settings: Settings) -> RuntimeContainer | None:
         release_source = _choose_release_source(settings, local, keys) or ProductUnavailable()
         product = CompositeReleaseSource(agent=release_source, experience=release_source)
         validator = ExperienceValidator()
-        conversations = ConversationService(uow, product, validator, policy=policy, trace_sink=trace_sink)
+        profiles = _build_profiles(settings, keys)
+        conversations = ConversationService(uow, product, validator, policy=policy, trace_sink=trace_sink,
+                                            profiles=profiles.for_turn if profiles else None)
         store = TurnStore(uow, ActivityPersistence(uow, product, validator), conversations)
         handler = TurnHandler(PinnedAssessmentEngine(), completion=EngineCompletionPort())
         # Imported lazily: provider SDKs load only when a runtime with a database is built.
@@ -260,7 +281,8 @@ def build_runtime(settings: Settings) -> RuntimeContainer | None:
         responses = ResponseService(uow, trace_sink=trace_sink)
         models = functools.cache(build_model_port)
         turns = TurnService(store, handler, models=models, responses=responses,
-                            knowledge=knowledge, trace_sink=trace_sink)
+                            knowledge=knowledge, trace_sink=trace_sink,
+                            profiles=profiles.for_turn if profiles else None)
         debug_runs = DebugRunService(models=models, knowledge=knowledge)
         return RuntimeContainer(policy=policy, verifier=verifier, service_verifier=service_verifier,
             conversations=conversations,

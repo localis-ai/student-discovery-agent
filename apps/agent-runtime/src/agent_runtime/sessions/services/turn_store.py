@@ -13,7 +13,13 @@ from agent_runtime.sessions.repositories.messages import MessageRepository
 from agent_runtime.sessions.repositories.responses import ResponseRepository
 from agent_runtime.sessions.repositories.results import ResultRepository
 from agent_runtime.sessions.repositories.snapshots import SnapshotRepository
-from agent_runtime.sessions.schemas.activity import CommitPatch, NewMessage, StoredInteraction, TypedBlock
+from agent_runtime.sessions.schemas.activity import (
+    CommitPatch,
+    ContactFormBlock,
+    NewMessage,
+    StoredInteraction,
+    TypedBlock,
+)
 from agent_runtime.sessions.schemas.common import ServiceResponse
 from agent_runtime.sessions.schemas.conversation import ConversationRecord
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1
@@ -22,6 +28,7 @@ from agent_runtime.sessions.schemas.turn import (
     ConversationTurnInput,
     ConversationTurnResult,
     MessageTurnInput,
+    ProfileEventInteraction,
     SelectMajorsInteraction,
     SupportedInteraction,
 )
@@ -30,10 +37,16 @@ from agent_runtime.sessions.services.access import AccessPolicy
 from agent_runtime.sessions.services.activity import ActivityPersistence
 from agent_runtime.sessions.services.blocks import project_blocks
 from agent_runtime.sessions.services.conversations import ConversationService
-from agent_runtime.sessions.services.message_turns import MessagePlan, MessageSnapshot, check_explain
+from agent_runtime.sessions.services.message_turns import (
+    PROFILE_EVENT_TEXTS,
+    MessagePlan,
+    MessageSnapshot,
+    check_explain,
+)
 from agent_runtime.sessions.services.results import is_current_result
-from agent_runtime.sessions.services.turn_input import is_supported, turn_fingerprint
+from agent_runtime.sessions.services.turn_input import is_supported, runs_as_message, turn_fingerprint
 from agent_runtime.sessions.services.turn_response import finalize_turn
+from agent_runtime.workflow.phones import redact_phones
 
 OPEN_STATES = {"collecting_name", "in_progress"}
 
@@ -56,6 +69,20 @@ class Begun:
 def _stale_after(agent: AgentSnapshotV1) -> timedelta:
     """An in-progress row older than the agent's turn budget + 30s belongs to a dead process."""
     return timedelta(milliseconds=agent.limits.turn_timeout_ms) + timedelta(seconds=30)
+
+
+def _without_prefill(blocks: tuple[TypedBlock, ...]) -> tuple[TypedBlock, ...]:
+    """A phone typed in chat only rides back on the live response's contact_form (FR-023): never stored."""
+    return tuple(block.model_copy(update={"prefill_phone": None})
+                 if isinstance(block, ContactFormBlock) and block.prefill_phone is not None else block
+                 for block in blocks)
+
+
+def _storable(response: TurnResponse) -> TurnResponse:
+    if response.output is None:
+        return response
+    return response.model_copy(update={"output": response.output.model_copy(
+        update={"blocks": _without_prefill(response.output.blocks)})})
 
 
 def completed(pending: TurnResponse, result: ConversationTurnResult, now) -> TurnResponse:
@@ -116,7 +143,7 @@ class TurnStore:
             running = self.responses.active(session, parent.id)
             if running is not None:
                 raise RuntimeSessionError(409, "TURN_IN_PROGRESS", {"response_id": running.id})
-            if isinstance(request, MessageTurnInput):
+            if isinstance(request, MessageTurnInput):  # a profile event has no text and no activity to check
                 if request.explain is not None:
                     check_explain(snapshot, request.explain)
                 elif len(request.content.text) > snapshot.agent.limits.max_input_chars:
@@ -127,7 +154,7 @@ class TurnStore:
                 activity=ActivitySummary.from_view(view.active_activity) if view.active_activity else None)
             self.responses.insert(session, response=response, owner_id=caller.owner_id,
                 idempotency_key=request.idempotency_key, request_hash=fingerprint, base_revision=parent.revision)
-            chatflow = None if isinstance(request, MessageTurnInput) else self._chatflow_snapshot(session, parent)
+            chatflow = None if runs_as_message(request) else self._chatflow_snapshot(session, parent)
             return Begun(response, request, snapshot, fingerprint, caller.owner_id, chatflow=chatflow)
 
     def _chatflow_snapshot(self, session, parent: ConversationRecord) -> MessageSnapshot | None:
@@ -139,7 +166,7 @@ class TurnStore:
 
     def _snapshot(self, session, parent: ConversationRecord,
                   request: ConversationTurnInput) -> TurnSnapshot | MessageSnapshot:
-        if isinstance(request, MessageTurnInput):
+        if runs_as_message(request):
             return self._message_snapshot(session, parent)
         activity = self.activities.get(session, parent.id, request.activity_id)
         if activity is None:
@@ -226,8 +253,11 @@ class TurnStore:
                                user_turns=self.messages.count_user(session, parent.id))
 
     def commit_message(self, caller: VerifiedCaller, begun: Begun, plan: MessagePlan) -> TurnResponse:
-        """One atomic write: user + assistant messages, the planned activity change and the completed Response."""
-        request: MessageTurnInput = begun.request
+        """One atomic write: user + assistant messages, the planned activity change and the completed Response.
+
+        A profile event stores only its code-owned event text as the user message: never its payload.
+        """
+        request: MessageTurnInput | ProfileEventInteraction = begun.request
         snapshot: MessageSnapshot = begun.snapshot
         with self.uow.begin() as session:
             parent = self._lock_running(session, caller, begun)
@@ -235,15 +265,18 @@ class TurnStore:
             if parent.revision != snapshot.parent.revision:
                 raise self._conflict(session, parent, "conversation", snapshot.parent.revision, parent.revision)
             turn_id = uuid4().hex
-            explain = request.explain
+            event = isinstance(request, ProfileEventInteraction)
+            explain = None if event else request.explain
             user = NewMessage(message_id=begun.response.input_message_id, turn_id=turn_id, role="user", blocks=(),
-                              text=request.content.text if explain is None else None,
+                              text=PROFILE_EVENT_TEXTS[request.action] if event
+                              else redact_phones(request.content.text) if explain is None else None,
                               interaction=None if explain is None else StoredInteraction(
                                   activity_id=explain.activity_id, action="explain_result", question_id=None,
                                   option_id=None, result_id=explain.result_id,
                                   result_revision=explain.result_revision))
-            assistant = NewMessage(message_id=uuid4().hex, turn_id=turn_id, role="assistant", blocks=plan.blocks)
-            if plan.draft is not None:
+            assistant = NewMessage(message_id=uuid4().hex, turn_id=turn_id, role="assistant",
+                                   blocks=_without_prefill(plan.blocks))
+            if plan.draft is not None and not event:
                 current = self.activities.get(session, parent.id, snapshot.activity.id)
                 if current is None or current.revision != snapshot.activity.revision:
                     raise RuntimeSessionError(500, "INTERNAL_ERROR")
@@ -256,7 +289,7 @@ class TurnStore:
                 parent = parent.model_copy(update={"revision": parent.revision + 1,
                                                    "display_name": plan.draft.next_state.display_name})
             else:
-                if plan.start is not None:
+                if plan.start is not None and not event:
                     start = plan.start
                     _, parent, now = self.persistence.insert_activity(session, caller, parent, start.release,
                                                                       start.experience_id, start.algorithm_profile)
@@ -271,9 +304,10 @@ class TurnStore:
             view = self.conversations.view_in_session(session, parent)
             result = ConversationTurnResult(conversation_id=parent.id, revision=parent.revision, turn_id=turn_id,
                 message_id=assistant.message_id, committed_at=now, activity=view.active_activity,
-                blocks=project_blocks(assistant.blocks, parent.capability_snapshot))
+                blocks=project_blocks(plan.blocks, parent.capability_snapshot))
             done = completed(begun.response, result, now)
-            self.responses.finish(session, done)
+            # Stored (replay, GET /responses, history) without the prefill; this live response still carries it.
+            self.responses.finish(session, _storable(done))
         return done
 
     def fail(self, begun: Begun, code: str) -> TurnResponse:

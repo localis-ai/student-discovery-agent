@@ -1,0 +1,118 @@
+"""profile_propose with Product proposals: template fields, catalog hints, a profile_confirmation block."""
+import json
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from agent_runtime.agent.model import FakeModel, ModelReply
+from agent_runtime.workflow.effects import AssignConv, ProfileProposal
+from agent_runtime.workflow.nodes.profile_propose import HINTS
+from agent_runtime.workflow.ports import InMemoryProfilePort, NullProfilePort
+from tests.unit.workflow.helpers import run_node, scope_for, workflow
+
+PENDING = {"name": "profile_pending_fields", "type": "string_list", "default": []}
+TEMPLATE = {"id": "p", "type": "profile_propose",
+            "config": {"fields": "{{conv.profile_pending_fields}}", "target_step": "university_match"}}
+CATALOG = Path(__file__).resolve().parents[5] / "contracts/catalogs/profile-fields.v1.json"
+
+
+class Recording(InMemoryProfilePort):
+    def __init__(self, answer=None):
+        super().__init__()
+        self.calls = []
+        self.answer = answer
+
+    def propose(self, fields, target_step, response_id):
+        self.calls.append((dict(fields), target_step, response_id))
+        if self.answer is not None:
+            return self.answer
+        return {"proposal_id": "prp_9", "fields": [
+            {"field_key": "entry_level", "label": "Trình độ hiện tại", "value": "thpt_grade_11",
+             "display": "Đang học lớp 11", "input": {"kind": "enum"}},
+            {"field_key": "home_province", "label": "Tỉnh/thành quê quán", "value": "dong_thap",
+             "display": "Đồng Tháp", "attributes": {"home_area": "Cái Bè"}, "input": {"kind": "province"}}]}
+
+
+def propose(node=TEMPLATE, *, said='{"entry_level": "thpt_grade_11", "home_province": "Tiền Giang"}',
+            pending=("entry_level", "home_province"), port=None, query="em lớp 11a ở Tiền Giang"):
+    wf = workflow([node], [], variables=[PENDING])
+    scope = scope_for(wf, query=query, conv={"profile_pending_fields": list(pending)})
+    model = FakeModel(ModelReply(text=said))
+    _, result, scope, _ = run_node(node, wf, model=model, scope=scope, profile=port or Recording())
+    return result, scope, model
+
+
+def test_template_fields_are_extracted_proposed_and_shown_as_a_confirmation():
+    port = Recording()
+    result, scope, _ = propose(port=port)
+    assert port.calls == [({"entry_level": "thpt_grade_11", "home_province": "Tiền Giang"}, "university_match", "")]
+    assert result.handle == "proposed"
+    assert result.output == {"proposal_id": "prp_9", "fields": ["entry_level", "home_province"]}
+    block = result.blocks[0]
+    assert block.type == "profile_confirmation" and block.schema_version == 1 and block.proposal_id == "prp_9"
+    assert [(f.field_key, f.value, f.display) for f in block.fields] == [
+        ("entry_level", "thpt_grade_11", "Đang học lớp 11"), ("home_province", "dong_thap", "Đồng Tháp")]
+    assert block.fields[1].attributes == {"home_area": "Cái Bè"}
+    # the normalized values, not the model's raw ones, and the pending list cleared for what was proposed
+    assert result.effects == (
+        ProfileProposal((("entry_level", "thpt_grade_11"), ("home_province", "dong_thap")), "university_match"),
+        AssignConv("profile_pending_fields", []))
+    assert scope.get("conv.profile_pending_fields") == []
+
+
+def test_only_proposed_keys_leave_the_pending_list():
+    answer = {"proposal_id": "prp_1", "fields": [{"field_key": "entry_level", "label": "Trình độ hiện tại",
+                                                  "value": "thpt_grade_11", "display": "Lớp 11",
+                                                  "input": {"kind": "enum"}}]}
+    result, scope, _ = propose(said='{"entry_level": "thpt_grade_11"}', port=Recording(answer))
+    assert result.output["fields"] == ["entry_level"]
+    assert scope.get("conv.profile_pending_fields") == ["home_province"]
+
+
+def test_nothing_pending_makes_no_model_call():
+    result, _, model = propose(pending=())
+    assert result.handle == "none" and result.reason == {"skipped": "no_fields"} and model.calls == []
+
+
+def test_product_rejecting_the_values_is_none_without_a_block():
+    for port in (Recording({}), NullProfilePort(), Recording({"proposal_id": "prp_1", "fields": []})):
+        result, scope, _ = propose(port=port)
+        assert result.handle == "none" and result.blocks == () and result.effects == ()
+        assert scope.get("conv.profile_pending_fields") == ["entry_level", "home_province"]
+
+
+def test_values_for_fields_not_asked_are_dropped_before_product_sees_them():
+    port = Recording()
+    propose(said='{"entry_level": "thpt_grade_11", "budget_tier": "under_15m", "home_province": ""}',
+            port=port)
+    assert port.calls[0][0] == {"entry_level": "thpt_grade_11"}
+
+
+def test_the_prompt_carries_catalog_hints_and_forbids_guessing():
+    _, _, model = propose()
+    system = model.calls[0][0][0].text
+    assert "thpt_grade_11" in system and "'11a'" in system  # class names map to the grade
+    assert "tên cũ" in system  # old province names are fine, Product normalizes
+    assert "không bịa" in system.lower()
+
+
+def test_unknown_keys_in_the_pending_list_are_ignored_and_capped_at_two():
+    port = Recording()
+    propose(pending=("nope", "entry_level", "home_province", "budget_tier"), port=port,
+            said='{"entry_level": "thpt_grade_11", "home_province": "x", "budget_tier": "under_15m"}')
+    assert set(port.calls[0][0]) == {"entry_level", "home_province"}
+
+
+def test_a_fields_template_must_be_a_single_placeholder():
+    node = {**TEMPLATE, "config": {"fields": "hỏi {{conv.profile_pending_fields}}"}}
+    with pytest.raises(ValidationError):
+        propose(node)
+
+
+def test_enum_codes_in_the_hints_exist_in_the_catalog():
+    fields = {item["key"]: item for item in json.loads(CATALOG.read_text(encoding="utf-8"))["fields"]}
+    assert set(HINTS) <= set(fields)
+    for key in ("entry_level", "budget_tier", "study_destination", "study_mode", "language_certificates"):
+        for code in fields[key]["enum_labels_vi"]:
+            assert code in HINTS[key], (key, code)

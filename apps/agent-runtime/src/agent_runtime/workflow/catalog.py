@@ -3,13 +3,14 @@ import json
 from typing import Any, get_args
 
 from agent_runtime.sessions.schemas.activity import ActivityStatus, StoredInteraction
+from agent_runtime.sessions.schemas.turn import ProfileEventAction
 from agent_runtime.workflow import nodes as _nodes  # noqa: F401
 from agent_runtime.workflow import registry
 from agent_runtime.workflow.constants import OUTCOME_VALUES
 
 CATALOG_VERSION = "chatflow.catalog.v1"
-ORDER = ("start", "if_else", "intent_classifier", "llm", "agent", "knowledge_retrieval", "tool", "profile_propose",
-         "assign", "answer", "goto_flow")
+ORDER = ("start", "if_else", "intent_classifier", "llm", "agent", "knowledge_retrieval", "tool", "profile_ask",
+         "profile_propose", "contact_invite", "phone_guard", "assign", "answer", "goto_flow")
 TITLES = {
     "start": ("Bắt đầu", "Điểm vào duy nhất của đồ thị; mỗi lượt chat bắt đầu từ đây."),
     "if_else": ("Rẽ nhánh",
@@ -20,8 +21,17 @@ TITLES = {
     "agent": ("Agent", "Chạy vòng lặp agent với tập con tool đã bật."),
     "knowledge_retrieval": ("Tra cứu Knowledge base", "Tìm đoạn tài liệu trong một knowledge base, có lọc theo metadata."),
     "tool": ("Gọi tool", "Gọi trực tiếp một tool đã bật, không qua model."),
+    "profile_ask": ("Hỏi thêm hồ sơ",
+                    "Chọn tối đa 2 thông tin hồ sơ còn thiếu theo thứ tự cấu hình; trường có danh mục thành form, "
+                    "trường chữ ghi vào conv.profile_pending_fields để node sau hỏi bằng lời."),
     "profile_propose": ("Đề xuất cập nhật hồ sơ",
                         "LLM trích giá trị hồ sơ từ hội thoại; server kiểm và tạo đề xuất, không ghi thẳng vào hồ sơ."),
+    "contact_invite": ("Mời để lại liên hệ",
+                       "Xin hệ thống cấp lời mời liên hệ (giới hạn do Product giữ); được phép thì hiện lời mời kèm lợi ích, "
+                       "riêng khi học sinh tự yêu cầu thì hiện thẳng form. Lượt đã hỏi hồ sơ thì không mời."),
+    "phone_guard": ("Chặn SĐT gõ trong chat",
+                    "Nếu học sinh gõ số điện thoại, hiện form liên hệ điền sẵn số để học sinh kiểm; số không được lưu "
+                    "và bị che trước khi đưa cho model, trace."),
     "assign": ("Gán biến", "Gán giá trị cho biến conv.* để các bước sau (và các lượt sau) đọc lại."),
     "answer": ("Trả lời", "Dựng nội dung gửi cho học sinh từ template và block. Nhánh kết thúc tại đây."),
     "goto_flow": ("Chuyển nghiệp vụ", "Kết thúc nghiệp vụ này và chạy một nghiệp vụ khác ngay trong lượt."),
@@ -31,10 +41,13 @@ HANDLE_SPECS: dict[str, dict[str, Any]] = {
     "intent_classifier": {"static": ["other", "error"], "from_config": {"array": "labels", "id_field": "id"}},
     "llm": {"static": ["success", "error"]}, "agent": {"static": ["success", "handoff", "error"]},
     "knowledge_retrieval": {"static": ["found", "empty", "error"]}, "tool": {"static": ["success", "error"]},
-    "profile_propose": {"static": ["proposed", "none", "error"]}, "assign": {"static": ["next"]},
+    "profile_ask": {"static": ["asked", "none"]},
+    "profile_propose": {"static": ["proposed", "none", "error"]},
+    "contact_invite": {"static": ["shown", "denied"]}, "phone_guard": {"static": ["phone_found", "none"]},
+    "assign": {"static": ["next"]},
     "answer": {"static": []}, "goto_flow": {"static": []}}
 ERROR_TYPE = {"type": "string", "enum": ["", "model_unavailable", "invalid_output", "tool_error", "kb_unavailable"]}
-_ACTIONS = list(get_args(StoredInteraction.model_fields["action"].annotation))
+_ACTIONS = [*get_args(StoredInteraction.model_fields["action"].annotation), *get_args(ProfileEventAction)]
 NAMESPACES = [
     {"name": "sys", "title": "Hệ thống", "access": "read_only", "source": "static", "variables": [
         {"name": "query", "type": "string",
@@ -47,7 +60,13 @@ NAMESPACES = [
         {"name": "client_blocks", "type": "string_list",
          "description": "Các block mà ứng dụng của học sinh hiển thị được."},
         {"name": "activity_status", "type": "string", "nullable": True, "values": list(get_args(ActivityStatus)),
-         "description": "Trạng thái hoạt động khám phá đang mở; null khi chưa có."}]},
+         "description": "Trạng thái hoạt động khám phá đang mở; null khi chưa có."},
+        {"name": "event.action", "type": "string", "nullable": True, "values": list(get_args(ProfileEventAction)),
+         "description": "Sự kiện hồ sơ vừa xảy ra (Product đã ghi xong); null khi lượt không phải sự kiện hồ sơ."},
+        {"name": "event.fields_written", "type": "string_list", "nullable": True,
+         "description": "Các trường hồ sơ vừa được ghi trong sự kiện; null khi lượt không phải sự kiện hồ sơ."},
+        {"name": "event.profile_revision", "type": "number", "nullable": True,
+         "description": "Phiên bản hồ sơ sau sự kiện; null khi không rõ."}]},
     {"name": "conv", "title": "Biến hội thoại", "access": "assign_only", "source": "workflow_variables"},
     {"name": "profile", "title": "Hồ sơ học sinh", "access": "read_only", "source": "profile_catalog"},
     {"name": "result", "title": "Kết quả đánh giá", "access": "read_only", "source": "static", "variables": [

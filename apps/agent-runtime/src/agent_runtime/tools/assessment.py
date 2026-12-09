@@ -2,16 +2,26 @@
 the result. A handoff tool never authors assessment content: its ``settle`` renders the next server block."""
 from collections.abc import Iterator
 from typing import Annotated, Any
+from uuid import uuid4
 
 from pydantic import Field, StringConstraints, model_validator
 from pydantic_core import PydanticCustomError
 
 from agent_runtime.agent.placeholders import render_placeholders
 from agent_runtime.sessions.errors import RuntimeSessionError
+from agent_runtime.sessions.schemas.activity import SuggestionsBlock
 from agent_runtime.sessions.schemas.common import ContractModel, NonEmptyText, OpaqueId
 from agent_runtime.sessions.schemas.turn import SetNameInteraction
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft, TurnSnapshot
-from agent_runtime.sessions.services.message_turns import PROPOSAL_TEXT, MessagePlan, StartPlan, phase, plain_text
+from agent_runtime.sessions.services.message_turns import (
+    KNOWN_NAME_CHIP,
+    KNOWN_NAME_TEXT,
+    PROPOSAL_TEXT,
+    MessagePlan,
+    StartPlan,
+    phase,
+    plain_text,
+)
 from agent_runtime.sessions.services.turn_input import validate_display_name
 from agent_runtime.sessions.services.turn_response import activity_block
 from agent_runtime.tools.kit import Call, Ref, RefPorts, Settle, Tool, ToolError
@@ -65,9 +75,14 @@ def _start_detail(params: StartAssessmentParams, state: Any) -> str:
 def _settle_start(s: Settle) -> MessagePlan:
     chosen = next(item for item in s.params.experiences if item.experience_id == s.handoff.arguments.experience_id)
     release = s.persistence.resolve_experience(s.snapshot.parent, chosen.experience_id, chosen.algorithm_profile)
+    start = StartPlan(release, chosen.experience_id, chosen.algorithm_profile)
+    name = getattr(s.snapshot, "profile_display_name", None)
+    if name:  # FR-PRF-10: offer the saved name; the chip's reply goes through set_name like a typed name
+        chip = SuggestionsBlock(block_id=uuid4().hex, type="suggestions", schema_version=1,
+                                items=[{"label": KNOWN_NAME_CHIP, "message_text": name}])
+        return MessagePlan((*s.blocks, plain_text(KNOWN_NAME_TEXT.format(name=name)), chip), start=start)
     ask = render_placeholders(s.snapshot.agent.templates.ask_name, {"display_name": "bạn"})
-    return MessagePlan((*s.blocks, plain_text(ask)),
-                       start=StartPlan(release, chosen.experience_id, chosen.algorithm_profile))
+    return MessagePlan((*s.blocks, plain_text(ask)), start=start)
 
 
 def _start_refs(params: StartAssessmentParams, ports: RefPorts, agent: Any) -> Iterator[Ref]:

@@ -39,7 +39,8 @@ ASSIGN_SCOPE = "assign chỉ được ghi biến conv.* đã khai báo."
 _NAMES = {"nodes": "node", "edges": "cạnh", "variables": "biến"}
 _STATIC_KINDS = {item["name"]: {v["name"]: v["type"] for v in item["variables"]}
                  for item in NAMESPACES if item["name"] in ("sys", "result")}
-TEMPLATE_FIELDS = {"llm": ("prompt",), "intent_classifier": ("input",), "profile_propose": ("input",),
+TEMPLATE_FIELDS = {"llm": ("prompt",), "intent_classifier": ("input",), "profile_propose": ("input", "fields"),
+                   "profile_ask": ("reason",), "contact_invite": ("benefit",),
                    "answer": ("text",), "knowledge_retrieval": ("query",)}
 
 
@@ -359,6 +360,8 @@ class _Check:
             at = f"{self.at}.nodes[{index}].config"
             if kind == "if_else":
                 self._expression(node_id, config.get("condition"), f"{at}.condition")
+            elif kind == "profile_ask" and config.get("skip_if") is not None:
+                self._expression(node_id, config.get("skip_if"), f"{at}.skip_if")
             for field in TEMPLATE_FIELDS.get(kind, ()):
                 self._template(node_id, config.get(field), f"{at}.{field}")
             if kind == "knowledge_retrieval":

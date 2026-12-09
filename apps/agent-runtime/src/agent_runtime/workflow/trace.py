@@ -53,7 +53,9 @@ class WorkflowTrace(ContractModel):
 
 # Output keys whose values are workflow config or ids, never student text.
 _KEEP = {("if_else", "matched"), ("intent_classifier", "label"), ("knowledge_retrieval", "refs"),
-         ("profile_propose", "fields"), ("profile_propose", "proposal_id"), ("router", "flow"), ("goto_flow", "flow")}
+         ("profile_propose", "fields"), ("profile_propose", "proposal_id"), ("profile_ask", "fields"),
+         ("profile_ask", "labels"), ("profile_ask", "form_fields"),
+         ("contact_invite", "invitation_id"), ("phone_guard", "found"), ("router", "flow"), ("goto_flow", "flow")}
 # Values a model or a tool result could also put under these keys: kept only when they are what the engine wrote.
 _ERROR_TYPES = frozenset({"", *get_args(ErrorType)})
 
@@ -65,7 +67,8 @@ def _handoffs() -> frozenset[str]:
     return frozenset(tool.name for tool in TOOLS.values() if tool.kind == "handoff")
 
 
-_REASON_KEYS = {"label", "steps", "handoff", "assigned", "tool", "fields", "degraded", "method", "flow", "unrecognized"}
+_REASON_KEYS = {"label", "steps", "handoff", "assigned", "tool", "fields", "degraded", "method", "flow", "unrecognized",
+                "asked", "skipped", "pending_saved", "rejected"}  # profile nodes: field keys and fixed codes only
 _SAFE_SYS = {"sys.interaction_outcome", "sys.turn_index", "sys.activity_status"}
 
 

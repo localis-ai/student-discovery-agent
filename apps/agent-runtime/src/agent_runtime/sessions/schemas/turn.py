@@ -111,12 +111,50 @@ class SelectMajorsInteraction(_InteractionBase):
     payload: SelectMajorsPayload
 
 
+# Profile events: studio-api already wrote the Student Profile (proposal, form, contact, consent, invitation) before
+# forwarding the turn. The runtime writes nothing and touches no activity; the graph only hears what happened.
+ProfileEventAction = Literal["confirm_profile", "skip_profile", "submit_profile_form", "submit_contact",
+                             "dismiss_contact_invite"]
+PROFILE_EVENT_ACTIONS: frozenset[str] = frozenset(ProfileEventAction.__args__)
+_MAX_FIELDS_WRITTEN = 30
+
+
+class ProfileEvent(ContractModel):
+    """The non-PII echo of what Product wrote; every other payload key (values, phone, consent) is dropped at parse."""
+    fields_written: Annotated[tuple[Annotated[NonEmptyText, Field(max_length=60)], ...],
+                              Field(max_length=_MAX_FIELDS_WRITTEN)] = ()
+    profile_revision: JsonSafeInt | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def keep_only_the_echo(cls, value):
+        """Read Product's echo from ``payload.result`` (or the payload itself); ignore everything else."""
+        if not isinstance(value, dict):
+            return value
+        source = value.get("result") if isinstance(value.get("result"), dict) else value
+        written = source.get("fields_written")
+        revision = source.get("profile_revision")
+        return {"fields_written": tuple(key for key in written if isinstance(key, str) and key.strip()
+                                        and len(key) <= 60)[:_MAX_FIELDS_WRITTEN]
+                if isinstance(written, list | tuple) else (),
+                "profile_revision": revision if isinstance(revision, int) and not isinstance(revision, bool)
+                and revision >= 0 else None}
+
+
+class ProfileEventInteraction(_TurnBase):
+    """No activity: runs the graph like a message turn with ``sys.event``; never moves an activity."""
+    type: Literal["interaction"]
+    action: ProfileEventAction
+    payload: ProfileEvent
+
+
 InteractionTurnInput = Annotated[
     SetNameInteraction
     | SubmitAnswerInteraction
     | ConfirmAnswerInteraction
     | EditAnswerInteraction
-    | SelectMajorsInteraction,
+    | SelectMajorsInteraction
+    | ProfileEventInteraction,
     Field(discriminator="action"),
 ]
 ConversationTurnInput = Annotated[MessageTurnInput | InteractionTurnInput, Field(discriminator="type")]

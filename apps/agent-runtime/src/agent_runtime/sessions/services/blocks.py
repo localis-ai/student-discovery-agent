@@ -6,8 +6,12 @@ from pydantic import ValidationError
 
 from agent_runtime.sessions.schemas.activity import (
     CapabilitySnapshot,
+    ContactFormBlock,
+    ContactInviteBlock,
     KnowledgeCardBlock,
     MarkdownBlock,
+    ProfileConfirmationBlock,
+    ProfileFormBlock,
     SuggestionsBlock,
     TextBlock,
     TypedBlock,
@@ -69,11 +73,38 @@ def _degrade_knowledge_card(block: KnowledgeCardBlock) -> TypedBlock:
         return _text(block.block_id, markdown_to_text(content))
 
 
+def _degrade_profile_confirmation(block: ProfileConfirmationBlock) -> TypedBlock:
+    parts = []
+    for item in block.fields:
+        area = (item.attributes or {}).get("home_area")
+        parts.append(f"{item.display} ({area})" if isinstance(area, str) and area else item.display)
+    return _text(block.block_id, f"Mình ghi lại: {' · '.join(parts)}. Đúng không?")
+
+
+def _degrade_profile_form(block: ProfileFormBlock) -> TypedBlock:
+    return _text(block.block_id, "Bạn cho mình biết thêm: " + ", ".join(item.label for item in block.fields)
+                 + ", " + block.reason + " nhé?")
+
+
+def _degrade_contact_invite(block: ContactInviteBlock) -> TypedBlock:
+    return _text(block.block_id, f"{block.benefit}. Nếu bạn muốn, hãy nhắn \"Tư vấn\" để để lại thông tin liên hệ.")
+
+
+def _degrade_contact_form(block: ContactFormBlock) -> TypedBlock:
+    # prefill_phone is deliberately dropped: the number must never be echoed into stored text.
+    return _text(block.block_id, "Để tư vấn viên liên hệ, bạn mở phần thông tin liên hệ trên ứng dụng "
+                                 "phiên bản mới nhé.")
+
+
 # Text v1 is mandatory at conversation create, so every chain ends in a renderable block.
 _DEGRADE: dict[str, Callable[[TypedBlock], TypedBlock]] = {
     "markdown": _degrade_markdown,
     "suggestions": _degrade_suggestions,
     "knowledge_card": _degrade_knowledge_card,
+    "profile_confirmation": _degrade_profile_confirmation,
+    "profile_form": _degrade_profile_form,
+    "contact_invite": _degrade_contact_invite,
+    "contact_form": _degrade_contact_form,
 }
 # Stored canonically whatever the capability; projected to a supported fallback on output.
 DEGRADABLE_TYPES = frozenset(_DEGRADE)

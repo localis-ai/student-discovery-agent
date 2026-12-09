@@ -288,3 +288,30 @@ def test_explicit_manifest_without_text_v1_is_rejected_after_replay_guards(rig, 
     assert (error.value.status, error.value.code, error.value.details) == (*want, None)
     assert rig[4].resolve_calls == resolved_before
     assert counts(rig) == ((1, 1, 1, 1) if existing else (0, 0, 0, 0))
+
+
+def test_a_saved_profile_name_greets_the_student_and_replays_unchanged(rig, validator):
+    """FR-PRF-10: the profile is read for the conversation being created; the replay keeps the stored greeting."""
+    from agent_runtime.workflow.ports import InMemoryProfilePort
+
+    rig[4].agent = agent_release(content={"greeting_text": "Chào {{display_name}}! Mình là Mentor.",
+                                          "allowed_activity_profiles": ["personality_assessment"]})
+    reads = []
+    profile = InMemoryProfilePort({"display_name": "Ngân"})
+
+    def profiles(owner_id, conversation_id):
+        reads.append((owner_id, conversation_id))
+        return profile
+
+    service = ConversationService(rig[1], rig[4], validator, policy=RuntimePolicy(environment="demo"),
+                                  clock=rig[2], profiles=profiles)
+    first = service.create(rig[3], CreateConversationInput(idempotency_key="named"))
+    assert first.data["blocks"][0]["content"] == "Chào Ngân! Mình là Mentor."
+    assert reads == [("owner", first.data["conversation"]["id"])]
+    profile.record_display_name("Kim Ngân")
+    replay = service.create(rig[3], CreateConversationInput(idempotency_key="named"))
+    assert replay.data == first.data and len(reads) == 1  # a replay never reads the profile again
+    anonymous = ConversationService(rig[1], rig[4], validator, policy=RuntimePolicy(environment="demo"),
+                                    clock=rig[2], profiles=lambda owner_id, conversation_id: InMemoryProfilePort())
+    other = anonymous.create(rig[3], CreateConversationInput(idempotency_key="anon"))
+    assert other.data["blocks"][0]["content"] == "Chào bạn! Mình là Mentor."

@@ -3,6 +3,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import UTC, datetime
 from time import monotonic_ns
 from typing import Literal
 
@@ -14,19 +15,25 @@ from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.schemas.common import ServiceResponse
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1
 from agent_runtime.sessions.schemas.responses import TurnResponse
-from agent_runtime.sessions.schemas.turn import ConversationTurnInput, MessageTurnInput, SelectMajorsInteraction
+from agent_runtime.sessions.schemas.turn import (
+    ConversationTurnInput,
+    SelectMajorsInteraction,
+    SetNameInteraction,
+)
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
 from agent_runtime.sessions.schemas.workflow import Workflow
 from agent_runtime.sessions.services.chatflow_turns import (
     knowledge_base_ids_of,
     plan_from_run,
     post_handler,
+    run_event_turn,
     run_interaction_turn,
     run_message_turn,
 )
-from agent_runtime.sessions.services.message_turns import MessageSnapshot
+from agent_runtime.sessions.services.message_turns import MessageSnapshot, known_display_name
 from agent_runtime.sessions.services.responses import ResponseService
 from agent_runtime.sessions.services.turn_handlers import TurnHandler
+from agent_runtime.sessions.services.turn_input import is_profile_event, runs_as_message
 from agent_runtime.sessions.services.turn_store import Begun, TurnCancelled, TurnStore
 from agent_runtime.sessions.trace import describe_metadata, emit_trace
 from agent_runtime.tools.kit import TurnWorld
@@ -74,9 +81,11 @@ def describe_response(subject: tuple[Begun, TurnResponse]) -> dict:
 class TurnService:
     def __init__(self, store: TurnStore, handler: TurnHandler, *, models: Callable[[str], ModelPort] | None = None,
                  responses: ResponseService | None = None, knowledge: KnowledgePort | None = None,
-                 trace_sink=None, clock=time.monotonic, profile: ProfilePort | None = None):
+                 trace_sink=None, clock=time.monotonic, profile: ProfilePort | None = None,
+                 profiles: Callable[[str, str, str], ProfilePort] | None = None):
         self.store = store
-        self.profile = profile
+        self.profile = profile  # one port for every turn (tests, local); ``profiles`` wins when set
+        self.profiles = profiles  # (owner_id, conversation_id, response_id) -> a port bound to that turn
         self.handler = handler
         self.models = models or (lambda provider: UnconfiguredModel())
         # Cancel polling reads the same rows the store writes.
@@ -186,17 +195,31 @@ class TurnService:
         if searches:
             observed["knowledge"] = searches
 
+    def _profile_for(self, caller: VerifiedCaller, begun: Begun) -> ProfilePort | None:
+        """This turn's profile port: owner from the verified caller context, never from the request or the model."""
+        if self.profiles is None:
+            return self.profile
+        try:
+            return self.profiles(caller.owner_id, begun.response.conversation_id, begun.response.id)
+        except Exception as error:  # a port that cannot be built is no profile, never a failed turn
+            logger.warning("student profile port unavailable: %s", type(error).__name__)
+            return None
+
     def _run(self, caller: VerifiedCaller, begun: Begun, on_event, observed: dict) -> TurnResponse:
         request, snapshot = begun.request, begun.snapshot
-        if not isinstance(request, MessageTurnInput):
+        profile = self._profile_for(caller, begun)
+        if not runs_as_message(request):
             # begin returns a snapshot only for supported interactions.
             draft = self.handler.prepare(snapshot, request)  # a rejected interaction raises here; no graph runs
             if begun.chatflow is None:  # mode = agent: a button press never calls the model
                 response = self.store.commit(caller, begun, draft)
             else:
-                response = self._run_interaction(caller, begun, draft, on_event, observed)
-            self._record_selection(request)
+                response = self._run_interaction(caller, begun, draft, on_event, observed, profile)
+            self._record_selection(request, profile)
+            self._record_projections(begun, request, draft, response, profile)
             return response
+        if profile is not None:  # the cached per-turn read; an assessment start offers the saved name (FR-PRF-10)
+            snapshot = replace(snapshot, profile_display_name=known_display_name(profile.snapshot()))
         agent = snapshot.agent
         if agent.model:
             observed["provider"] = agent.model.provider
@@ -204,28 +227,64 @@ class TurnService:
         deadline = self._clock() + agent.limits.turn_timeout_ms / 1000  # field reads count against the turn budget
         fields = self._fields(agent)
         toolbox = open_turn(TurnWorld(snapshot, self.knowledge, fields))
-        run, used, workflow = run_message_turn(
+        # A profile event (Product already wrote the profile) runs like a message: no activity, sys.event set.
+        run_turn = run_event_turn if is_profile_event(request) else run_message_turn
+        run, used, workflow = run_turn(
             snapshot, request, model=model, toolbox=toolbox, knowledge_port=self.knowledge, knowledge_fields=fields,
-            profile=self.profile, emit=self._emitter(on_event),
+            profile=profile, emit=self._emitter(on_event),
             should_stop=self._should_stop(caller, begun.response.id), deadline=deadline, clock=self._clock)
-        self._observe(observed, run, used, workflow, snapshot, begun.response.id, toolbox)
+        self._observe(observed, run, used, workflow, snapshot, begun.response.id, toolbox,
+                      activity_conflict=is_profile_event(request) and run.handoff is not None)
         if run.status == "cancelled":
             raise TurnCancelled()
         plan = plan_from_run(snapshot, run, request, handler=self.handler, persistence=self.store.persistence)
         return self.store.commit_message(caller, begun, plan)
 
-    def _record_selection(self, request) -> None:
+    def _record_selection(self, request, profile: ProfilePort | None) -> None:
         """Project a committed major selection into the profile. The choice is already durable on the interaction
         message, so a projection failure is logged and never fails the committed turn."""
-        if self.profile is None or not isinstance(request, SelectMajorsInteraction):
+        if profile is None or not isinstance(request, SelectMajorsInteraction):
             return
         try:
-            self.profile.record_career_groups(request.payload.major_ids)
+            profile.record_career_groups(request.payload.major_ids)
         except Exception as error:
             logger.warning("profile projection of selected majors failed: %s", type(error).__name__)
 
+    def _record_projections(self, begun: Begun, request, draft: TurnDraft, response: TurnResponse,
+                            profile: ProfilePort | None) -> None:
+        """Project the committed handler outcome into the profile (display name, personality validity).
+
+        Best-effort like the selection projection: the turn is already durable, a failure is logged (no values)
+        and Product's own reads stay the source of truth.
+        """
+        if profile is None or response.status != "completed":
+            return
+        if isinstance(request, SetNameInteraction) and draft.next_state.display_name:
+            self._project("display name", lambda: profile.record_display_name(draft.next_state.display_name))
+        completed_at = (response.completed_at or datetime.now(UTC)).isoformat()
+        bundle = draft.completion
+        if bundle is not None:
+            card = bundle.card
+            self._project("personality", lambda: profile.record_personality({
+                "result_id": bundle.result_id, "result_revision": bundle.result_revision, "status": "valid",
+                "house_id": card.house.house_id, "house_name": card.house.name,
+                "strengths": list(card.strengths), "completed_at": completed_at}))
+        previous = begun.snapshot.activity.state.current_result_id
+        if previous is not None and previous != draft.next_state.current_result_id:
+            revision = begun.snapshot.next_result_revision - 1  # the result the handler replaced
+            self._project("personality", lambda: profile.record_personality({
+                "result_id": previous, "result_revision": revision, "status": "invalidated",
+                "completed_at": completed_at}))
+
+    @staticmethod
+    def _project(what: str, call: Callable[[], object]) -> None:
+        try:
+            call()
+        except Exception as error:
+            logger.warning("profile projection of %s failed: %s", what, type(error).__name__)
+
     def _run_interaction(self, caller: VerifiedCaller, begun: Begun, draft: TurnDraft, on_event,
-                         observed: dict) -> TurnResponse:
+                         observed: dict, profile: ProfilePort | None) -> TurnResponse:
         """Handler first, then the graph over the post-handler state; both land in the handler's one commit.
 
         A handoff the graph asks for is dropped (the handler already moved the activity) and only flagged in the
@@ -241,7 +300,7 @@ class TurnService:
         toolbox = open_turn(TurnWorld(post_handler(chat, draft), self.knowledge, fields))
         run, used, workflow = run_interaction_turn(
             chat, begun.request, draft, model=model, toolbox=toolbox, knowledge_port=self.knowledge,
-            profile=self.profile, emit=self._emitter(on_event),
+            profile=profile, emit=self._emitter(on_event),
             should_stop=self._should_stop(caller, begun.response.id), deadline=deadline, clock=self._clock,
             knowledge_fields=fields)
         self._observe(observed, run, used, workflow, chat, begun.response.id, toolbox,

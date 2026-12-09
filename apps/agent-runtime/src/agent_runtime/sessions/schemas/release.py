@@ -130,6 +130,74 @@ class AgentTemplates(ContractModel):
     ask_name: TemplateText = "Trước khi bắt đầu, bạn cho mình biết tên của bạn nhé?"
 
 
+# Vendored from contracts/catalogs/profile-fields.v1.json: the runtime images are built without contracts/, so the
+# keys live in the package. tests/unit/sessions/test_release_profile_config.py pins this tuple to the catalog file.
+PROFILE_FIELD_KEYS: tuple[str, ...] = (
+    "display_name", "entry_level", "school_name", "class_label", "home_province", "house", "strengths", "traits",
+    "result_ref", "gpa_latest", "subject_scores", "strong_subjects", "favorite_subjects", "language_certificates",
+    "other_certificates", "achievements", "interested_career_groups", "interested_occupations",
+    "shortlisted_programs", "budget_tier", "study_destination", "study_mode", "other_constraints")
+# How profile_ask asks each field (catalog ``ask_kind``) and the label it names it by (``label_vi``); vendored and
+# pinned to the catalog the same way. ``form`` fields get a profile_form block, ``text`` fields are asked in words.
+PROFILE_ASK_KINDS: dict[str, Literal["form", "text"]] = {
+    "display_name": "text", "entry_level": "form", "school_name": "text", "class_label": "text",
+    "home_province": "text", "house": "form", "strengths": "form", "traits": "form", "result_ref": "form",
+    "gpa_latest": "form", "subject_scores": "form", "strong_subjects": "text", "favorite_subjects": "text",
+    "language_certificates": "form", "other_certificates": "form", "achievements": "form",
+    "interested_career_groups": "form", "interested_occupations": "form", "shortlisted_programs": "form",
+    "budget_tier": "form", "study_destination": "form", "study_mode": "form", "other_constraints": "text"}
+PROFILE_FIELD_LABELS: dict[str, str] = {
+    "display_name": "Tên gọi", "entry_level": "Trình độ hiện tại", "school_name": "Tên trường", "class_label": "Lớp",
+    "home_province": "Tỉnh/thành quê quán", "house": "Hệ", "strengths": "Điểm mạnh", "traits": "Đặc điểm",
+    "result_ref": "Kết quả đánh giá", "gpa_latest": "Điểm trung bình năm gần nhất", "subject_scores": "Điểm theo môn",
+    "strong_subjects": "Môn học mạnh", "favorite_subjects": "Môn học yêu thích",
+    "language_certificates": "Chứng chỉ ngoại ngữ", "other_certificates": "Chứng chỉ khác",
+    "achievements": "Thành tích", "interested_career_groups": "Nhóm ngành quan tâm",
+    "interested_occupations": "Nghề quan tâm", "shortlisted_programs": "Chương trình đã lưu",
+    "budget_tier": "Học phí dự kiến mỗi năm", "study_destination": "Nơi muốn học", "study_mode": "Hình thức học",
+    "other_constraints": "Ràng buộc khác"}
+# Catalog ``read_only`` keys (the personality group): written only from an assessment result, never asked.
+PROFILE_READ_ONLY_KEYS: frozenset[str] = frozenset({"house", "strengths", "traits", "result_ref"})
+ProfileStep = Literal["career_explore", "university_match", "report", "handoff"]
+
+
+def profile_field_keys() -> frozenset[str]:
+    """Keys of the profile-fields v1 catalog."""
+    return _PROFILE_FIELD_KEYS
+
+
+_PROFILE_FIELD_KEYS = frozenset(PROFILE_FIELD_KEYS)
+
+
+def _known_field(key: str) -> str:
+    if key not in profile_field_keys():
+        raise PydanticCustomError("unknown_profile_field", "unknown profile field_key: {key}", {"key": key})
+    return key
+
+
+ProfileFieldKey = Annotated[str, StringConstraints(min_length=1, max_length=60), AfterValidator(_known_field)]
+
+
+class ProfileRequirement(ContractModel):
+    field_key: ProfileFieldKey
+    need: Literal["required", "preferred"]
+    ask_order: Annotated[int, Field(strict=True, ge=1, le=100)]
+
+
+class AgentProfileConfig(ContractModel):
+    """Which Student Profile fields each step needs, and the order of progressive enrichment."""
+    requirements: dict[ProfileStep, tuple[ProfileRequirement, ...]] = Field(default_factory=dict)
+    enrichment_order: Annotated[tuple[ProfileFieldKey, ...], Field(max_length=50), AfterValidator(_unique)] = ()
+
+    @model_validator(mode="after")
+    def unique_requirements(self) -> "AgentProfileConfig":
+        for step, items in self.requirements.items():
+            if len({item.field_key for item in items}) != len(items):
+                raise PydanticCustomError("duplicate_items", "requirement field_keys must be unique per step",
+                                          {"field": f"profile.requirements.{step}"})
+        return self
+
+
 class AgentSnapshotV1(ContractModel):
     """agent.snapshot.v1: whole agent config. Defaults mean "no LLM, no tools", so a greeting-only snapshot is valid."""
     greeting_text: NonEmptyText
@@ -145,6 +213,7 @@ class AgentSnapshotV1(ContractModel):
     mode: Literal["agent", "chatflow"] = "agent"
     workflow: Chatflow | None = None
     persona_cases: Annotated[tuple[PersonaCase, ...], Field(max_length=30)] = ()
+    profile: AgentProfileConfig | None = None
 
     def tool(self, name: str) -> AgentToolBinding | None:
         return next((binding for binding in self.tools if binding.name == name), None)

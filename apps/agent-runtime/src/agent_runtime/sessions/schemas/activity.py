@@ -1,8 +1,8 @@
 ﻿"""Versioned state, capability manifests, typed blocks and atomic harness patch."""
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, model_serializer, model_validator
 from pydantic_core import PydanticCustomError
 
 from .common import (
@@ -43,7 +43,7 @@ class BlockCapabilityInput(ContractModel):
 class SupportedBlock(BlockCapabilityInput):
     type: Literal[
         "text", "markdown", "suggestions", "assessment_question", "assessment_clarification", "personality_card",
-        "knowledge_card",
+        "knowledge_card", "profile_confirmation", "profile_form", "contact_invite", "contact_form",
     ]
 
     @model_validator(mode="after")
@@ -412,6 +412,92 @@ class KnowledgeCardBlock(ContractModel):
     updated_at: UtcDatetime
 
 
+ProfileInput = JsonObject  # {kind: enum|multi_enum|province|subject_list|score|subject_scores|text|certificate_list, ...}
+ProfileText = Annotated[str, StringConstraints(min_length=1, max_length=500, pattern=r"\S")]
+
+
+class _OmitNoneOptionals(ContractModel):
+    """Optional keys left unset are omitted, not sent as null: typed-blocks.yaml and web-ui declare them absent-able
+    (``attributes``, ``invitation_id``, ``prefill_phone``), not nullable, so a null would reject the whole block."""
+    _OPTIONAL: ClassVar[tuple[str, ...]] = ()
+
+    @model_serializer(mode="wrap")
+    def _omit_none(self, handler):
+        data = handler(self)
+        return {key: value for key, value in data.items() if not (key in self._OPTIONAL and value is None)}
+
+
+class ProfileConfirmationField(_OmitNoneOptionals):
+    _OPTIONAL = ("attributes",)
+    field_key: Annotated[str, StringConstraints(min_length=1, max_length=60)]
+    label: ProfileText
+    value: Any
+    display: ProfileText
+    attributes: JsonObject | None = None
+    input: ProfileInput
+
+
+class ProfileConfirmationBlock(ContractModel):
+    """Proposed profile values the student confirms, edits or skips (confirm_profile / skip_profile)."""
+    block_id: OpaqueId
+    type: Literal["profile_confirmation"]
+    schema_version: Literal[1]
+    proposal_id: OpaqueId
+    fields: Annotated[tuple[ProfileConfirmationField, ...], Field(min_length=1, max_length=4)]
+    actions: tuple[Literal["confirm", "edit", "skip"], ...] = ("confirm", "edit", "skip")
+
+
+class ProfileFormAttribute(ContractModel):
+    key: Annotated[str, StringConstraints(min_length=1, max_length=60)]
+    label: ProfileText
+    kind: Annotated[str, StringConstraints(min_length=1, max_length=30)]
+
+
+class ProfileFormField(_OmitNoneOptionals):
+    _OPTIONAL = ("attributes",)
+    field_key: Annotated[str, StringConstraints(min_length=1, max_length=60)]
+    label: ProfileText
+    input: ProfileInput
+    attributes: tuple[ProfileFormAttribute, ...] | None = None
+
+
+class ProfileFormBlock(ContractModel):
+    """Inline form asking for profile fields (submit_profile_form / skip_profile)."""
+    block_id: OpaqueId
+    type: Literal["profile_form"]
+    schema_version: Literal[1]
+    form_id: OpaqueId
+    reason: ProfileText
+    fields: Annotated[tuple[ProfileFormField, ...], Field(min_length=1, max_length=4)]
+    actions: tuple[Literal["submit", "skip"], ...] = ("submit", "skip")
+
+
+class ContactInviteBlock(ContractModel):
+    block_id: OpaqueId
+    type: Literal["contact_invite"]
+    schema_version: Literal[1]
+    invitation_id: OpaqueId
+    benefit: ProfileText
+    actions: tuple[Literal["open_form", "dismiss"], ...] = ("open_form", "dismiss")
+
+
+class ContactPolicy(ContractModel):
+    policy_version: Annotated[str, StringConstraints(min_length=1, max_length=40)]
+    summary: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+    scopes: tuple[Literal["contact", "profile", "personality", "interests"], ...]
+
+
+class ContactFormBlock(_OmitNoneOptionals):
+    _OPTIONAL = ("invitation_id", "prefill_phone")
+    block_id: OpaqueId
+    type: Literal["contact_form"]
+    schema_version: Literal[1]
+    invitation_id: OpaqueId | None = None  # absent when the student typed a number in chat (no invitation)
+    prefill_phone: Annotated[str, StringConstraints(max_length=20)] | None = None  # never persisted
+    policy: ContactPolicy
+    age_groups: tuple[Literal["under_16", "16_17", "18_plus"], ...] = ("under_16", "16_17", "18_plus")
+
+
 QuestionBlock = Annotated[
     AssessmentQuestionBlockV1 | AssessmentQuestionBlockV2, Field(discriminator="schema_version")
 ]
@@ -420,7 +506,7 @@ ClarificationBlock = Annotated[
 ]
 TypedBlock = Annotated[
     TextBlock | MarkdownBlock | SuggestionsBlock | QuestionBlock | ClarificationBlock | PersonalityCardBlock
-    | KnowledgeCardBlock,
+    | KnowledgeCardBlock | ProfileConfirmationBlock | ProfileFormBlock | ContactInviteBlock | ContactFormBlock,
     Field(discriminator="type"),
 ]
 

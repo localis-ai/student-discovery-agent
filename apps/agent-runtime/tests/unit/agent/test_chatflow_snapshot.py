@@ -161,7 +161,7 @@ def test_persona_case_needs_a_turn():
 
 def test_node_types_match_the_authorable_types():
     assert NODE_TYPES == {"start", "if_else", "intent_classifier", "llm", "agent", "knowledge_retrieval",
-                          "tool", "profile_propose", "assign", "answer", "goto_flow"}
+                          "tool", "profile_ask", "profile_propose", "contact_invite", "phone_guard", "assign", "answer", "goto_flow"}
 
 
 def test_runtime_node_types_match_the_published_catalog_fixture():
