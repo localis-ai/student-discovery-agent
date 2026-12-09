@@ -177,3 +177,10 @@ def test_default_client_uses_two_second_timeout_and_no_proxy_env():
     ports = HttpProfilePorts("http://studio-api:3001", KEY, "runtime")
     assert ports._client.timeout == httpx.Timeout(2.0)
     assert ports._client._trust_env is False
+
+
+def test_flatten_snapshot_passes_pending_proposals_through():
+    from agent_runtime.infrastructure.product.profile import flatten_snapshot
+    pending = [{"proposal_id": "p1", "expires_at": "2026-12-10T00:00:00Z", "fields": []}]
+    flat = flatten_snapshot({"profile_revision": 1, "fields": {"entry_level": "x"}, "pending_proposals": pending})
+    assert flat["pending_proposals"] == pending and flat["entry_level"] == "x"

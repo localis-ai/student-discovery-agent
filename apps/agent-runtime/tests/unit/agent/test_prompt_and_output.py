@@ -155,3 +155,18 @@ def test_the_known_profile_is_quoted_as_data_and_never_asked_again():
     assert 'Hồ sơ học sinh đã có (dữ liệu' in text and '{"Trình độ hiện tại": "đang học lớp 11"}' in text
     assert "không hỏi lại" in text
     assert "Hồ sơ học sinh đã có" not in joined(AgentSnapshotV1.model_validate(DEMO), AgentContext(today=TODAY))
+
+
+def test_pending_profile_lists_unconfirmed_values_by_label():
+    from agent_runtime.agent.prompt import pending_profile
+    profile = {"pending_proposals": [{"proposal_id": "p1", "fields": [
+        {"field_key": "home_province", "label": "Tỉnh/thành quê quán", "display": "Huế", "value": "hue"}]}]}
+    assert pending_profile(profile) == {"Tỉnh/thành quê quán": "Huế"}
+    assert pending_profile({}) == {} and pending_profile({"pending_proposals": ["x", {"fields": [1]}]}) == {}
+
+
+def test_system_messages_mark_pending_values_as_unconfirmed():
+    context = AgentContext(today=TODAY, pending_profile={"Tỉnh/thành quê quán": "Huế"})
+    text = joined(AgentSnapshotV1.model_validate(DEMO), context)
+    assert "chưa xác nhận" in text and "Huế" in text and "đừng hỏi lại" in text
+    assert "chưa xác nhận" not in joined(AgentSnapshotV1.model_validate(DEMO), AgentContext(today=TODAY))

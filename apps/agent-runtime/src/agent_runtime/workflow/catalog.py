@@ -54,6 +54,8 @@ NAMESPACES = [
          "description": "Câu học sinh vừa gõ trong lượt này; rỗng khi học sinh bấm nút."},
         {"name": "typed_name", "type": "string", "nullable": True,
          "description": "Tên học sinh trong câu vừa gõ (đã bỏ 'mình tên…'); null khi câu không giống một cái tên."},
+        {"name": "last_reply", "type": "string",
+         "description": "Câu trả lời gần nhất của trợ lý trong hội thoại (tối đa 500 ký tự); rỗng khi chưa có."},
         {"name": "interaction", "type": "string", "nullable": True, "values": _ACTIONS,
          "description": "Thao tác học sinh vừa bấm trên giao diện; null khi học sinh gõ chữ."},
         {"name": "interaction_outcome", "type": "string", "values": list(OUTCOME_VALUES),

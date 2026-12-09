@@ -26,7 +26,7 @@ _PROFILE = "/api/v1/internal/student-profile"
 _CLAIM = "/api/v1/internal/contact-invitations:claim"
 INVALID_VALUE = "VAL_INVALID_PROFILE_VALUE"
 # Snapshot keys that are not profile fields; field values are flattened next to them (profile.<field_key>).
-_META = ("profile_revision", "skipped", "pending_proposal_fields", "contact", "personality", "consent")
+_META = ("profile_revision", "skipped", "pending_proposal_fields", "pending_proposals", "contact", "personality", "consent")
 _NULL = NullProfilePort()
 
 
