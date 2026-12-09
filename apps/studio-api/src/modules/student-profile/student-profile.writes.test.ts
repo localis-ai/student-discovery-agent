@@ -76,6 +76,8 @@ const mem = vi.hoisted(() => {
     },
     hasContact: async () => false,
     listPendingProposals: async () => [],
+    listOwnerPendingProposals: async (_db: unknown, o: string) =>
+      [...state.proposals.values()].filter((p) => p.owner_id === o && p.status === 'pending' && p.expires_at.getTime() > Date.now()).reverse(),
     listSkipMarkers: async () => [],
   };
   const reset = () => {
@@ -160,6 +162,22 @@ describe('createProposal', () => {
     expect([...state.proposals.values()].map((p) => p.status)).toEqual(['superseded', 'pending', 'pending']);
     expect(state.audits).toContainEqual(expect.objectContaining({
       action: 'student_profile.proposal_resolved', details: { proposal_id: 'prp_1', status: 'superseded' } }));
+  });
+
+  it('keeps a pending proposal when the same value is proposed again, proposing only what is new', async () => {
+    await propose([{ field_key: 'entry_level', value: 'thpt_grade_12' }, { field_key: 'home_province', value: 'Quảng Ninh' }]);
+    const r = await propose([{ field_key: 'entry_level', value: 'thpt_grade_12' }, { field_key: 'favorite_subjects', value: ['Tin học'] }]);
+    expect(r).toMatchObject({ proposal_id: 'prp_2', fields: [expect.objectContaining({ field_key: 'favorite_subjects' })] });
+    expect((r as { fields: unknown[] }).fields).toHaveLength(1);
+    expect([...state.proposals.values()].map((p) => p.status)).toEqual(['pending', 'pending']);
+  });
+
+  it('answers with the pending proposal when nothing proposed is new', async () => {
+    await propose([{ field_key: 'entry_level', value: 'thpt_grade_12' }, { field_key: 'home_province', value: 'Quảng Ninh' }]);
+    const r = await propose([{ field_key: 'home_province', value: 'quang ninh' }]);
+    expect(r).toMatchObject({ proposal_id: 'prp_1' });
+    expect(state.proposals.size).toBe(1);
+    expect(state.proposals.get('prp_1')!.status).toBe('pending');
   });
 
   it.each([
@@ -305,6 +323,32 @@ describe('confirmProfileReview', () => {
     await expect(confirmProfileReview(tx, { ...ctx, ownerId: 'own_b' }, { proposal_ids: [a] })).rejects.toMatchObject({ status: 404 });
     await expect(confirmProfileReview(tx, ctx, { proposal_ids: [a], expected_profile_revision: 5 }))
       .rejects.toMatchObject({ status: 409, code: 'CONFLICT_REVISION' });
+  });
+
+  it('skips a proposal superseded after the card was shown and confirms the rest', async () => {
+    const a = await proposalId([{ field_key: 'entry_level', value: 'thpt_grade_12' }]);
+    const b = await proposalId([{ field_key: 'favorite_subjects', value: ['Tin học'] }]);
+    await propose([{ field_key: 'favorite_subjects', value: ['Toán'] }]);
+    const out = await confirmProfileReview(tx, ctx, { proposal_ids: [a, b] });
+    expect(out).toMatchObject({ action: 'confirm_profile_review', fields_written: ['entry_level'] });
+    expect(field('favorite_subjects')).toBeUndefined();
+    expect(state.proposals.get('prp_3')!.status).toBe('pending');
+  });
+
+  it('writes what the student typed for a field whose proposal was superseded', async () => {
+    const a = await proposalId([{ field_key: 'display_name', value: 'Quan' }]);
+    await propose([{ field_key: 'display_name', value: 'Quân' }]);
+    const out = await confirmProfileReview(tx, ctx, { proposal_ids: [a], values: { display_name: 'Trần Minh Quân' } });
+    expect(out).toMatchObject({ fields_written: ['display_name'] });
+    expect(field('display_name')).toMatchObject({ value: 'Trần Minh Quân', source: 'student_form' });
+    expect(state.proposals.get('prp_2')!.status).toBe('superseded');
+  });
+
+  it('writes nothing when every proposal was superseded and nothing was edited', async () => {
+    const a = await proposalId([{ field_key: 'entry_level', value: 'thpt_grade_12' }]);
+    await propose([{ field_key: 'entry_level', value: 'thpt_grade_11' }]);
+    const out = await confirmProfileReview(tx, ctx, { proposal_ids: [a] });
+    expect(out).toEqual({ action: 'confirm_profile_review', fields_written: [], profile_revision: 0 });
   });
 });
 

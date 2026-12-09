@@ -24,6 +24,7 @@ import {
   hasContact,
   insertProfileAudit,
   insertProposal,
+  listOwnerPendingProposals,
   listPendingProposals,
   listSkipMarkers,
   lockOwnerProfile,
@@ -319,7 +320,10 @@ const hasValue = (f: ProposalFieldInput) => f.value !== undefined && f.value !==
  * Turns values the model extracted into a pending proposal the student confirms (FR-005): 1..2 fields, each
  * normalized against the catalog; the profile itself is not touched. Fields without a value ask for a form
  * instead (`profile_form`): no row is stored, the later submit is validated by field key.
- * Older pending proposals of the owner that contain any of the same keys become `superseded` (FR-006).
+ * Older pending proposals of the owner that contain any of the same keys become `superseded` (FR-006). A value
+ * already waiting in a pending proposal is not proposed again: the model re-reads earlier messages every turn, and
+ * re-proposing would supersede the proposal a profile_review card may be showing. When nothing is new, the
+ * pending proposal holding the first value is the answer.
  */
 export async function createProposal(tx: ProductExecutor, input: CreateProposalInput): Promise<CreateProposalResult> {
   const { fields } = input;
@@ -337,11 +341,20 @@ export async function createProposal(tx: ProductExecutor, input: CreateProposalI
   const normalized = fields.map((f) => ({ f, n: normalizeStudentField(f.field_key, f.value, f.attributes) }));
 
   await lockOwnerProfile(tx, input.ownerId);
-  const baseFieldRevisions = await getFieldRevisions(tx, input.ownerId, keys);
-  for (const id of await supersedePendingProposals(tx, input.ownerId, keys)) {
+  const pending = await listOwnerPendingProposals(tx, input.ownerId);
+  const waiting = ({ f, n }: (typeof normalized)[number]) => pending.find((p) => (p.fields as ProposalField[])
+    .some((q) => q.field_key === f.field_key && sameValue(n, { value: q.value, attributes: q.attributes })));
+  const fresh = normalized.filter((x) => !waiting(x));
+  if (fresh.length === 0) {
+    const existing = waiting(normalized[0]!)!;
+    return { proposal_id: existing.proposal_id, fields: (existing.fields as ProposalField[]).map(proposedFieldView) };
+  }
+  const freshKeys = fresh.map(({ f }) => f.field_key);
+  const baseFieldRevisions = await getFieldRevisions(tx, input.ownerId, freshKeys);
+  for (const id of await supersedePendingProposals(tx, input.ownerId, freshKeys)) {
     await auditProposal(tx, 'runtime_service', input.ownerId, id, 'superseded');
   }
-  const stored: ProposalField[] = normalized.map(({ f, n }) => {
+  const stored: ProposalField[] = fresh.map(({ f, n }) => {
     const entry: ProposalField = { field_key: f.field_key, value: n.value };
     if (Object.keys(n.attributes).length) entry.attributes = n.attributes;
     if (typeof f.evidence_text === 'string' && f.evidence_text) entry.evidence_text = f.evidence_text;
@@ -439,27 +452,49 @@ export const confirmProposal: ProfileInteractionHandler<ConfirmProfilePayload> =
  * `confirm_profile_review`: confirms every listed proposal at once, all or nothing. Every proposal and every edit
  * is checked before the first write, so a stale proposal rejects the whole review (409) with nothing written.
  * An edit (`values`) must belong to one of the listed proposals (else 422 not_in_proposal).
+ * A proposal superseded after the card was shown (a newer value arrived in the same or a later turn) is skipped,
+ * not a conflict: its value is not written and the newer proposal stays pending. What the student typed for one of
+ * its fields is still written, as `student_form`.
  */
 export const confirmProfileReview: ProfileInteractionHandler<ConfirmProfileReviewPayload> = async (tx, ctx, payload) => {
   await lockOwnerProfile(tx, ctx.ownerId);
   await checkProfileRevision(tx, ctx.ownerId, payload.expected_profile_revision);
   const edits = groupValues(payload.values ?? {});
   const checked: CheckedProposal[] = [];
+  const replaced = new Set<string>();
   for (const id of payload.proposal_ids) {
+    const found = await getProposal(tx, ctx.ownerId, id);
+    if (found?.status === 'superseded') {
+      for (const f of found.fields as ProposalField[]) replaced.add(f.field_key);
+      continue;
+    }
     const { proposal, keys } = await loadPendingProposal(tx, ctx, id, { markExpired: false });
     checked.push({ proposal, keys, writes: buildProposalWrites(proposal, edits) });
   }
   const covered = new Set(checked.flatMap((c) => c.keys));
-  for (const k of edits.keys()) if (!covered.has(k)) throw invalidValue('not_in_proposal', k);
+  const typed: Record<string, unknown> = {};
+  for (const [k, g] of edits) {
+    if (covered.has(k)) continue;
+    if (!replaced.has(k)) throw invalidValue('not_in_proposal', k);
+    if (g.value) Object.assign(typed, { [k]: g.value.raw }, g.attributes ?? {});
+  }
 
   const written: string[] = [];
-  let profile_revision = 0;
+  let profile_revision: number | null = null;
   for (const c of checked) {
     const result = await commitProposal(tx, ctx, c);
     written.push(...result.fields_written);
     profile_revision = result.profile_revision;
   }
-  return { action: 'confirm_profile_review', fields_written: written, profile_revision };
+  if (Object.keys(typed).length) {
+    const result = await writeFormValues(tx, { ownerId: ctx.ownerId, actor: 'student', conversationId: ctx.conversationId, values: typed });
+    written.push(...result.fields_written);
+    profile_revision = result.profile_revision;
+  }
+  return {
+    action: 'confirm_profile_review', fields_written: written,
+    profile_revision: profile_revision ?? await getProfileRevision(tx, ctx.ownerId),
+  };
 };
 
 /**
