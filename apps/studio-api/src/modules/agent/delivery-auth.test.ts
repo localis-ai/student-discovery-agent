@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SignJWT } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { verifyDeliveryRequest } from '@/modules/agent/delivery-auth';
+import { verifyDeliveryRequest, verifyInternalRequest, verifyStudentProfileRequest } from '@/modules/agent/delivery-auth';
 
 const KEY = Buffer.alloc(32, 4);
 const GOLDEN = JSON.parse(readFileSync(resolve(__dirname, '../../../../../contracts/fixtures/runtime-delivery-token.json'), 'utf8')) as {
@@ -82,5 +82,50 @@ describe('verifyDeliveryRequest', () => {
   it('is 503 when no verify key is configured', async () => {
     vi.stubEnv('PRODUCT_DELIVERY_VERIFY_KEY', '');
     await expect(verifyDeliveryRequest(request(await token()), '')).rejects.toMatchObject({ status: 503 });
+  });
+});
+
+describe('verifyInternalRequest', () => {
+  it('accepts any purpose the route allows and returns it', async () => {
+    await expect(verifyInternalRequest(request(await token()), '', ['student_profile', 'release.delivery']))
+      .resolves.toMatchObject({ purpose: 'release.delivery' });
+  });
+  it('answers 401 AUTH_CALLER_CONTEXT_MISSING without a token', async () => {
+    const req = new Request(`http://studio-api:3001${TARGET}`, { headers: { 'x-internal-caller': 'sda-agent-runtime' } });
+    await expect(verifyInternalRequest(req, '', ['release.delivery'])).rejects.toMatchObject({ status: 401, code: 'AUTH_CALLER_CONTEXT_MISSING' });
+  });
+});
+
+describe('verifyStudentProfileRequest', () => {
+  const PROFILE_TARGET = '/api/v1/internal/student-profile?step=career_explore';
+  const OWNER = `own_${'c'.repeat(32)}`;
+  const profileToken = (claims: Record<string, unknown> = {}) =>
+    token({ purpose: 'student_profile', request_target: PROFILE_TARGET, owner_id: OWNER, conversation_id: 'conv_1', ...claims });
+
+  it('returns the owner and conversation the runtime signed for', async () => {
+    await expect(verifyStudentProfileRequest(request(await profileToken(), PROFILE_TARGET), ''))
+      .resolves.toEqual({ ownerId: OWNER, conversationId: 'conv_1' });
+  });
+  it('rejects a release.delivery token with 403', async () => {
+    await expect(verifyStudentProfileRequest(request(await token({ request_target: PROFILE_TARGET }), PROFILE_TARGET), ''))
+      .rejects.toMatchObject({ status: 403, code: 'AUTHZ_FORBIDDEN' });
+  });
+  it('keeps release delivery closed to student_profile tokens', async () => {
+    await expect(verifyDeliveryRequest(request(await token({ purpose: 'student_profile', owner_id: OWNER, conversation_id: 'c' })), ''))
+      .rejects.toMatchObject({ status: 403 });
+  });
+  it.each([
+    ['no owner_id', { owner_id: undefined }],
+    ['a non-string owner_id', { owner_id: 42 }],
+    ['a malformed owner_id', { owner_id: 'own_x' }],
+    ['no conversation_id', { conversation_id: undefined }],
+    ['an empty conversation_id', { conversation_id: '' }],
+  ])('rejects %s with 401', async (_n, claims) => {
+    await expect(verifyStudentProfileRequest(request(await profileToken(claims), PROFILE_TARGET), ''))
+      .rejects.toMatchObject({ status: 401, code: 'AUTH_CALLER_CONTEXT_INVALID' });
+  });
+  it('rejects a token bound to another body with 401', async () => {
+    await expect(verifyStudentProfileRequest(request(await profileToken(), PROFILE_TARGET), '{"x":1}'))
+      .rejects.toMatchObject({ status: 401 });
   });
 });

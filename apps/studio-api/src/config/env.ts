@@ -132,6 +132,47 @@ export function getStorageEnv(): StorageEnv {
   return configured('storage', () => parseStorageEnv(process.env));
 }
 
+// Student profile export env: HMAC key behind `student_ref` (>= 32 bytes). Required only when an export is built.
+const studentRefSchema = z.object({
+  STUDENT_REF_SECRET: z.string({ required_error: 'STUDENT_REF_SECRET is required' })
+    .refine(value => Buffer.byteLength(value, 'utf8') >= 32, 'STUDENT_REF_SECRET must be at least 32 bytes'),
+});
+
+export type StudentRefEnv = z.infer<typeof studentRefSchema>;
+
+export function getStudentRefEnv(): StudentRefEnv {
+  return configured('student_ref', () => studentRefSchema.parse(process.env));
+}
+
+// Partner webhook (US4 outbox). PROFILE_WEBHOOK_ENABLED !== 'true' -> disabled: deliveries stay pending, nothing is
+// sent and the other variables are not read. Enabled -> URL (https in production), key id and secret are required.
+const webhookSchema = z.object({
+  PROFILE_WEBHOOK_URL: z.string({ required_error: 'PROFILE_WEBHOOK_URL is required' }).url(),
+  PROFILE_WEBHOOK_KEY_ID: z.string({ required_error: 'PROFILE_WEBHOOK_KEY_ID is required' }).regex(/^[A-Za-z0-9._-]{1,64}$/),
+  PROFILE_WEBHOOK_SECRET: z.string({ required_error: 'PROFILE_WEBHOOK_SECRET is required' })
+    .refine(value => Buffer.byteLength(value, 'utf8') >= 32, 'PROFILE_WEBHOOK_SECRET must be at least 32 bytes'),
+  NODE_ENV: nodeEnv,
+}).superRefine((env, ctx) => {
+  if (env.NODE_ENV === 'production' && new URL(env.PROFILE_WEBHOOK_URL).protocol !== 'https:') {
+    ctx.addIssue({ code: 'custom', path: ['PROFILE_WEBHOOK_URL'], message: 'PROFILE_WEBHOOK_URL must use https in production' });
+  }
+});
+
+export type ProfileWebhookEnv =
+  | { enabled: false }
+  | { enabled: true; url: string; keyId: string; secret: string };
+
+export function parseProfileWebhookEnv(source: Record<string, string | undefined>): ProfileWebhookEnv {
+  if (source.PROFILE_WEBHOOK_ENABLED !== 'true') return { enabled: false };
+  const env = webhookSchema.parse(Object.fromEntries(Object.entries(source).map(([k, v]) => [k, v === '' ? undefined : v])));
+  return { enabled: true, url: env.PROFILE_WEBHOOK_URL, keyId: env.PROFILE_WEBHOOK_KEY_ID, secret: env.PROFILE_WEBHOOK_SECRET };
+}
+
+/** Throws (naming the variables, never their values) when enabled but incomplete. */
+export function getProfileWebhookEnv(): ProfileWebhookEnv {
+  return configured('profile_webhook', () => parseProfileWebhookEnv(process.env));
+}
+
 /** Lazy getters must not leak ZodError (mapped to 422 by the HTTP layer): env problems are server faults. */
 function configured<T>(name: string, parse: () => T): T {
   try {

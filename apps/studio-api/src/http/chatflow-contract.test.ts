@@ -7,7 +7,7 @@ import { parse } from 'yaml';
 const root = resolve(__dirname, '../../../../contracts');
 const fixture = (name: string) => JSON.parse(readFileSync(join(root, 'fixtures', name), 'utf8').replace(/^﻿/, ''));
 const NODE_TYPES = ['start', 'if_else', 'intent_classifier', 'llm', 'agent', 'knowledge_retrieval',
-  'tool', 'profile_propose', 'assign', 'answer', 'goto_flow'];
+  'tool', 'profile_ask', 'profile_propose', 'contact_invite', 'phone_guard', 'assign', 'answer', 'goto_flow'];
 
 function contractAjv() {
   const ajv = new Ajv({ strict: false, allErrors: true });

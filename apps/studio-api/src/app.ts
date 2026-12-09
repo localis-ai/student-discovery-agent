@@ -7,6 +7,8 @@ import { registerDeliveryRoutes } from '@/modules/delivery/delivery.routes';
 import { registerConversationRoutes } from '@/modules/conversations/conversations.routes';
 import { registerExperiencesRoutes } from '@/modules/experiences/experiences.routes';
 import { registerKnowledgeRoutes } from '@/modules/knowledge/knowledge.routes';
+import { registerStudentProfileInternalRoutes } from '@/modules/student-profile/internal.routes';
+import { registerStudentProfileRoutes } from '@/modules/student-profile/student-profile.routes';
 import { registerUsersRoutes } from '@/modules/users/users.routes';
 import { registerVersionsRoutes } from '@/modules/versions/versions.routes';
 import { probeReadiness, readinessResponse, type ReadinessSnapshot } from '@/health/readiness';
@@ -28,6 +30,8 @@ export function createApp(options: AppOptions = {}): Hono {
   registerConversationRoutes(app);
   registerExperiencesRoutes(app);
   registerKnowledgeRoutes(app);
+  registerStudentProfileInternalRoutes(app);
+  registerStudentProfileRoutes(app);
   registerUsersRoutes(app);
   registerVersionsRoutes(app);
   return app;
