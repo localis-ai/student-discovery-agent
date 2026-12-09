@@ -7,6 +7,7 @@ import type { ProductExecutor } from '@/infrastructure/db/client';
  */
 export const PROFILE_ACTIONS = [
   'confirm_profile', 'skip_profile', 'submit_profile_form', 'submit_contact', 'dismiss_contact_invite',
+  'confirm_profile_review',
 ] as const;
 export type ProfileAction = (typeof PROFILE_ACTIONS)[number];
 
@@ -23,6 +24,12 @@ export const confirmProfilePayload = z.object({
   proposal_id: opaqueId,
   values: fieldValues.optional(),
   // Optional: chat blocks carry no revision; when absent only the proposal staleness checks apply.
+  expected_profile_revision: revision.optional(),
+}).strict();
+
+export const confirmProfileReviewPayload = z.object({
+  proposal_ids: z.array(opaqueId).min(1).max(20).refine(ids => new Set(ids).size === ids.length, 'duplicate proposal_id'),
+  values: fieldValues.optional(),
   expected_profile_revision: revision.optional(),
 }).strict();
 
@@ -52,6 +59,7 @@ export const submitContactPayload = z.object({
 export const dismissContactInvitePayload = z.object({ invitation_id: opaqueId }).strict();
 
 export type ConfirmProfilePayload = z.infer<typeof confirmProfilePayload>;
+export type ConfirmProfileReviewPayload = z.infer<typeof confirmProfileReviewPayload>;
 export type SkipProfilePayload = z.infer<typeof skipProfilePayload>;
 export type SubmitProfileFormPayload = z.infer<typeof submitProfileFormPayload>;
 export type SubmitContactPayload = z.infer<typeof submitContactPayload>;

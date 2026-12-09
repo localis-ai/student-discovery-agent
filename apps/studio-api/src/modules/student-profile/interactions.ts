@@ -6,6 +6,7 @@ import { computeContentHash } from '@/shared/canonical';
 import { dismissInvitation, submitContact } from './contact.service';
 import {
   confirmProfilePayload,
+  confirmProfileReviewPayload,
   dismissContactInvitePayload,
   isProfileAction,
   PROFILE_ACTIONS,
@@ -13,6 +14,7 @@ import {
   submitContactPayload,
   submitProfileFormPayload,
   type ConfirmProfilePayload,
+  type ConfirmProfileReviewPayload,
   type DismissContactInvitePayload,
   type ProfileAction,
   type ProfileInteractionContext,
@@ -23,7 +25,7 @@ import {
   type SubmitProfileFormPayload,
 } from './interaction.schemas';
 import { kickDispatcher } from './outbox-runner';
-import { confirmProposal, skipFields, submitForm } from './student-profile.service';
+import { confirmProfileReview, confirmProposal, skipFields, submitForm } from './student-profile.service';
 
 /**
  * Product half of a profile chat turn (research R3): handleCreateMessage detects one of the five profile actions,
@@ -37,6 +39,7 @@ import { confirmProposal, skipFields, submitForm } from './student-profile.servi
 
 interface PayloadOf {
   confirm_profile: ConfirmProfilePayload;
+  confirm_profile_review: ConfirmProfileReviewPayload;
   skip_profile: SkipProfilePayload;
   submit_profile_form: SubmitProfileFormPayload;
   submit_contact: SubmitContactPayload;
@@ -52,6 +55,7 @@ export type ProfileInteractionRegistry = {
 
 export const defaultProfileInteractionRegistry: ProfileInteractionRegistry = {
   confirm_profile: { schema: confirmProfilePayload, run: (tx, ctx, p) => confirmProposal(tx, ctx, p) },
+  confirm_profile_review: { schema: confirmProfileReviewPayload, run: (tx, ctx, p) => confirmProfileReview(tx, ctx, p) },
   skip_profile: { schema: skipProfilePayload, run: (tx, ctx, p) => skipFields(tx, ctx, p) },
   submit_profile_form: { schema: submitProfileFormPayload, run: (tx, ctx, p) => submitForm(tx, ctx, p) },
   submit_contact: { schema: submitContactPayload, run: (tx, ctx, p) => submitContact(tx, ctx, p) },

@@ -4,6 +4,8 @@ import type { ProductExecutor } from '@/infrastructure/db/client';
 import { canonicalJson } from '@/shared/canonical';
 import type {
   ConfirmProfilePayload,
+  ConfirmProfileReviewPayload,
+  ProfileInteractionContext,
   ProfileInteractionHandler,
   SkipProfilePayload,
   SubmitProfileFormPayload,
@@ -32,6 +34,7 @@ import {
   touchProfile,
   writeFieldRow,
   type FieldSource,
+  type ProfileProposalRow as ProposalRow,
   type ProposalField,
 } from './student-profile.repository';
 
@@ -362,35 +365,32 @@ export async function createProposal(tx: ProductExecutor, input: CreateProposalI
 
 // --- T025: chat interactions -----------------------------------------------------------
 
-/**
- * `confirm_profile`: the proposal must be the owner's (else 404), still pending, unexpired and based on the
- * current field revisions (else 409 CONFLICT_STALE_PROFILE_PROPOSAL); `expected_profile_revision`, when sent,
- * must match (else 409 CONFLICT_REVISION). A field keeps `student_confirmed` when its final value equals the proposal,
- * `student_form` when the student edited it through `values`.
- */
-export const confirmProposal: ProfileInteractionHandler<ConfirmProfilePayload> = async (tx, ctx, payload) => {
-  await lockOwnerProfile(tx, ctx.ownerId);
-  const proposal = await getProposal(tx, ctx.ownerId, payload.proposal_id);
+interface CheckedProposal { proposal: ProposalRow; writes: FieldWrite[]; keys: string[] }
+
+/** Own, pending, unexpired and based on the current field revisions; else 404 / 409. Writes nothing unless `markExpired`. */
+async function loadPendingProposal(
+  tx: ProductExecutor, ctx: ProfileInteractionContext, proposalId: string, opts: { markExpired: boolean },
+): Promise<{ proposal: ProposalRow; keys: string[] }> {
+  const proposal = await getProposal(tx, ctx.ownerId, proposalId);
   if (!proposal) throw proposalNotFound();
   if (proposal.status !== 'pending') throw staleProposal(proposal.proposal_id, proposal.status);
   if (proposal.expires_at.getTime() <= Date.now()) {
     // Rolled back with the 409 when run inside the interaction transaction; reads already treat an expired
-    // pending proposal as not pending (listPendingProposals filters on expires_at).
-    await resolveProposal(tx, proposal.proposal_id, 'expired');
+    // pending proposal as not pending (listPendingProposals filters on expires_at). A review writes nothing
+    // before all its proposals are checked, so it does not mark.
+    if (opts.markExpired) await resolveProposal(tx, proposal.proposal_id, 'expired');
     throw staleProposal(proposal.proposal_id, 'expired');
   }
-  const proposed = proposal.fields as ProposalField[];
-  const keys = proposed.map((f) => f.field_key);
+  const keys = (proposal.fields as ProposalField[]).map((f) => f.field_key);
   const base = proposal.base_field_revisions;
   const current = await getFieldRevisions(tx, ctx.ownerId, keys);
   if (keys.some((k) => (base[k] ?? 0) !== current[k])) throw staleProposal(proposal.proposal_id, 'field_changed');
-  await checkProfileRevision(tx, ctx.ownerId, payload.expected_profile_revision);
+  return { proposal, keys };
+}
 
-  // `values` holds only what the student changed: a field value and/or attributes of a proposed field.
-  const edits = groupValues(payload.values ?? {});
-  for (const k of edits.keys()) if (!keys.includes(k)) throw invalidValue('not_in_proposal', k);
-
-  const writes: FieldWrite[] = proposed.map((p) => {
+/** `edits` holds only what the student changed; it may name fields of other proposals, which are ignored here. */
+function buildProposalWrites(proposal: ProposalRow, edits: Map<string, ValueGroup>): FieldWrite[] {
+  return (proposal.fields as ProposalField[]).map((p) => {
     const edit = edits.get(p.field_key);
     if (!edit) {
       return { key: p.field_key, normalized: normalizeStudentField(p.field_key, p.value, p.attributes), source: 'student_confirmed' };
@@ -400,17 +400,66 @@ export const confirmProposal: ProfileInteractionHandler<ConfirmProfilePayload> =
     const unchanged = sameValue(normalized, { value: p.value, attributes: p.attributes });
     return { key: p.field_key, normalized, source: unchanged ? 'student_confirmed' : 'student_form' };
   });
+}
 
-  if (!(await resolveProposal(tx, proposal.proposal_id, 'confirmed'))) throw staleProposal(proposal.proposal_id, 'resolved');
-  await auditProposal(tx, 'student', ctx.ownerId, proposal.proposal_id, 'confirmed');
+async function commitProposal(tx: ProductExecutor, ctx: ProfileInteractionContext, c: CheckedProposal): Promise<ProfileWriteResult> {
+  const id = c.proposal.proposal_id;
+  if (!(await resolveProposal(tx, id, 'confirmed'))) throw staleProposal(id, 'resolved');
+  await auditProposal(tx, 'student', ctx.ownerId, id, 'confirmed');
   const result = await applyWrites(tx, {
-    ownerId: ctx.ownerId, actor: 'student', conversationId: ctx.conversationId, proposalId: proposal.proposal_id, writes,
+    ownerId: ctx.ownerId, actor: 'student', conversationId: ctx.conversationId, proposalId: id, writes: c.writes,
   });
   // Any other pending proposal on these keys was based on the old revisions and can never be confirmed now.
-  for (const id of await supersedePendingProposals(tx, ctx.ownerId, keys)) {
-    await auditProposal(tx, 'student', ctx.ownerId, id, 'superseded');
+  for (const other of await supersedePendingProposals(tx, ctx.ownerId, c.keys)) {
+    await auditProposal(tx, 'student', ctx.ownerId, other, 'superseded');
   }
+  return result;
+}
+
+/**
+ * `confirm_profile`: the proposal must be the owner's (else 404), still pending, unexpired and based on the
+ * current field revisions (else 409 CONFLICT_STALE_PROFILE_PROPOSAL); `expected_profile_revision`, when sent,
+ * must match (else 409 CONFLICT_REVISION). A field keeps `student_confirmed` when its final value equals the proposal,
+ * `student_form` when the student edited it through `values`.
+ */
+export const confirmProposal: ProfileInteractionHandler<ConfirmProfilePayload> = async (tx, ctx, payload) => {
+  await lockOwnerProfile(tx, ctx.ownerId);
+  const { proposal, keys } = await loadPendingProposal(tx, ctx, payload.proposal_id, { markExpired: true });
+  await checkProfileRevision(tx, ctx.ownerId, payload.expected_profile_revision);
+
+  // `values` holds only what the student changed: a field value and/or attributes of a proposed field.
+  const edits = groupValues(payload.values ?? {});
+  for (const k of edits.keys()) if (!keys.includes(k)) throw invalidValue('not_in_proposal', k);
+
+  const result = await commitProposal(tx, ctx, { proposal, keys, writes: buildProposalWrites(proposal, edits) });
   return { action: 'confirm_profile', ...result };
+};
+
+/**
+ * `confirm_profile_review`: confirms every listed proposal at once, all or nothing. Every proposal and every edit
+ * is checked before the first write, so a stale proposal rejects the whole review (409) with nothing written.
+ * An edit (`values`) must belong to one of the listed proposals (else 422 not_in_proposal).
+ */
+export const confirmProfileReview: ProfileInteractionHandler<ConfirmProfileReviewPayload> = async (tx, ctx, payload) => {
+  await lockOwnerProfile(tx, ctx.ownerId);
+  await checkProfileRevision(tx, ctx.ownerId, payload.expected_profile_revision);
+  const edits = groupValues(payload.values ?? {});
+  const checked: CheckedProposal[] = [];
+  for (const id of payload.proposal_ids) {
+    const { proposal, keys } = await loadPendingProposal(tx, ctx, id, { markExpired: false });
+    checked.push({ proposal, keys, writes: buildProposalWrites(proposal, edits) });
+  }
+  const covered = new Set(checked.flatMap((c) => c.keys));
+  for (const k of edits.keys()) if (!covered.has(k)) throw invalidValue('not_in_proposal', k);
+
+  const written: string[] = [];
+  let profile_revision = 0;
+  for (const c of checked) {
+    const result = await commitProposal(tx, ctx, c);
+    written.push(...result.fields_written);
+    profile_revision = result.profile_revision;
+  }
+  return { action: 'confirm_profile_review', fields_written: written, profile_revision };
 };
 
 /**
