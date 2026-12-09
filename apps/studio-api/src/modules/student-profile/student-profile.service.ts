@@ -47,6 +47,8 @@ export interface StudentProfileSnapshot {
   fields: Record<string, unknown>;
   skipped: string[];
   pending_proposal_fields: string[];
+  /** The owner's pending proposals in this conversation, in full, so the runtime can build a profile_review block. */
+  pending_proposals: PendingProposalView[];
   contact: { present: boolean };
   personality: PersonalitySnapshot;
   /** Current consent policy, so the runtime can fill a contact_form block (`policy`) without another call. */
@@ -108,6 +110,11 @@ export async function buildSnapshot(
     fields,
     skipped: [...skipped].sort(),
     pending_proposal_fields: [...pendingKeys].sort(),
+    pending_proposals: pending.map((p) => ({
+      proposal_id: p.proposal_id,
+      expires_at: p.expires_at.toISOString(),
+      fields: (p.fields as ProposalField[]).map(proposedFieldView),
+    })),
     contact: { present: contactPresent },
     personality: personalityFrom(record?.profile.personality_status ?? 'none', byKey),
     consent: consentSnapshot(),
@@ -284,6 +291,21 @@ export interface ProposedFieldView {
   input: ProfileInput;
 }
 
+export interface PendingProposalView {
+  proposal_id: string;
+  expires_at: string;
+  fields: ProposedFieldView[];
+}
+
+function proposedFieldView(f: ProposalField): ProposedFieldView {
+  const d = describeField(f.field_key);
+  const view: ProposedFieldView = {
+    field_key: f.field_key, label: d.label, value: f.value, display: displayValue(f.field_key, f.value), input: d.input,
+  };
+  if (f.attributes) view.attributes = f.attributes;
+  return view;
+}
+
 export type CreateProposalResult =
   | { proposal_id: string; fields: ProposedFieldView[] }
   | { form_id: string; fields: FieldDescription[] };
@@ -334,14 +356,7 @@ export async function createProposal(tx: ProductExecutor, input: CreateProposalI
 
   return {
     proposal_id: row.proposal_id,
-    fields: stored.map((f) => {
-      const d = describeField(f.field_key);
-      const view: ProposedFieldView = {
-        field_key: f.field_key, label: d.label, value: f.value, display: displayValue(f.field_key, f.value), input: d.input,
-      };
-      if (f.attributes) view.attributes = f.attributes;
-      return view;
-    }),
+    fields: stored.map(proposedFieldView),
   };
 }
 

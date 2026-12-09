@@ -27,7 +27,7 @@ import { createApp } from '@/app';
 
 const OWNER = `own_${'d'.repeat(32)}`;
 const SNAPSHOT = {
-  profile_revision: 3, fields: { grade: '12' }, skipped: [], pending_proposal_fields: [],
+  profile_revision: 3, fields: { grade: '12' }, skipped: [], pending_proposal_fields: [], pending_proposals: [],
   contact: { present: false }, personality: { status: 'none' },
 };
 
