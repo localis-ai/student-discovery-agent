@@ -617,7 +617,8 @@
         "display_name",
         "entry_level",
         "home_province"
-       ]
+       ],
+       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
       }
      },
      {
@@ -917,7 +918,8 @@
         "display_name",
         "entry_level",
         "home_province"
-       ]
+       ],
+       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
       }
      },
      {
@@ -1201,7 +1203,8 @@
         "display_name",
         "entry_level",
         "home_province"
-       ]
+       ],
+       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
       }
      },
      {
@@ -1825,7 +1828,8 @@
         "display_name",
         "entry_level",
         "home_province"
-       ]
+       ],
+       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
       }
      },
      {
