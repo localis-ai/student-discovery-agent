@@ -159,9 +159,18 @@ describe('createProposal', () => {
     await propose([{ field_key: 'gpa_latest', value: 8 }, { field_key: 'school_name', value: 'THPT A' }]);
     await propose([{ field_key: 'entry_level', value: 'thpt_grade_12' }]);
     await propose([{ field_key: 'gpa_latest', value: 9 }]);
-    expect([...state.proposals.values()].map((p) => p.status)).toEqual(['superseded', 'pending', 'pending']);
+    expect([...state.proposals.values()].map((p) => p.status)).toEqual(['superseded', 'pending', 'pending', 'pending']);
     expect(state.audits).toContainEqual(expect.objectContaining({
       action: 'student_profile.proposal_resolved', details: { proposal_id: 'prp_1', status: 'superseded' } }));
+  });
+
+  it('keeps the other fields of a superseded proposal pending, with their base revisions and expiry', async () => {
+    await propose([{ field_key: 'gpa_latest', value: 8 }, { field_key: 'school_name', value: 'THPT A' }]);
+    await propose([{ field_key: 'gpa_latest', value: 9 }]);
+    const rest = state.proposals.get('prp_2')!;
+    expect(rest).toMatchObject({ status: 'pending', conversation_id: 'conv_1', fields: [{ field_key: 'school_name', value: 'THPT A' }],
+      base_field_revisions: { school_name: 0 }, expires_at: state.proposals.get('prp_1')!.expires_at });
+    expect(state.proposals.get('prp_3')!.fields).toEqual([{ field_key: 'gpa_latest', value: 9 }]);
   });
 
   it('keeps a pending proposal when the same value is proposed again, proposing only what is new', async () => {
@@ -411,6 +420,13 @@ describe('runtime projections', () => {
     expect(field('display_name')).toMatchObject({ value: 'Lan', source: 'student_form' });
     expect(await recordDisplayName(tx, caller, 'Lan')).toEqual({ fields_written: [], profile_revision: 1 });
     expect(state.audits.map((a) => a.actor)).toEqual(['runtime_service']);
+  });
+
+  it('a name from the assessment keeps the grade proposed with the old name pending', async () => {
+    await propose([{ field_key: 'display_name', value: 'Minh' }, { field_key: 'entry_level', value: 'thpt_grade_11' }]);
+    await recordDisplayName(tx, caller, 'Minh Anh');
+    expect(state.proposals.get('prp_1')!.status).toBe('superseded');
+    expect(state.proposals.get('prp_2')).toMatchObject({ status: 'pending', fields: [{ field_key: 'entry_level', value: 'thpt_grade_11' }] });
   });
 
   it('records career groups in order as student_confirmed, max 5', async () => {

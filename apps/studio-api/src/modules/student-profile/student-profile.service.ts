@@ -213,6 +213,29 @@ async function auditProposal(tx: ProductExecutor, actor: ProfileActor, ownerId: 
   });
 }
 
+/**
+ * Pending proposals holding any of `keys` become `superseded` (FR-006). Their other fields stay pending as a new
+ * proposal (same conversation, step, expiry and base revisions): with silent capture one proposal often holds two
+ * unrelated values ("Minh, lớp 11"), and a newer name must not drop the grade the student has not reviewed yet.
+ */
+async function supersedeKeys(tx: ProductExecutor, ownerId: string, keys: string[], actor: ProfileActor): Promise<string[]> {
+  const wanted = new Set(keys);
+  const before = await listOwnerPendingProposals(tx, ownerId);
+  const ids = await supersedePendingProposals(tx, ownerId, keys);
+  for (const id of ids) {
+    await auditProposal(tx, actor, ownerId, id, 'superseded');
+    const old = before.find((p) => p.proposal_id === id);
+    const rest = old ? (old.fields as ProposalField[]).filter((f) => !wanted.has(f.field_key)) : [];
+    if (!old || rest.length === 0) continue;
+    await insertProposal(tx, {
+      ownerId, conversationId: old.conversation_id, responseId: old.response_id, targetStep: old.target_step,
+      fields: rest, expiresAt: old.expires_at,
+      baseFieldRevisions: Object.fromEntries(rest.map((f) => [f.field_key, old.base_field_revisions[f.field_key] ?? 0])),
+    });
+  }
+  return ids;
+}
+
 /** `expected` absent (chat blocks carry no revision) -> no check; proposal staleness still guards confirms. */
 async function checkProfileRevision(tx: ProductExecutor, ownerId: string, expected: number | undefined): Promise<void> {
   if (expected === undefined) return;
@@ -351,9 +374,7 @@ export async function createProposal(tx: ProductExecutor, input: CreateProposalI
   }
   const freshKeys = fresh.map(({ f }) => f.field_key);
   const baseFieldRevisions = await getFieldRevisions(tx, input.ownerId, freshKeys);
-  for (const id of await supersedePendingProposals(tx, input.ownerId, freshKeys)) {
-    await auditProposal(tx, 'runtime_service', input.ownerId, id, 'superseded');
-  }
+  await supersedeKeys(tx, input.ownerId, freshKeys, 'runtime_service');
   const stored: ProposalField[] = fresh.map(({ f, n }) => {
     const entry: ProposalField = { field_key: f.field_key, value: n.value };
     if (Object.keys(n.attributes).length) entry.attributes = n.attributes;
@@ -423,9 +444,7 @@ async function commitProposal(tx: ProductExecutor, ctx: ProfileInteractionContex
     ownerId: ctx.ownerId, actor: 'student', conversationId: ctx.conversationId, proposalId: id, writes: c.writes,
   });
   // Any other pending proposal on these keys was based on the old revisions and can never be confirmed now.
-  for (const other of await supersedePendingProposals(tx, ctx.ownerId, c.keys)) {
-    await auditProposal(tx, 'student', ctx.ownerId, other, 'superseded');
-  }
+  await supersedeKeys(tx, ctx.ownerId, c.keys, 'student');
   return result;
 }
 
@@ -551,9 +570,7 @@ async function writeFormValues(
   const result = await applyWrites(tx, {
     ownerId: input.ownerId, actor: input.actor, conversationId: input.conversationId, writes, removals,
   });
-  for (const id of await supersedePendingProposals(tx, input.ownerId, [...writes.map((w) => w.key), ...removals.map((r) => r.key)])) {
-    await auditProposal(tx, input.actor, input.ownerId, id, 'superseded');
-  }
+  await supersedeKeys(tx, input.ownerId, [...writes.map((w) => w.key), ...removals.map((r) => r.key)], input.actor);
   return result;
 }
 
@@ -623,9 +640,7 @@ async function writeIfChanged(tx: ProductExecutor, caller: RuntimeCaller, key: s
   const result = await applyWrites(tx, {
     ownerId: caller.ownerId, actor: 'runtime_service', conversationId: caller.conversationId, writes: [{ key, normalized, source }],
   });
-  for (const id of await supersedePendingProposals(tx, caller.ownerId, [key])) {
-    await auditProposal(tx, 'runtime_service', caller.ownerId, id, 'superseded');
-  }
+  await supersedeKeys(tx, caller.ownerId, [key], 'runtime_service');
   return result;
 }
 
