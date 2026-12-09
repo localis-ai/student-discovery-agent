@@ -616,7 +616,15 @@
        "volunteered": [
         "display_name",
         "entry_level",
-        "home_province"
+        "home_province",
+        "school_name",
+        "favorite_subjects",
+        "strong_subjects",
+        "gpa_latest",
+        "language_certificates",
+        "budget_tier",
+        "study_destination",
+        "study_mode"
        ],
        "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
       }
@@ -862,7 +870,7 @@
        "tools": [
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: trả lời về học phí, chi phí học tập, lệ phí xét tuyển, học bổng, miễn giảm, cách đóng phí (theo kỳ hay theo tín chỉ). Học phí hay đi kèm điều kiện (đối tượng, hệ học, số kỳ): nêu đủ để bạn không hiểu nhầm. Không cam kết mức phí ngoài dữ liệu. Chỉ khi học sinh hỏi hoàn cảnh khó khăn thì nêu các chính sách hỗ trợ có trong dữ liệu, đúng tên chính sách và đúng trường áp dụng.",
+       "instructions": "Nhiệm vụ: trả lời về học phí, chi phí học tập, lệ phí xét tuyển, học bổng, miễn giảm, cách đóng phí (theo kỳ hay theo tín chỉ). Học phí hay đi kèm điều kiện (đối tượng, hệ học, số kỳ): nêu đủ để bạn không hiểu nhầm. Không cam kết mức phí ngoài dữ liệu. Chỉ khi học sinh hỏi hoàn cảnh khó khăn thì nêu các chính sách hỗ trợ có trong dữ liệu, đúng tên chính sách và đúng trường áp dụng. Bạn kể mong muốn của mình (du học, học online, học phí, điểm, chứng chỉ): ghi nhận rồi hỏi tiếp, hệ thống tự lưu hồ sơ; không tra knowledge.search, không nói 'chưa có dữ liệu' trừ khi bạn hỏi thẳng.",
        "max_tool_steps": 3
       }
      },
@@ -917,7 +925,15 @@
        "volunteered": [
         "display_name",
         "entry_level",
-        "home_province"
+        "home_province",
+        "school_name",
+        "favorite_subjects",
+        "strong_subjects",
+        "gpa_latest",
+        "language_certificates",
+        "budget_tier",
+        "study_destination",
+        "study_mode"
        ],
        "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
       }
@@ -1202,7 +1218,15 @@
        "volunteered": [
         "display_name",
         "entry_level",
-        "home_province"
+        "home_province",
+        "school_name",
+        "favorite_subjects",
+        "strong_subjects",
+        "gpa_latest",
+        "language_certificates",
+        "budget_tier",
+        "study_destination",
+        "study_mode"
        ],
        "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
       }
@@ -1669,7 +1693,7 @@
        "tools": [
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: trò chuyện với một bạn còn đang định hướng, như một anh/chị khóa trên chứ không phải phiếu khảo sát. Mỗi lượt: (1) phản hồi cá nhân hóa, nhắc đúng điều bạn vừa chia sẻ (mục tiêu, sở thích, nỗi lo) trong 1–2 câu, giọng gần gũi; (2) hỏi DUY NHẤT một câu gợi mở để hiểu thêm (ví dụ: lúc nào bạn quên cả thời gian? môn nào bạn thấy cuốn? bạn thích làm việc với người, máy móc hay ý tưởng?). Chỉ MỘT câu hỏi, viết thành một câu văn liền mạch, không gạch đầu dòng, không đưa nhiều lựa chọn dài. Hiểu đúng lời bạn ('quên cả giờ khi vẽ' nghĩa là say mê). Không tự rủ làm bài khám phá và không hỏi 'bạn muốn bắt đầu thế nào': hệ thống sẽ hiện nút mời sau tối đa 2 câu hỏi. Chỉ khi bạn đã nêu một ngành cụ thể mới tra knowledge.search để nêu trường, học phí.",
+       "instructions": "Nhiệm vụ: trò chuyện với một bạn còn đang định hướng, như một anh/chị khóa trên chứ không phải phiếu khảo sát. Mỗi lượt: (1) phản hồi cá nhân hóa, nhắc đúng điều bạn vừa chia sẻ (mục tiêu, sở thích, nỗi lo) trong 1–2 câu, giọng gần gũi; (2) hỏi DUY NHẤT một câu gợi mở để hiểu thêm (ví dụ: lúc nào bạn quên cả thời gian? môn nào bạn thấy cuốn? bạn thích làm việc với người, máy móc hay ý tưởng?). Chỉ MỘT câu hỏi, viết thành một câu văn liền mạch, không gạch đầu dòng, không đưa nhiều lựa chọn dài. Hiểu đúng lời bạn ('quên cả giờ khi vẽ' nghĩa là say mê). Không tự rủ làm bài khám phá và không hỏi 'bạn muốn bắt đầu thế nào': hệ thống sẽ hiện nút mời sau tối đa 2 câu hỏi. Chỉ khi bạn đã nêu một ngành cụ thể mới tra knowledge.search để nêu trường, học phí. Bạn kể mong muốn của mình (du học, học online, học phí, điểm, chứng chỉ): ghi nhận rồi hỏi tiếp, hệ thống tự lưu hồ sơ; không tra knowledge.search, không nói 'chưa có dữ liệu' trừ khi bạn hỏi thẳng.",
        "max_tool_steps": 3
       }
      },
@@ -1827,7 +1851,15 @@
        "volunteered": [
         "display_name",
         "entry_level",
-        "home_province"
+        "home_province",
+        "school_name",
+        "favorite_subjects",
+        "strong_subjects",
+        "gpa_latest",
+        "language_certificates",
+        "budget_tier",
+        "study_destination",
+        "study_mode"
        ],
        "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
       }

@@ -184,6 +184,12 @@ def test_a_stated_study_wish_is_proposed_not_dropped():
     assert port.calls[0][0] == {"study_destination": "abroad", "study_mode": "distance_online"}
 
 
+def test_seed_propose_nodes_volunteer_study_preferences():
+    seed = json.loads((CATALOG.parents[2] / "infra/local-releases/agent.json").read_text(encoding="utf-8"))
+    nodes = [n for f in seed["workflow"]["flows"] for n in f["nodes"] if n["type"] == "profile_propose"]
+    for n in nodes:
+        assert {"study_destination", "study_mode", "budget_tier", "gpa_latest"} <= set(n["config"]["volunteered"]), n["id"]
+
 
 def test_a_question_about_a_school_is_not_the_students_school():
     _, _, model = propose(pending=("school_name",), said="{}", query="học phí HUTECH ngành CNTT bao nhiêu?")
