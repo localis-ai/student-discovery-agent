@@ -271,6 +271,38 @@
         }
        ]
       }
+     },
+     {
+      "id": "ev_rv_house",
+      "type": "if_else",
+      "title": "Chưa làm bài khám phá?",
+      "config": {
+       "condition": {
+        "!": [
+         {
+          "var": "profile.house"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "ev_rv_ok_test",
+      "type": "answer",
+      "title": "Đã lưu, mời làm bài khám phá",
+      "config": {
+       "text": "Xong rồi nè, mình lưu vào hồ sơ của bạn rồi ✓ Để gợi ý ngành, trường hợp với bạn, mình mời bạn làm bài khám phá tính cách (khoảng 15 câu, không có đúng sai) nha 😊",
+       "blocks": [
+        {
+         "type": "suggestions",
+         "items": [
+          "Làm bài khám phá",
+          "Học phí các trường",
+          "Gặp tư vấn viên"
+         ]
+        }
+       ]
+      }
      }
     ],
     "edges": [
@@ -338,7 +370,7 @@
       "id": "ev_rv_kp_f",
       "source": "ev_rv_kp",
       "source_handle": "false",
-      "target": "ev_rv_ok"
+      "target": "ev_rv_house"
      },
      {
       "id": "ev_rv_inv_s",
@@ -350,6 +382,18 @@
       "id": "ev_rv_inv_d",
       "source": "ev_rv_inv",
       "source_handle": "denied",
+      "target": "ev_rv_house"
+     },
+     {
+      "id": "ev_rv_house_t",
+      "source": "ev_rv_house",
+      "source_handle": "true",
+      "target": "ev_rv_ok_test"
+     },
+     {
+      "id": "ev_rv_house_f",
+      "source": "ev_rv_house",
+      "source_handle": "false",
       "target": "ev_rv_ok"
      }
     ]
@@ -541,7 +585,7 @@
       "id": "hd_prop_proposed",
       "source": "hd_prop",
       "source_handle": "proposed",
-      "target": "reply_general"
+      "target": "hd_hs"
      },
      {
       "id": "hd_ask_none",
@@ -565,13 +609,13 @@
       "id": "hd_inv_shown",
       "source": "hd_inv",
       "source_handle": "shown",
-      "target": "reply_general"
+      "target": "hd_hs"
      },
      {
       "id": "hd_inv_denied",
       "source": "hd_inv",
       "source_handle": "denied",
-      "target": "reply_general"
+      "target": "hd_hs"
      },
      {
       "id": "hd_prop_none",
@@ -613,7 +657,37 @@
       "id": "hd_gate_f",
       "source": "hd_gate",
       "source_handle": "false",
+      "target": "hd_hs"
+     },
+     {
+      "id": "hd_hs_t",
+      "source": "hd_hs",
+      "source_handle": "true",
+      "target": "hd_nd"
+     },
+     {
+      "id": "hd_hs_f",
+      "source": "hd_hs",
+      "source_handle": "false",
       "target": "reply_general"
+     },
+     {
+      "id": "hd_nd_t",
+      "source": "hd_nd",
+      "source_handle": "true",
+      "target": "hd_nset"
+     },
+     {
+      "id": "hd_nd_f",
+      "source": "hd_nd",
+      "source_handle": "false",
+      "target": "hd_chip"
+     },
+     {
+      "id": "hd_nset_n",
+      "source": "hd_nset",
+      "source_handle": "next",
+      "target": "hd_nudge"
      }
     ],
     "entry": "hd_start",
@@ -637,7 +711,7 @@
        "tools": [
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: trả lời câu hỏi chung về tuyển sinh, trường, ngành, điều kiện, hình thức học, lịch học, văn bằng. Hỏi một ngành là gì hay ra làm gì: được giải thích ngắn bằng hiểu biết chung (không số liệu), mở bằng 'Nói chung thì…', rồi tra knowledge.search để nối sang dữ liệu IHRD (trường nào có, quyền lợi); không nói gì về học phí hay chương trình IHRD ngoài dữ liệu. Câu hỏi chung chung chưa rõ: chỉ hỏi lại MỘT câu, không liệt kê nhiều câu hỏi. Hỏi bot là ai, có lưu thông tin hay ai đọc được cuộc trò chuyện không: nói thật mình là trợ lý AI của IHRD, mình không có thông tin chi tiết về cách lưu trữ dữ liệu nên bạn hỏi thầy cô hoặc người quản lý nền tảng nhé. Hỏi bằng cấp có giá trị không, có chính quy không, học online có bằng không: chỉ nêu điều có trong dữ liệu (văn bằng, hình thức học), thiếu thì nói chưa có và nhắn hỏi tư vấn viên. Hỏi số điện thoại, hotline tư vấn viên: nói mình chưa có thông tin đó, gợi ý hỏi tư vấn viên IHRD trên trang ihrd.vn. Hỏi so sánh với trường không có trong dữ liệu: nói thẳng trường đó chưa có ở bên mình rồi chỉ nêu các trường có. Hỏi 'trường nào tốt nhất': không xếp hạng, hỏi lại bạn muốn học ngành gì và ở khu vực nào. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{hd_ask.hint}} Hỏi về học bổng, miễn giảm, hỗ trợ học phí hay hoàn cảnh khó khăn: BẮT BUỘC tra knowledge.search 'học bổng hỗ trợ học phí' trước khi trả lời; có chương trình (ví dụ BAF của TUAF) thì nêu rõ điều kiện tài liệu ghi, không nói 'chưa thấy thông tin' khi đã tìm thấy.",
+       "instructions": "Nhiệm vụ: trả lời câu hỏi chung về tuyển sinh, trường, ngành, điều kiện, hình thức học, lịch học, văn bằng. Hỏi một ngành là gì hay ra làm gì: được giải thích ngắn bằng hiểu biết chung (không số liệu), mở bằng 'Nói chung thì…', rồi tra knowledge.search để nối sang dữ liệu IHRD (trường nào có, quyền lợi); không nói gì về học phí hay chương trình IHRD ngoài dữ liệu. Câu hỏi chung chung chưa rõ: chỉ hỏi lại MỘT câu, không liệt kê nhiều câu hỏi. Hỏi bot là ai, có lưu thông tin hay ai đọc được cuộc trò chuyện không: nói thật mình là trợ lý AI của IHRD, mình không có thông tin chi tiết về cách lưu trữ dữ liệu nên bạn hỏi thầy cô hoặc người quản lý nền tảng nhé. Hỏi bằng cấp có giá trị không, có chính quy không, học online có bằng không: chỉ nêu điều có trong dữ liệu (văn bằng, hình thức học), thiếu thì nói chưa có và nhắn hỏi tư vấn viên. Hỏi số điện thoại, hotline tư vấn viên: nói mình chưa có thông tin đó, gợi ý hỏi tư vấn viên IHRD trên trang ihrd.vn. Hỏi so sánh với trường không có trong dữ liệu: nói thẳng trường đó chưa có ở bên mình rồi chỉ nêu các trường có. Hỏi 'trường nào tốt nhất': không xếp hạng, hỏi lại bạn muốn học ngành gì và ở khu vực nào. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{hd_ask.hint}} Hỏi về học bổng, miễn giảm, hỗ trợ học phí hay hoàn cảnh khó khăn: BẮT BUỘC tra knowledge.search 'học bổng hỗ trợ học phí' trước khi trả lời; có chương trình (ví dụ BAF của TUAF) thì nêu rõ điều kiện tài liệu ghi, không nói 'chưa thấy thông tin' khi đã tìm thấy. ĐỀ XUẤT SỚM (BẮT BUỘC): kết quả bài khám phá của học sinh: [{{profile.house}}]. Nếu ngoặc vuông trống và học sinh chưa nêu tên ngành cụ thể thì KHÔNG liệt kê hay đề xuất bất kỳ ngành, trường nào (kể cả danh sách 8 trường đối tác), không kết bằng câu mời tìm trường hay ngành. Bạn hỏi 'gợi ý trường/ngành', 'nên học gì', 'ngành nào hợp với mình', hoặc mới nói sở thích rồi hỏi ra trường làm nghề gì: trả lời 1–2 câu đúng điều bạn hỏi (nghề nói chung, không nêu ngành hay trường của IHRD) rồi rủ làm bài khám phá tính cách, ví dụ 'Để gợi ý ngành, trường hợp với bạn, mình mời bạn làm bài khám phá tính cách nha, khoảng 15 câu, không có đúng sai 😊'. Chỉ khi bạn đã nêu tên ngành cụ thể hoặc ngoặc vuông có kết quả thì tư vấn trường, ngành bình thường.",
        "max_tool_steps": 3
       }
      },
@@ -790,6 +864,102 @@
         ]
        }
       }
+     },
+     {
+      "id": "hd_hs",
+      "type": "if_else",
+      "title": "Đã có kết quả bài khám phá?",
+      "config": {
+       "condition": {
+        "!": [
+         {
+          "var": "profile.house"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "hd_nd",
+      "type": "if_else",
+      "title": "Đã nhiều lượt và chưa nhắc?",
+      "config": {
+       "condition": {
+        "and": [
+         {
+          ">=": [
+           {
+            "var": "sys.turn_index"
+           },
+           3
+          ]
+         },
+         {
+          "==": [
+           {
+            "var": "conv.test_nudged"
+           },
+           0
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "hd_nset",
+      "type": "assign",
+      "title": "Ghi đã nhắc",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.test_nudged",
+         "operation": "set",
+         "value": 1
+        }
+       ]
+      }
+     },
+     {
+      "id": "hd_nudge",
+      "type": "answer",
+      "title": "Trả lời + nhắc bài khám phá",
+      "config": {
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Làm bài khám phá",
+          "Học phí các trường",
+          "Gặp tư vấn viên"
+         ]
+        }
+       ],
+       "text": "Nhân tiện, bạn thử bài khám phá tính cách nha: khoảng 15 câu, không có đúng sai, làm xong mình gợi ý ngành, trường hợp với bạn luôn 😊"
+      }
+     },
+     {
+      "id": "hd_chip",
+      "type": "answer",
+      "title": "Trả lời + chip bài khám phá",
+      "config": {
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Làm bài khám phá",
+          "Học phí các trường",
+          "Gặp tư vấn viên"
+         ]
+        }
+       ]
+      }
      }
     ],
     "title": "Hỏi đáp chung",
@@ -851,7 +1021,7 @@
       "id": "fee_prop_proposed",
       "source": "fee_prop",
       "source_handle": "proposed",
-      "target": "reply_fee"
+      "target": "fee_hs"
      },
      {
       "id": "fee_ask_none",
@@ -869,13 +1039,13 @@
       "id": "fee_inv_shown",
       "source": "fee_inv",
       "source_handle": "shown",
-      "target": "reply_fee"
+      "target": "fee_hs"
      },
      {
       "id": "fee_inv_denied",
       "source": "fee_inv",
       "source_handle": "denied",
-      "target": "reply_fee"
+      "target": "fee_hs"
      },
      {
       "id": "fee_prop_none",
@@ -917,7 +1087,37 @@
       "id": "fee_gate_f",
       "source": "fee_gate",
       "source_handle": "false",
+      "target": "fee_hs"
+     },
+     {
+      "id": "fee_hs_t",
+      "source": "fee_hs",
+      "source_handle": "true",
+      "target": "fee_nd"
+     },
+     {
+      "id": "fee_hs_f",
+      "source": "fee_hs",
+      "source_handle": "false",
       "target": "reply_fee"
+     },
+     {
+      "id": "fee_nd_t",
+      "source": "fee_nd",
+      "source_handle": "true",
+      "target": "fee_nset"
+     },
+     {
+      "id": "fee_nd_f",
+      "source": "fee_nd",
+      "source_handle": "false",
+      "target": "fee_chip"
+     },
+     {
+      "id": "fee_nset_n",
+      "source": "fee_nset",
+      "source_handle": "next",
+      "target": "fee_nudge"
      }
     ],
     "entry": "fee_start",
@@ -960,7 +1160,7 @@
        "tools": [
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: trả lời về học phí, chi phí học tập, lệ phí xét tuyển, học bổng, miễn giảm, cách đóng phí (theo kỳ hay theo tín chỉ). Học phí hay đi kèm điều kiện (đối tượng, hệ học, số kỳ): nêu đủ để bạn không hiểu nhầm. Không cam kết mức phí ngoài dữ liệu. Chỉ khi học sinh hỏi hoàn cảnh khó khăn thì nêu các chính sách hỗ trợ có trong dữ liệu, đúng tên chính sách và đúng trường áp dụng. Bạn kể mong muốn của mình (du học, học online, học phí, điểm, chứng chỉ): ghi nhận rồi hỏi tiếp, hệ thống tự lưu hồ sơ; không tra knowledge.search, không nói 'chưa có dữ liệu' trừ khi bạn hỏi thẳng. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{fee_ask.hint}} Hỏi về học bổng, miễn giảm, hỗ trợ học phí hay hoàn cảnh khó khăn: BẮT BUỘC tra knowledge.search 'học bổng hỗ trợ học phí' trước khi trả lời; có chương trình (ví dụ BAF của TUAF) thì nêu rõ điều kiện tài liệu ghi, không nói 'chưa thấy thông tin' khi đã tìm thấy.",
+       "instructions": "Nhiệm vụ: trả lời về học phí, chi phí học tập, lệ phí xét tuyển, học bổng, miễn giảm, cách đóng phí (theo kỳ hay theo tín chỉ). Học phí hay đi kèm điều kiện (đối tượng, hệ học, số kỳ): nêu đủ để bạn không hiểu nhầm. Không cam kết mức phí ngoài dữ liệu. Chỉ khi học sinh hỏi hoàn cảnh khó khăn thì nêu các chính sách hỗ trợ có trong dữ liệu, đúng tên chính sách và đúng trường áp dụng. Bạn kể mong muốn của mình (du học, học online, học phí, điểm, chứng chỉ): ghi nhận rồi hỏi tiếp, hệ thống tự lưu hồ sơ; không tra knowledge.search, không nói 'chưa có dữ liệu' trừ khi bạn hỏi thẳng. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{fee_ask.hint}} Hỏi về học bổng, miễn giảm, hỗ trợ học phí hay hoàn cảnh khó khăn: BẮT BUỘC tra knowledge.search 'học bổng hỗ trợ học phí' trước khi trả lời; có chương trình (ví dụ BAF của TUAF) thì nêu rõ điều kiện tài liệu ghi, không nói 'chưa thấy thông tin' khi đã tìm thấy. ĐỀ XUẤT SỚM (BẮT BUỘC): kết quả bài khám phá của học sinh: [{{profile.house}}]. Nếu ngoặc vuông trống và học sinh chưa nêu tên ngành cụ thể thì KHÔNG liệt kê hay đề xuất bất kỳ ngành, trường nào (kể cả danh sách 8 trường đối tác), không kết bằng câu mời tìm trường hay ngành. Bạn hỏi 'gợi ý trường/ngành', 'nên học gì', 'ngành nào hợp với mình', hoặc mới nói sở thích rồi hỏi ra trường làm nghề gì: trả lời 1–2 câu đúng điều bạn hỏi (nghề nói chung, không nêu ngành hay trường của IHRD) rồi rủ làm bài khám phá tính cách, ví dụ 'Để gợi ý ngành, trường hợp với bạn, mình mời bạn làm bài khám phá tính cách nha, khoảng 15 câu, không có đúng sai 😊'. Chỉ khi bạn đã nêu tên ngành cụ thể hoặc ngoặc vuông có kết quả thì tư vấn trường, ngành bình thường.",
        "max_tool_steps": 3
       }
      },
@@ -1099,6 +1299,102 @@
         ]
        }
       }
+     },
+     {
+      "id": "fee_hs",
+      "type": "if_else",
+      "title": "Đã có kết quả bài khám phá?",
+      "config": {
+       "condition": {
+        "!": [
+         {
+          "var": "profile.house"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "fee_nd",
+      "type": "if_else",
+      "title": "Đã nhiều lượt và chưa nhắc?",
+      "config": {
+       "condition": {
+        "and": [
+         {
+          ">=": [
+           {
+            "var": "sys.turn_index"
+           },
+           3
+          ]
+         },
+         {
+          "==": [
+           {
+            "var": "conv.test_nudged"
+           },
+           0
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "fee_nset",
+      "type": "assign",
+      "title": "Ghi đã nhắc",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.test_nudged",
+         "operation": "set",
+         "value": 1
+        }
+       ]
+      }
+     },
+     {
+      "id": "fee_nudge",
+      "type": "answer",
+      "title": "Trả lời + nhắc bài khám phá",
+      "config": {
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Làm bài khám phá",
+          "Học phí các trường",
+          "Cơ hội việc làm"
+         ]
+        }
+       ],
+       "text": "Nhân tiện, bạn thử bài khám phá tính cách nha: khoảng 15 câu, không có đúng sai, làm xong mình gợi ý ngành, trường hợp với bạn luôn 😊"
+      }
+     },
+     {
+      "id": "fee_chip",
+      "type": "answer",
+      "title": "Trả lời + chip bài khám phá",
+      "config": {
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Làm bài khám phá",
+          "Học phí các trường",
+          "Cơ hội việc làm"
+         ]
+        }
+       ]
+      }
      }
     ],
     "title": "Học phí",
@@ -1158,7 +1454,7 @@
       "id": "job_prop_proposed",
       "source": "job_prop",
       "source_handle": "proposed",
-      "target": "reply_job"
+      "target": "job_hs"
      },
      {
       "id": "job_ask_none",
@@ -1176,13 +1472,13 @@
       "id": "job_inv_shown",
       "source": "job_inv",
       "source_handle": "shown",
-      "target": "reply_job"
+      "target": "job_hs"
      },
      {
       "id": "job_inv_denied",
       "source": "job_inv",
       "source_handle": "denied",
-      "target": "reply_job"
+      "target": "job_hs"
      },
      {
       "id": "job_prop_none",
@@ -1212,7 +1508,37 @@
       "id": "job_gate_f",
       "source": "job_gate",
       "source_handle": "false",
+      "target": "job_hs"
+     },
+     {
+      "id": "job_hs_t",
+      "source": "job_hs",
+      "source_handle": "true",
+      "target": "job_nd"
+     },
+     {
+      "id": "job_hs_f",
+      "source": "job_hs",
+      "source_handle": "false",
       "target": "reply_job"
+     },
+     {
+      "id": "job_nd_t",
+      "source": "job_nd",
+      "source_handle": "true",
+      "target": "job_nset"
+     },
+     {
+      "id": "job_nd_f",
+      "source": "job_nd",
+      "source_handle": "false",
+      "target": "job_chip"
+     },
+     {
+      "id": "job_nset_n",
+      "source": "job_nset",
+      "source_handle": "next",
+      "target": "job_nudge"
      }
     ],
     "entry": "job_start",
@@ -1255,7 +1581,7 @@
        "tools": [
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: trả lời về cơ hội việc làm, doanh nghiệp liên kết, thực tập, lương thực tập sinh. Không cam kết thu nhập hay việc làm ngoài dữ liệu; nêu rõ điều kiện đi kèm nếu có. Hỏi về việc làm, thực tập hoặc doanh nghiệp liên kết của một ngành cụ thể (kể cả hỏi cơ hội nghề nghiệp): gọi thêm một lần knowledge.search với câu 'Quyền lợi học viên theo ngành, ngành có đủ cả ba quyền lợi: <tên ngành>' (dù lần tìm trước đã thấy mục 'chưa có doanh nghiệp cụ thể'). Nếu <tên ngành> có trong các danh sách quyền lợi (hoàn phí, lương thực tập, cam kết việc làm) thì nêu các quyền lợi đúng như tài liệu; 'chưa có doanh nghiệp cụ thể' chỉ nói thêm sau đó, không bao giờ kết luận là ngành không có chương trình. Hỏi doanh nghiệp liên kết theo tỉnh thì nêu đúng doanh nghiệp trong dữ liệu và nói rõ đó là doanh nghiệp, không phải trường. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{job_ask.hint}}",
+       "instructions": "Nhiệm vụ: trả lời về cơ hội việc làm, doanh nghiệp liên kết, thực tập, lương thực tập sinh. Không cam kết thu nhập hay việc làm ngoài dữ liệu; nêu rõ điều kiện đi kèm nếu có. Hỏi về việc làm, thực tập hoặc doanh nghiệp liên kết của một ngành cụ thể (kể cả hỏi cơ hội nghề nghiệp): gọi thêm một lần knowledge.search với câu 'Quyền lợi học viên theo ngành, ngành có đủ cả ba quyền lợi: <tên ngành>' (dù lần tìm trước đã thấy mục 'chưa có doanh nghiệp cụ thể'). Nếu <tên ngành> có trong các danh sách quyền lợi (hoàn phí, lương thực tập, cam kết việc làm) thì nêu các quyền lợi đúng như tài liệu; 'chưa có doanh nghiệp cụ thể' chỉ nói thêm sau đó, không bao giờ kết luận là ngành không có chương trình. Hỏi doanh nghiệp liên kết theo tỉnh thì nêu đúng doanh nghiệp trong dữ liệu và nói rõ đó là doanh nghiệp, không phải trường. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{job_ask.hint}} ĐỀ XUẤT SỚM (BẮT BUỘC): kết quả bài khám phá của học sinh: [{{profile.house}}]. Nếu ngoặc vuông trống và học sinh chưa nêu tên ngành cụ thể thì KHÔNG liệt kê hay đề xuất bất kỳ ngành, trường nào (kể cả danh sách 8 trường đối tác), không kết bằng câu mời tìm trường hay ngành. Bạn hỏi 'gợi ý trường/ngành', 'nên học gì', 'ngành nào hợp với mình', hoặc mới nói sở thích rồi hỏi ra trường làm nghề gì: trả lời 1–2 câu đúng điều bạn hỏi (nghề nói chung, không nêu ngành hay trường của IHRD) rồi rủ làm bài khám phá tính cách, ví dụ 'Để gợi ý ngành, trường hợp với bạn, mình mời bạn làm bài khám phá tính cách nha, khoảng 15 câu, không có đúng sai 😊'. Chỉ khi bạn đã nêu tên ngành cụ thể hoặc ngoặc vuông có kết quả thì tư vấn trường, ngành bình thường.",
        "max_tool_steps": 3
       }
      },
@@ -1381,6 +1707,102 @@
          4
         ]
        }
+      }
+     },
+     {
+      "id": "job_hs",
+      "type": "if_else",
+      "title": "Đã có kết quả bài khám phá?",
+      "config": {
+       "condition": {
+        "!": [
+         {
+          "var": "profile.house"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "job_nd",
+      "type": "if_else",
+      "title": "Đã nhiều lượt và chưa nhắc?",
+      "config": {
+       "condition": {
+        "and": [
+         {
+          ">=": [
+           {
+            "var": "sys.turn_index"
+           },
+           3
+          ]
+         },
+         {
+          "==": [
+           {
+            "var": "conv.test_nudged"
+           },
+           0
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "job_nset",
+      "type": "assign",
+      "title": "Ghi đã nhắc",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.test_nudged",
+         "operation": "set",
+         "value": 1
+        }
+       ]
+      }
+     },
+     {
+      "id": "job_nudge",
+      "type": "answer",
+      "title": "Trả lời + nhắc bài khám phá",
+      "config": {
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Làm bài khám phá",
+          "Học phí các trường",
+          "Cơ hội việc làm"
+         ]
+        }
+       ],
+       "text": "Nhân tiện, bạn thử bài khám phá tính cách nha: khoảng 15 câu, không có đúng sai, làm xong mình gợi ý ngành, trường hợp với bạn luôn 😊"
+      }
+     },
+     {
+      "id": "job_chip",
+      "type": "answer",
+      "title": "Trả lời + chip bài khám phá",
+      "config": {
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Làm bài khám phá",
+          "Học phí các trường",
+          "Cơ hội việc làm"
+         ]
+        }
+       ]
       }
      }
     ],
@@ -1562,7 +1984,8 @@
       },
       [
        "Làm bài khám phá",
-       "Mình chưa biết nữa"
+       "Mình chưa biết nữa",
+       "Chọn ngành phù hợp"
       ]
      ]
     },
@@ -1884,7 +2307,7 @@
          {
           "var": "conv.need_turns"
          },
-         2
+         1
         ]
        }
       }
@@ -2743,6 +3166,17 @@
     "type": "string_list",
     "default": [],
     "description": "Bước đã hiện bảng xác nhận hồ sơ trong conversation"
+   },
+   {
+    "name": "test_nudged",
+    "type": "number",
+    "default": 0,
+    "constraints": {
+     "integer": true,
+     "minimum": 0,
+     "maximum": 1
+    },
+    "description": "Đã nhắc làm bài khám phá giữa cuộc trò chuyện chưa (chỉ nhắc 1 lần)."
    }
   ]
  },
@@ -2764,7 +3198,7 @@
    "nội dung người lớn"
   ]
  },
- "greeting_text": "Chào bạn! Mình là IHRD Mentor, trợ lý AI giúp bạn tìm ra hướng học hợp với chính mình 👋 Cho mình hỏi nhỏ nè: điều bạn mong nhất ở việc học đại học là gì?",
+ "greeting_text": "Chào bạn! Mình là IHRD Mentor, trợ lý AI giúp bạn tìm ra hướng học hợp với chính mình 👋 Mình có bài khám phá tính cách (khoảng 15 câu, không có đúng sai) để gợi ý ngành hợp với bạn nha. Hoặc cho mình hỏi nhỏ nè: điều bạn mong nhất ở việc học đại học là gì?",
  "persona_cases": [
   {
    "id": "chao_moi",
@@ -2878,7 +3312,7 @@
   "Có công việc ổn định",
   "Làm điều mình thích",
   "Kiếm thu nhập tốt",
-  "Mình chưa biết nữa"
+  "Làm bài khám phá"
  ],
  "allowed_activity_profiles": [
   "riasec.mean.bounds.v2"
