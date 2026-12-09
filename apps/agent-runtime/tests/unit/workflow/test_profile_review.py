@@ -79,7 +79,8 @@ def test_seed_captures_silently_everywhere():
 
 def test_seed_reviews_before_school_and_handoff_steps():
     reviews = {(f, n["config"]["step"]) for f, n in NODES.values() if n["type"] == "profile_review"}
-    assert reviews == {("hoi_dap", "university_match"), ("hoc_phi", "university_match"), ("lien_he", "handoff")}
+    assert reviews == {("hoi_dap", "university_match"), ("hoc_phi", "university_match"), ("lien_he", "handoff"),
+                       ("bai_kham_pha", "career_explore")}
     assert any(v["name"] == "profile_reviewed_steps" and v["type"] == "string_list"
                for v in SEED["workflow"]["variables"])
 
@@ -94,6 +95,38 @@ def test_seed_thanks_the_student_for_a_confirmed_review():
     _, done = NODES["ev_rv_ok"]
     assert done["config"]["text"] == "Xong rồi nè, mình lưu vào hồ sơ của bạn rồi ✓"
     assert {"ev_ask", "ev_rst", "ev_txt", "ev_q", "ev_form"}.isdisjoint(NODES)
+
+
+def test_seed_offers_the_counselor_after_a_confirmed_review():
+    _, done = NODES["ev_rv_ok"]
+    suggestions = next(b for b in done["config"]["blocks"] if b["type"] == "suggestions")
+    assert "Gặp tư vấn viên" in suggestions["items"]
+    # confirming the review after the assessment result shows the invitation itself, below the thanks
+    _, thanks = NODES["ev_rv_ok_inv"]
+    assert {"type": "upstream"} in thanks["config"]["blocks"]
+    assert NODES["ev_rv_inv"][1]["type"] == "contact_invite"
+
+
+def test_seed_invites_to_leave_contact_only_from_the_fourth_turn():
+    flows = {f["id"]: f for f in SEED["workflow"]["flows"]}
+    for flow, prop, gate, invite in (("hoi_dap", "hd_prop", "hd_gate", "hd_inv"), ("hoc_phi", "fee_prop", "fee_gate", "fee_inv"),
+                                     ("viec_lam", "job_prop", "job_gate", "job_inv")):
+        _, node = NODES[gate]
+        assert node["config"]["condition"] == {">=": [{"var": "sys.turn_index"}, 4]}
+        edges = {(e["source"], e["source_handle"]): e["target"] for e in flows[flow]["edges"]}
+        assert edges[(prop, "none")] == gate and edges[(prop, "error")] == gate
+        assert edges[(gate, "true")] == invite
+
+
+def test_seed_answers_who_the_bot_is_in_questions_and_answers():
+    instructions = SEED["workflow"]["router"]["instructions"]
+    assert "hỏi bot là ai, là AI hay người thật thuộc hoi_dap" in instructions
+    assert "hoặc hỏi bot là ai" not in instructions
+
+
+def test_seed_looks_up_scholarships_before_saying_there_is_nothing():
+    for node_id in ("agent_fee", "agent_general", "agent_need"):
+        assert "học bổng hỗ trợ học phí" in NODES[node_id][1]["config"]["instructions"]
 
 
 def test_seed_fits_the_draft_body_limit():
