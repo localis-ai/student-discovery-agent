@@ -52,6 +52,8 @@ NAMESPACES = [
     {"name": "sys", "title": "Hệ thống", "access": "read_only", "source": "static", "variables": [
         {"name": "query", "type": "string",
          "description": "Câu học sinh vừa gõ trong lượt này; rỗng khi học sinh bấm nút."},
+        {"name": "typed_name", "type": "string", "nullable": True,
+         "description": "Tên học sinh trong câu vừa gõ (đã bỏ 'mình tên…'); null khi câu không giống một cái tên."},
         {"name": "interaction", "type": "string", "nullable": True, "values": _ACTIONS,
          "description": "Thao tác học sinh vừa bấm trên giao diện; null khi học sinh gõ chữ."},
         {"name": "interaction_outcome", "type": "string", "values": list(OUTCOME_VALUES),

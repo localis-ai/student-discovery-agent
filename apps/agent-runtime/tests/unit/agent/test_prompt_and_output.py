@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.agent.output import link_allowed, sanitize_markdown
-from agent_runtime.agent.prompt import AgentContext, system_messages
+from agent_runtime.agent.prompt import AgentContext, known_profile, system_messages
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1
 from agent_runtime.tools.kit import json_schema
 from agent_runtime.tools.registry import TOOLS
@@ -139,3 +139,19 @@ def test_explain_instruction_only_on_explain_turns():
     assert "Học sinh vừa nhận thẻ kết quả" in text and "result.explain" in text
     assert "Không gọi ui.suggest_replies" in text
     assert "Chỉ gợi ý các ngành có trong career_groups" in text
+
+
+def test_known_profile_reads_set_catalog_fields_as_labelled_values():
+    known = known_profile({"entry_level": "thpt_grade_11", "home_province": "dong_thap", "display_name": "Minh",
+                           "interested_career_groups": ["CNTT", "Thiết kế"], "house": "artistic",
+                           "school_name": None, "profile_revision": 3})
+    assert known == {"Trình độ hiện tại": "đang học lớp 11", "Tỉnh/thành quê quán": "dong_thap",
+                     "Tên gọi": "Minh", "Nhóm ngành quan tâm": "CNTT, Thiết kế"}
+
+
+def test_the_known_profile_is_quoted_as_data_and_never_asked_again():
+    context = AgentContext(today=TODAY, known_profile={"Trình độ hiện tại": "đang học lớp 11"})
+    text = joined(AgentSnapshotV1.model_validate(DEMO), context)
+    assert 'Hồ sơ học sinh đã có (dữ liệu' in text and '{"Trình độ hiện tại": "đang học lớp 11"}' in text
+    assert "không hỏi lại" in text
+    assert "Hồ sơ học sinh đã có" not in joined(AgentSnapshotV1.model_validate(DEMO), AgentContext(today=TODAY))

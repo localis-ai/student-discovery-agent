@@ -2,6 +2,7 @@
 from dataclasses import replace
 from typing import Any
 
+from agent_runtime.agent.prompt import known_profile
 from agent_runtime.sessions.schemas.turn import MessageTurnInput, ProfileEventInteraction, SelectMajorsInteraction
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
 from agent_runtime.sessions.schemas.workflow import Workflow
@@ -24,6 +25,7 @@ from agent_runtime.workflow.constants import EXPLAIN_OUTCOME, INTERACTION_OUTCOM
 from agent_runtime.workflow.executor import WorkflowRun, run_workflow
 from agent_runtime.workflow.flows import RunGraph, compile_chatflow
 from agent_runtime.workflow.implicit import implicit_workflow
+from agent_runtime.workflow.names import typed_name
 from agent_runtime.workflow.phones import find_phones, redact_phones
 from agent_runtime.workflow.ports import NullProfilePort, Ports, ProfilePort, rank_career_groups
 from agent_runtime.workflow.scope import Scope
@@ -78,19 +80,20 @@ def _execute(snapshot: MessageSnapshot, *, query: str, interaction: str | None, 
     profile = profile or NullProfilePort()
     activity = snapshot.activity
     sys_values: dict[str, Any] = {
-        "query": query, "interaction": interaction, "interaction_outcome": outcome,
+        "query": query, "typed_name": typed_name(query), "interaction": interaction, "interaction_outcome": outcome,
         "turn_index": snapshot.user_turns,
         "client_blocks": [block.type for block in snapshot.parent.capability_snapshot.supported_blocks],
         "activity_status": activity.state.status if activity else None,
         "event": event}
-    scope = Scope(sys=sys_values, conv=snapshot.parent.conv_vars,
-                  profile={**profile.snapshot(), **(profile_overlay or {})}, result=result,
+    profile_values = {**profile.snapshot(), **(profile_overlay or {})}
+    scope = Scope(sys=sys_values, conv=snapshot.parent.conv_vars, profile=profile_values, result=result,
                   variables=workflow.variables)
     show = agent.tool("knowledge.show")
     ports = Ports(agent=agent, model=model, tools=toolbox, knowledge=knowledge_port,
                   knowledge_fields=dict(knowledge_fields or {}),
                   show_params=KnowledgeShowParams.model_validate(show.params) if show else None, profile=profile,
-                  agent_context=agent_context(snapshot, explain=explain), history=chat_history(snapshot.history),
+                  agent_context=replace(agent_context(snapshot, explain=explain),
+                                        known_profile=known_profile(profile_values) or None), history=chat_history(snapshot.history),
                   user_text=user_text, phones=phones)
     budget = Budget(workflow.budget, clock=clock, deadline=deadline)
     run = run_workflow(workflow, scope, ports, budget=budget, on_event=emit, should_stop=should_stop,

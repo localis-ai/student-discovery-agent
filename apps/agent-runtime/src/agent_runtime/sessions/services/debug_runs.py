@@ -33,6 +33,7 @@ from agent_runtime.workflow.constants import EXPLAIN_OUTCOME, INTERACTION_OUTCOM
 from agent_runtime.workflow.events import NodeFinished, NodeStarted
 from agent_runtime.workflow.executor import WorkflowRun, run_workflow
 from agent_runtime.workflow.flows import ROUTER_ID, compile_chatflow
+from agent_runtime.workflow.names import typed_name
 from agent_runtime.workflow.phones import find_phones, redact_phones
 from agent_runtime.workflow.ports import NullProfilePort, Ports
 from agent_runtime.workflow.scope import Scope
@@ -130,7 +131,8 @@ class DebugRunService:
                                             option_id=interaction.option_id)
         phones = find_phones(user_text)
         user_text = redact_phones(user_text)
-        scope = Scope(sys={"query": redact_phones(request.message or ""), "interaction": interaction.action if interaction else None,
+        query = redact_phones(request.message or "")
+        scope = Scope(sys={"query": query, "typed_name": typed_name(query), "interaction": interaction.action if interaction else None,
                            "interaction_outcome": outcome, "turn_index": request.state.turn_index, "client_blocks": _BLOCK_TYPES,
                            "activity_status": activity.state.status if activity else None,
                            "event": {"action": interaction.action, "fields_written": [], "profile_revision": None}
