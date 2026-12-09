@@ -163,3 +163,16 @@ def test_volunteered_is_bounded():
     with pytest.raises(ValidationError):
         from agent_runtime.workflow.nodes.profile_propose import ProfileProposeConfig
         ProfileProposeConfig(fields=("display_name",), volunteered=("a", "b", "c", "d", "e"))
+
+
+def test_a_question_about_a_school_is_not_the_students_school():
+    _, _, model = propose(pending=("school_name",), said="{}", query="học phí HUTECH ngành CNTT bao nhiêu?")
+    system = model.calls[0][0][0].text
+    assert "không phải trường học sinh hỏi tới" in system
+    assert "Câu hỏi về trường, ngành, học phí không phải thông tin của học sinh" in system
+
+
+def test_seed_propose_nodes_carry_the_school_name_instruction():
+    seed = json.loads((CATALOG.parents[2] / "infra/local-releases/agent.json").read_text(encoding="utf-8"))
+    nodes = [n for f in seed["workflow"]["flows"] for n in f["nodes"] if n["type"] == "profile_propose"]
+    assert nodes and all("school_name" in n["config"]["instructions"] for n in nodes)

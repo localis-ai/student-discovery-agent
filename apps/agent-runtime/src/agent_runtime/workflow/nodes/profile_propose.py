@@ -31,7 +31,9 @@ HINTS: dict[str, str] = {
                     "thpt_graduated (đã tốt nghiệp THPT), trung_cap, cao_dang, van_bang_2. Tên lớp như '11a', "
                     "'11A2', 'lớp 11 chuyên Toán' là thpt_grade_11"),
     "class_label": "nhãn lớp nguyên văn, ví dụ '11A2'",
-    "school_name": "tên trường đang học, nguyên văn như học sinh viết",
+    "school_name": ("tên trường học sinh đang học (trường cấp 3 hay trường hiện tại), nguyên văn như học sinh viết; "
+                    "không phải trường học sinh hỏi tới hay muốn vào (ví dụ 'học phí HUTECH bao nhiêu' không có "
+                    "school_name)"),
     "home_province": ("tên tỉnh/thành nguyên văn như học sinh nói, kể cả tên cũ trước sáp nhập 2025 (ví dụ "
                       "'Tiền Giang', 'Bình Dương') hay không dấu; hệ thống tự chuẩn hóa. Chỉ tên tỉnh/thành, "
                       "không kèm huyện/xã"),
@@ -83,8 +85,9 @@ def _system(fields: list[str], instructions: str) -> str:
     lines = [f"- {key} ({PROFILE_FIELD_LABELS.get(key, key)})" + (f": {HINTS[key]}" if key in HINTS else "")
              for key in fields]
     return ("Trích giá trị hồ sơ của học sinh từ tin nhắn. Chỉ các trường:\n" + "\n".join(lines) +
-            "\nTrả về đúng một JSON object chỉ gồm các trường học sinh nói rõ trong tin nhắn, không có thì trả {}. "
-            "Không suy đoán, không bịa, không điền giá trị mặc định." +
+            "\nTrả về đúng một JSON object chỉ gồm các trường học sinh nói rõ về chính mình trong tin nhắn, không có "
+            "thì trả {}. Câu hỏi về trường, ngành, học phí không phải thông tin của học sinh. Không suy đoán, không "
+            "bịa, không điền giá trị mặc định." +
             (" " + instructions.strip() if instructions.strip() else ""))
 
 
