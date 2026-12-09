@@ -106,6 +106,14 @@
     --brand-mist: 212 100% 95%; /* #E7F2FF */
   }
 
+  /* Studio body text sits at 500: at 400 the face reads too light on the pale SENIUS surfaces.
+     Plus Jakarta Sans draws its word space at ~0.17em (UI faces sit near 0.25em), so Vietnamese syllables run
+     together ("tài liệu" reads "tàiliệu"); 0.06em brings it back to ~0.23em. */
+  :root:has(.studio-theme) body {
+    font-weight: 500;
+    word-spacing: 0.06em;
+  }
+
   /* Student chat: IHRD blue (#4963a8; #7c9bff in dark), scoped so Studio keeps its own colour. */
   .chat-theme {
     --primary: 224 39% 47%;
