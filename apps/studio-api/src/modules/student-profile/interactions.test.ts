@@ -18,13 +18,14 @@ vi.mock('@/infrastructure/db/idempotency', () => ({
 vi.mock('@/infrastructure/db/client', () => ({ getProductDatabase: vi.fn(() => ({ db: true })) }));
 const services = vi.hoisted(() => ({
   confirmProposal: vi.fn(),
+  confirmProfileReview: vi.fn(),
   skipFields: vi.fn(),
   submitForm: vi.fn(),
   submitContact: vi.fn(),
   dismissInvitation: vi.fn(),
 }));
 vi.mock('./student-profile.service', () => ({
-  confirmProposal: services.confirmProposal, skipFields: services.skipFields, submitForm: services.submitForm,
+  confirmProposal: services.confirmProposal, confirmProfileReview: services.confirmProfileReview, skipFields: services.skipFields, submitForm: services.submitForm,
 }));
 vi.mock('./contact.service', () => ({ submitContact: services.submitContact, dismissInvitation: services.dismissInvitation }));
 
@@ -95,9 +96,19 @@ describe('parseProfileInteraction', () => {
       { type: 'interaction', action: 'submit_contact', payload: {
         phone: '0912345678', age_group: '16_17', guardian_confirmed: false, consent: { policy_version: 'v1', scopes: ['contact', 'profile'] } } },
       { type: 'interaction', action: 'dismiss_contact_invite', payload: { invitation_id: 'inv_1' } },
+      { type: 'interaction', action: 'confirm_profile_review', payload: { proposal_ids: ['prp_1', 'prp_2'] } },
     ];
     expect(parts.map(p => parseProfileInteraction(message(p))?.action)).toEqual(
-      ['confirm_profile', 'skip_profile', 'submit_profile_form', 'submit_contact', 'dismiss_contact_invite']);
+      ['confirm_profile', 'skip_profile', 'submit_profile_form', 'submit_contact', 'dismiss_contact_invite', 'confirm_profile_review']);
+  });
+
+  it.each([
+    ['an empty proposal_ids', []],
+    ['duplicate proposal_ids', ['prp_1', 'prp_1']],
+    ['more than 20 proposal_ids', Array.from({ length: 21 }, (_, i) => `prp_${i}`)],
+  ])('rejects confirm_profile_review with %s (422)', (_n, proposal_ids) => {
+    expect(() => parseProfileInteraction(message({ type: 'interaction', action: 'confirm_profile_review', payload: { proposal_ids } })))
+      .toThrowError(expect.objectContaining({ status: 422, code: 'VAL_INVALID_REQUEST' }));
   });
 });
 
@@ -112,6 +123,16 @@ describe('handleProfileInteraction', () => {
       { ownerId: OWNER, conversationId: 'conv_1', idempotencyKey: 'msg-1' }, confirmPart.payload);
     expect(first).toEqual({ status: 200, data: { action: 'confirm_profile', fields_written: ['grade'], profile_revision: 3 } });
     expect(second).toMatchObject({ replayed: true, data: first.data });
+  });
+
+  it('dispatches confirm_profile_review to confirmProfileReview', async () => {
+    const payload = { proposal_ids: ['prp_1', 'prp_2'] };
+    services.confirmProfileReview.mockResolvedValue({ action: 'confirm_profile_review', fields_written: ['grade'], profile_revision: 3 });
+    const interaction = parseProfileInteraction(message({ type: 'interaction', action: 'confirm_profile_review', payload }))!;
+    await handleProfileInteraction(OWNER, 'conv_1', interaction);
+    expect(services.confirmProfileReview).toHaveBeenCalledWith({ tx: true },
+      { ownerId: OWNER, conversationId: 'conv_1', idempotencyKey: 'msg-1' }, payload);
+    expect(services.confirmProposal).not.toHaveBeenCalled();
   });
 
   it('scopes idempotency by owner and conversation', () => {

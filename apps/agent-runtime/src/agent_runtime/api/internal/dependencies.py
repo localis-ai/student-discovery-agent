@@ -313,6 +313,10 @@ def _raw_target(scope):
         raise RuntimeSessionError(400, "INVALID_REQUEST") from None
 
 
+_LARGE_BODY_PATHS = frozenset({PREFIX + "/agent-snapshots:validate", PREFIX + "/agent-debug-runs:run"})
+LARGE_BODY_LIMIT = 512 * 1024  # an agent release (~61 KiB in the pilot) grows with nodes and prompts
+
+
 class InternalBoundary:
     """Buffer at most the configured cap; Content-Length is never trusted."""
     def __init__(self, app, runtime):
@@ -329,7 +333,7 @@ class InternalBoundary:
         try:
             raw = bytearray()
             policy = self.runtime.policy if self.runtime else None
-            limit = policy.max_json_bytes if policy else 65536
+            limit = LARGE_BODY_LIMIT if scope["path"] in _LARGE_BODY_PATHS else (policy.max_json_bytes if policy else 65536)
             while True:
                 message = await receive()
                 if message["type"] == "http.disconnect":

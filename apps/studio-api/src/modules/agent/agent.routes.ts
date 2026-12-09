@@ -13,8 +13,9 @@ import {
 } from '@/modules/agent/agent.service';
 
 const ADMIN = '/api/v1/admin/agent';
-// 60 KB: the draft is forwarded to the runtime's 64 KB internal boundary wrapped as {"content": …}.
-const BODY = { maxBytes: 60 * 1024 };
+// 256 KiB: the pilot release is already ~61 KiB and grows with nodes and prompts. The draft is forwarded to the
+// runtime's 512 KiB internal boundary wrapped as {"content": …}.
+export const BODY = { maxBytes: 256 * 1024 };
 
 export const handleReadDraft = withHandler(async (req, ctx) => {
   await requireAdmin(req);

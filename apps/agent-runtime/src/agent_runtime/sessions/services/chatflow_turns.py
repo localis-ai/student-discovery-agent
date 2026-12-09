@@ -2,7 +2,8 @@
 from dataclasses import replace
 from typing import Any
 
-from agent_runtime.agent.prompt import known_profile
+from agent_runtime.agent.model import AssistantMessage
+from agent_runtime.agent.prompt import known_profile, pending_profile
 from agent_runtime.sessions.schemas.turn import MessageTurnInput, ProfileEventInteraction, SelectMajorsInteraction
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
 from agent_runtime.sessions.schemas.workflow import Workflow
@@ -30,6 +31,13 @@ from agent_runtime.workflow.phones import find_phones, redact_phones
 from agent_runtime.workflow.ports import NullProfilePort, Ports, ProfilePort, rank_career_groups
 from agent_runtime.workflow.scope import Scope
 from agent_runtime.workflow.validator import knowledge_base_ids
+
+
+def _last_reply(history) -> str:
+    for message in reversed(chat_history(history)):
+        if isinstance(message, AssistantMessage) and message.text:
+            return message.text[:500]
+    return ""
 
 
 def interaction_outcome(request, draft) -> str:
@@ -81,7 +89,7 @@ def _execute(snapshot: MessageSnapshot, *, query: str, interaction: str | None, 
     activity = snapshot.activity
     sys_values: dict[str, Any] = {
         "query": query, "typed_name": typed_name(query), "interaction": interaction, "interaction_outcome": outcome,
-        "turn_index": snapshot.user_turns,
+        "turn_index": snapshot.user_turns, "last_reply": _last_reply(snapshot.history),
         "client_blocks": [block.type for block in snapshot.parent.capability_snapshot.supported_blocks],
         "activity_status": activity.state.status if activity else None,
         "event": event}
@@ -93,7 +101,8 @@ def _execute(snapshot: MessageSnapshot, *, query: str, interaction: str | None, 
                   knowledge_fields=dict(knowledge_fields or {}),
                   show_params=KnowledgeShowParams.model_validate(show.params) if show else None, profile=profile,
                   agent_context=replace(agent_context(snapshot, explain=explain),
-                                        known_profile=known_profile(profile_values) or None), history=chat_history(snapshot.history),
+                                        known_profile=known_profile(profile_values) or None,
+                                        pending_profile=pending_profile(profile_values) or None), history=chat_history(snapshot.history),
                   user_text=user_text, phones=phones)
     budget = Budget(workflow.budget, clock=clock, deadline=deadline)
     run = run_workflow(workflow, scope, ports, budget=budget, on_event=emit, should_stop=should_stop,

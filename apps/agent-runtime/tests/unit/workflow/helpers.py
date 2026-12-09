@@ -33,9 +33,10 @@ def workflow(nodes, edges, variables=(), **budget):
                                               for i, (s, h, t) in enumerate(edges)], "budget": budget})
 
 
-def scope_for(wf, *, query="xin chào", conv=None, profile=None, result=None, outcome="none", interaction=None):
+def scope_for(wf, *, query="xin chào", conv=None, profile=None, result=None, outcome="none", interaction=None,
+              sys=None):
     return Scope(sys={"query": query, "interaction": interaction, "interaction_outcome": outcome, "turn_index": 0,
-                      "client_blocks": [], "activity_status": None},
+                      "client_blocks": [], "activity_status": None, **(sys or {})},
                  conv=conv or {}, profile=profile or {}, result=result, variables=wf.variables)
 
 

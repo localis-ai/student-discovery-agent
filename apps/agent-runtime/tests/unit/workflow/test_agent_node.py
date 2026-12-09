@@ -229,3 +229,21 @@ def test_each_agent_node_keeps_only_the_cards_its_own_run_produced():
     assert result.status == "completed" and [name for name, _ in calls] == ["knowledge.show"]
     assert [block.type for block in result.blocks].count("knowledge_card") == 1
     NewMessage(message_id="m1", turn_id="t1", role="assistant", blocks=result.blocks)  # ids stay unique
+
+
+def _persona_text(instructions, **scope_args):
+    node = {"id": "ask", "type": "agent", "config": {"tools": [], "instructions": instructions}}
+    wf = workflow([{"id": "start", "type": "start"}, node,
+                   {"id": "reply", "type": "answer", "config": {"blocks": [{"type": "upstream"}]}}],
+                  [("start", "next", "ask"), ("ask", "success", "reply"), ("ask", "handoff", "reply")],
+                  variables=[{"name": "hint", "type": "string", "default": ""}])
+    model = FakeModel(ModelReply(text="ok"))
+    scope = scope_for(wf, conv=scope_args)
+    run_workflow(wf, scope, ports_for(model=model, tools=scripted_toolbox(agent())[0], agent_context=CONTEXT,
+                                      user_text="x"), budget=Budget(wf.budget), new_id=ids())
+    return model.calls[0][0][0].text
+
+
+def test_agent_instructions_render_templates_from_the_scope():
+    assert "Hỏi thêm: lớp mấy" in _persona_text("Hỏi thêm: {{conv.hint}}", hint="lớp mấy")
+    assert "{{" not in _persona_text("Hỏi thêm: {{conv.hint}}", hint="")

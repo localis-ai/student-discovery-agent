@@ -379,6 +379,41 @@ components:
       additionalProperties: false
       description: Giá trị hồ sơ đề xuất để học sinh xác nhận. Nút gửi confirm_profile (kèm values nếu sửa) hoặc skip_profile.
         Hạ về text v1 nếu client không khai báo profile_confirmation.
+    ProfileReviewItem:
+      type: object
+      required: [proposal_id, field_key, label, value, display, input]
+      properties:
+        proposal_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        field_key: {type: string, minLength: 1, maxLength: 60}
+        label: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        value: {description: Giá trị đề xuất (JSON bất kỳ theo kiểu của trường)}
+        display: {type: string, minLength: 1, maxLength: 500, pattern: '\S'}
+        attributes: {type: object, additionalProperties: true}
+        input:
+          $ref: '#/components/schemas/ProfileInput'
+      additionalProperties: false
+    ProfileReviewBlock:
+      type: object
+      properties:
+        block_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        type: {type: string, enum: [profile_review]}
+        schema_version: {type: integer, enum: [1]}
+        step: {type: string, enum: [career_explore, university_match, report, handoff]}
+        lead: {type: string, minLength: 1, maxLength: 300, pattern: '\S'}
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProfileReviewItem'
+        actions:
+          type: array
+          items: {type: string, enum: [confirm, edit]}
+      required: [block_id, type, schema_version, step, lead, items, actions]
+      additionalProperties: false
+      description: >-
+        Bảng tổng hợp các đề xuất hồ sơ đang chờ, hiện một lần trước bước cần hồ sơ. Nút gửi confirm_profile_review
+        (kèm values nếu sửa). Hạ về text v1 (liệt kê "nhãn: giá trị") nếu client không khai báo profile_review.
     ProfileFormAttribute:
       type: object
       required: [key, label, kind]
@@ -472,6 +507,7 @@ components:
       - $ref: '#/components/schemas/AssessmentClarificationBlockV2'
       - $ref: '#/components/schemas/KnowledgeCardBlock'
       - $ref: '#/components/schemas/ProfileConfirmationBlock'
+      - $ref: '#/components/schemas/ProfileReviewBlock'
       - $ref: '#/components/schemas/ProfileFormBlock'
       - $ref: '#/components/schemas/ContactInviteBlock'
       - $ref: '#/components/schemas/ContactFormBlock'
@@ -486,6 +522,7 @@ components:
           personality_card: '#/components/schemas/PersonalityCardBlock'
           knowledge_card: '#/components/schemas/KnowledgeCardBlock'
           profile_confirmation: '#/components/schemas/ProfileConfirmationBlock'
+          profile_review: '#/components/schemas/ProfileReviewBlock'
           profile_form: '#/components/schemas/ProfileFormBlock'
           contact_invite: '#/components/schemas/ContactInviteBlock'
           contact_form: '#/components/schemas/ContactFormBlock'

@@ -115,6 +115,11 @@ describe('profile and contact node summaries', () => {
     expect(nodeSummary({ id: 'ask', type: 'profile_ask', config: {} }).chips).toEqual(['Tối đa 2 trường']);
   });
 
+  it('summarises profile_review by step and warns without one', () => {
+    expect(nodeSummary({ id: 'r', type: 'profile_review', config: { step: 'report' } }).lines).toEqual([{ text: 'report', code: true }]);
+    expect(nodeSummary({ id: 'r', type: 'profile_review', config: {} }).warning).toBe('Chưa chọn bước');
+  });
+
   it('shows the trigger and benefit of contact_invite, and warns while either is missing', () => {
     const invite = nodeSummary({ id: 'c', type: 'contact_invite', config: { trigger: 'fee_answered', benefit: 'Nhận học phí chi tiết' } });
     expect(invite.lines).toEqual([{ text: 'fee_answered', code: true }, { text: 'Nhận học phí chi tiết', code: false }]);

@@ -88,6 +88,7 @@ const hooks = vi.hoisted(() => ({ onProfileChanged: vi.fn(async () => {}) }));
 vi.mock('./hooks', () => hooks);
 
 import {
+  confirmProfileReview,
   confirmProposal,
   createProposal,
   recordCareerGroups,
@@ -265,6 +266,45 @@ describe('confirmProposal', () => {
       .rejects.toMatchObject({ status: 422, details: { field_key: 'school_name', reason: 'not_in_proposal' } });
     await expect(confirmProposal(tx, ctx, { proposal_id: id, values: { gpa_latest: 11 }, expected_profile_revision: 0 }))
       .rejects.toMatchObject({ status: 422, code: 'VAL_INVALID_PROFILE_VALUE', details: { field_key: 'gpa_latest' } });
+  });
+});
+
+describe('confirmProfileReview', () => {
+  it('confirms every proposal at once; an edited field is student_form, the rest student_confirmed', async () => {
+    const a = await proposalId([{ field_key: 'entry_level', value: 'thpt_grade_12' }]);
+    const b = await proposalId([{ field_key: 'home_province', value: 'Huế' }]);
+    const out = await confirmProfileReview(tx, ctx, { proposal_ids: [a, b], values: { home_province: 'Hà Tĩnh' } });
+    expect(out).toEqual({ action: 'confirm_profile_review', fields_written: ['entry_level', 'home_province'], profile_revision: 2 });
+    expect(field('entry_level')).toMatchObject({ source: 'student_confirmed' });
+    expect(field('home_province')).toMatchObject({ source: 'student_form' });
+    expect(state.proposals.get(a)!.status).toBe('confirmed');
+    expect(state.proposals.get(b)!.status).toBe('confirmed');
+  });
+
+  it('one stale proposal rejects the whole review and writes nothing', async () => {
+    const a = await proposalId([{ field_key: 'entry_level', value: 'thpt_grade_12' }]);
+    const b = await proposalId([{ field_key: 'home_province', value: 'Huế' }]);
+    state.proposals.get(b)!.expires_at = new Date(Date.now() - 1);
+    await expect(confirmProfileReview(tx, ctx, { proposal_ids: [a, b] }))
+      .rejects.toMatchObject({ status: 409, code: 'CONFLICT_STALE_PROFILE_PROPOSAL', details: { reason: 'expired' } });
+    expect(field('entry_level')).toBeUndefined();
+    expect(state.proposals.get(a)!.status).toBe('pending');
+    expect(state.proposals.get(b)!.status).toBe('pending');
+    expect(revision()).toBe(0);
+  });
+
+  it('a value for a field in none of the proposals is rejected before any write', async () => {
+    const a = await proposalId([{ field_key: 'entry_level', value: 'thpt_grade_12' }]);
+    await expect(confirmProfileReview(tx, ctx, { proposal_ids: [a], values: { gpa_latest: 9 } }))
+      .rejects.toMatchObject({ status: 422, details: { field_key: 'gpa_latest', reason: 'not_in_proposal' } });
+    expect(field('entry_level')).toBeUndefined();
+  });
+
+  it('is 404 for another owner proposal and honours expected_profile_revision', async () => {
+    const a = await proposalId([{ field_key: 'entry_level', value: 'thpt_grade_12' }]);
+    await expect(confirmProfileReview(tx, { ...ctx, ownerId: 'own_b' }, { proposal_ids: [a] })).rejects.toMatchObject({ status: 404 });
+    await expect(confirmProfileReview(tx, ctx, { proposal_ids: [a], expected_profile_revision: 5 }))
+      .rejects.toMatchObject({ status: 409, code: 'CONFLICT_REVISION' });
   });
 });
 

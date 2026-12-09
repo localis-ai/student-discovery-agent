@@ -354,7 +354,7 @@ components:
     StudentProfileSnapshot:
       type: object
       additionalProperties: false
-      required: [profile_revision, fields, skipped, pending_proposal_fields, contact, personality, consent]
+      required: [profile_revision, fields, skipped, pending_proposal_fields, pending_proposals, contact, personality, consent]
       properties:
         profile_revision: {type: integer, minimum: 0}
         fields:
@@ -363,6 +363,17 @@ components:
           additionalProperties: true
         skipped: {type: array, items: {type: string}, description: Field keys the student skipped in this conversation.}
         pending_proposal_fields: {type: array, items: {type: string}}
+        pending_proposals:
+          type: array
+          description: Pending proposals of this conversation in full, for the runtime to build a profile_review block.
+          items:
+            type: object
+            additionalProperties: false
+            required: [proposal_id, expires_at, fields]
+            properties:
+              proposal_id: {type: string, pattern: '^prp_[A-Za-z0-9]+$'}
+              expires_at: {type: string, format: date-time}
+              fields: {type: array, minItems: 1, maxItems: 2, items: {$ref: '#/components/schemas/ProposedField'}}
         contact:
           type: object
           additionalProperties: false

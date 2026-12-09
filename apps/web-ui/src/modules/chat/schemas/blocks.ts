@@ -175,6 +175,19 @@ export const profileConfirmationBlockSchema = z
   })
   .passthrough();
 
+export const profileReviewItemSchema = profileConfirmationFieldSchema.extend({ proposal_id: idSchema });
+
+export const profileReviewBlockSchema = z
+  .object({
+    ...blockBase,
+    type: z.literal('profile_review'),
+    step: z.enum(['career_explore', 'university_match', 'report', 'handoff']),
+    lead: z.string().min(1),
+    items: z.array(profileReviewItemSchema).min(1),
+    actions: z.array(z.enum(['confirm', 'edit'])),
+  })
+  .passthrough();
+
 export const profileFormAttributeSchema = z
   .object({ key: z.string().min(1), label: z.string().min(1), kind: z.string().min(1) })
   .passthrough();
@@ -236,6 +249,7 @@ export const knownBlockSchema = z.discriminatedUnion('type', [
   assessmentClarificationBlockSchema,
   personalityCardBlockSchema,
   profileConfirmationBlockSchema,
+  profileReviewBlockSchema,
   profileFormBlockSchema,
   contactInviteBlockSchema,
   contactFormBlockSchema,
@@ -247,6 +261,7 @@ export type AssessmentQuestionBlock = z.infer<typeof assessmentQuestionBlockSche
 export type AssessmentClarificationBlock = z.infer<typeof assessmentClarificationBlockSchema>;
 export type PersonalityCardBlock = z.infer<typeof personalityCardBlockSchema>;
 export type ProfileConfirmationBlock = z.infer<typeof profileConfirmationBlockSchema>;
+export type ProfileReviewBlock = z.infer<typeof profileReviewBlockSchema>;
 export type ProfileFormBlock = z.infer<typeof profileFormBlockSchema>;
 export type ContactInviteBlock = z.infer<typeof contactInviteBlockSchema>;
 export type ContactFormBlock = z.infer<typeof contactFormBlockSchema>;

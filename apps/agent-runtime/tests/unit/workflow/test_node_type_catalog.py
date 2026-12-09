@@ -12,7 +12,7 @@ def test_catalog_covers_every_node_type_once_and_in_the_golden_order():
     catalog = node_type_catalog()
     assert [item["type"] for item in catalog["node_types"]] == [
         "start", "if_else", "intent_classifier", "llm", "agent", "knowledge_retrieval", "tool", "profile_ask",
-        "profile_propose", "contact_invite", "phone_guard", "assign", "answer", "goto_flow"]
+        "profile_propose", "profile_review", "contact_invite", "phone_guard", "assign", "answer", "goto_flow"]
     assert {item["type"] for item in catalog["node_types"]} == NODE_TYPES == set(registry.REGISTRY) - INTERNAL_NODE_TYPES
 
 
@@ -26,6 +26,7 @@ SAMPLES = {
     "llm": {"prompt": "x"}, "agent": {}, "tool": {"tool": "assessment.start"},
     "knowledge_retrieval": {"knowledge_base_id": "kb", "query": "q"}, "profile_ask": {},
     "profile_propose": {"fields": ["a"]},
+    "profile_review": {"step": "university_match"},
     "contact_invite": {"trigger": "fee_answered", "benefit": "x"}, "phone_guard": {},
     "assign": {"assignments": [{"variable": "conv.x", "operation": "clear"}]}, "answer": {"text": ""},
     "goto_flow": {"flow": "hoc_phi"}}

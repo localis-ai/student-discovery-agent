@@ -8,7 +8,7 @@ node, which reads this node's ``fields``/``labels``, and are remembered in ``con
 next turn's ``profile_propose`` knows what to extract.
 """
 from collections.abc import Mapping, Sequence
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, ValidationError, field_validator
 
@@ -36,10 +36,15 @@ DEFAULT_ENRICHMENT_ORDER: tuple[str, ...] = (
 # A turn that already asks for contact details asks nothing else (one request per turn).
 _CONTACT_BLOCKS = frozenset({"contact_invite", "contact_form"})
 DEFAULT_REASON = "để mình tư vấn sát với bạn hơn"
+# Fields only a form can capture (too structured to ask in one sentence); chat mode never asks them.
+FORM_ONLY_KEYS = frozenset({"subject_scores"})
+_HINT = ("Nếu hợp ngữ cảnh, cuối câu trả lời hỏi thêm MỘT câu tự nhiên để biết: {labels}. Gắn với lý do đang nói, không liệt kê, "
+         "không hỏi lại điều bạn đã kể; bạn đang lo lắng hay hỏi chuyện khác thì đừng hỏi.")
 
 
 class ProfileAskConfig(ContractModel):
     step: ProfileStep | None = None
+    mode: Literal["form", "chat"] = "form"  # chat: every field is asked in words (see ``hint``), never as a form
     max_fields: Annotated[int, Field(strict=True, ge=1, le=2)] = 2
     exclude: Annotated[tuple[ProfileFieldKey, ...], Field(max_length=30)] = ()
     reason: Annotated[str, Field(min_length=1, max_length=300)] = DEFAULT_REASON  # template; the form's "why"
@@ -74,6 +79,8 @@ def candidates(ctx: NodeContext, config: ProfileAskConfig) -> list[str]:
         settings.enrichment_order if settings and settings.enrichment_order else DEFAULT_ENRICHMENT_ORDER)
     blocked = (_keys(ctx.scope.get("profile.skipped")) | _keys(ctx.scope.get("profile.pending_proposal_fields"))
                | set(config.exclude) | PROFILE_READ_ONLY_KEYS)
+    if config.mode == "chat":
+        blocked |= FORM_ONLY_KEYS
     return [key for key in dict.fromkeys(order)
             if key not in blocked and key in PROFILE_ASK_KINDS and not _present(ctx.scope.get(f"profile.{key}"))]
 
@@ -91,7 +98,7 @@ def _form(ctx: NodeContext, keys: Sequence[str], config: ProfileAskConfig) -> Pr
 
 
 def _none(why: str) -> NodeResult:
-    return NodeResult("none", {"fields": [], "labels": [], "form_fields": []}, reason={"skipped": why})
+    return NodeResult("none", {"fields": [], "labels": [], "form_fields": [], "hint": ""}, reason={"skipped": why})
 
 
 def run(ctx: NodeContext, config: ProfileAskConfig) -> NodeResult:
@@ -102,8 +109,9 @@ def run(ctx: NodeContext, config: ProfileAskConfig) -> NodeResult:
     chosen = candidates(ctx, config)[:config.max_fields]
     if not chosen:
         return _none("nothing_missing")
-    form_keys = [key for key in chosen if PROFILE_ASK_KINDS[key] == "form"]
-    text_keys = [key for key in chosen if PROFILE_ASK_KINDS[key] == "text"]
+    chat = config.mode == "chat"
+    form_keys = [] if chat else [key for key in chosen if PROFILE_ASK_KINDS[key] == "form"]
+    text_keys = list(chosen) if chat else [key for key in chosen if PROFILE_ASK_KINDS[key] == "text"]
     form = _form(ctx, form_keys, config) if form_keys else None
     if form is None:
         form_keys = []
@@ -116,7 +124,8 @@ def run(ctx: NodeContext, config: ProfileAskConfig) -> NodeResult:
         ctx.scope.assign(PENDING_VARIABLE, list(text_keys))
         effects.append(AssignConv(PENDING_VARIABLE, list(text_keys)))
     output = {"fields": text_keys, "labels": [PROFILE_FIELD_LABELS[key] for key in text_keys],
-              "form_fields": form_keys}
+              "form_fields": form_keys,
+              "hint": _HINT.format(labels=", ".join(PROFILE_FIELD_LABELS[key] for key in text_keys)) if text_keys else ""}
     return NodeResult("asked", output, effects=tuple(effects), blocks=(form,) if form else (),
                       reason={"asked": [key for key in chosen if key in form_keys or key in text_keys],
                               "pending_saved": pending_saved})
@@ -126,4 +135,5 @@ register(NodeSpec("profile_ask", ProfileAskConfig, lambda config: ("asked", "non
                   {"type": "object", "properties": {
                       "fields": {"type": "array", "items": {"type": "string"}},
                       "labels": {"type": "array", "items": {"type": "string"}},
-                      "form_fields": {"type": "array", "items": {"type": "string"}}}}, run))
+                      "form_fields": {"type": "array", "items": {"type": "string"}},
+                      "hint": {"type": "string"}}}, run))

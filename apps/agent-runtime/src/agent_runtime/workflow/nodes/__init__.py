@@ -12,6 +12,7 @@ from agent_runtime.workflow.nodes import (  # noqa: F401
     phone_guard,
     profile_ask,
     profile_propose,
+    profile_review,
     router,
     start,
     tool,

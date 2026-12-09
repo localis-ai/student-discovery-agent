@@ -19,6 +19,11 @@
           "description": "Tên học sinh trong câu vừa gõ (đã bỏ 'mình tên…'); null khi câu không giống một cái tên."
         },
         {
+          "name": "last_reply",
+          "type": "string",
+          "description": "Câu trả lời gần nhất của trợ lý trong hội thoại (tối đa 500 ký tự); rỗng khi chưa có."
+        },
+        {
           "name": "interaction",
           "type": "string",
           "nullable": true,
@@ -30,6 +35,7 @@
             "explain_result",
             "select_majors",
             "confirm_profile",
+            "confirm_profile_review",
             "skip_profile",
             "submit_profile_form",
             "submit_contact",
@@ -81,6 +87,7 @@
           "nullable": true,
           "values": [
             "confirm_profile",
+            "confirm_profile_review",
             "skip_profile",
             "submit_profile_form",
             "submit_contact",
@@ -687,6 +694,14 @@
             ],
             "default": null
           },
+          "mode": {
+            "default": "form",
+            "enum": [
+              "form",
+              "chat"
+            ],
+            "type": "string"
+          },
           "max_fields": {
             "default": 2,
             "maximum": 2,
@@ -751,6 +766,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "hint": {
+            "type": "string"
           }
         }
       }
@@ -794,12 +812,20 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 12,
+            "maxItems": 16,
             "type": "array"
           },
           "input": {
             "default": "{{sys.query}}",
             "type": "string"
+          },
+          "context": {
+            "default": "",
+            "type": "string"
+          },
+          "silent": {
+            "default": false,
+            "type": "boolean"
           },
           "instructions": {
             "default": "",
@@ -839,6 +865,54 @@
               "tool_error",
               "kb_unavailable"
             ]
+          }
+        }
+      }
+    },
+    {
+      "type": "profile_review",
+      "title": "Xem lại hồ sơ đã ghi nhận",
+      "description": "Trước bước cần hồ sơ, hiện một bảng gồm mọi giá trị học sinh đã kể nhưng chưa xác nhận để xác nhận một lần; mỗi bước chỉ hiện một lần mỗi hội thoại (conv.profile_reviewed_steps).",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "enum": [
+              "career_explore",
+              "university_match",
+              "report",
+              "handoff"
+            ],
+            "type": "string"
+          },
+          "lead": {
+            "default": "",
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "type": "object"
+      },
+      "handles": {
+        "static": [
+          "shown",
+          "none"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "proposal_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": "integer"
           }
         }
       }

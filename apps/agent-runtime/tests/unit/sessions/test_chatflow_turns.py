@@ -283,3 +283,17 @@ def test_outcome_values_cover_every_outcome_a_turn_sets():
     completed = interaction_outcome(request("submit_answer"), draft(completion=object()))
     explained = "explain_requested"  # what an explain message turn sets, asserted in the explain scope test above
     assert handled | {completed, explained, "none"} | set(debug_outcomes.values()) == set(OUTCOME_VALUES)
+
+
+def test_scope_exposes_the_last_assistant_reply_and_pending_profile(monkeypatch):
+    seen = captured_scope(monkeypatch)
+    block = SimpleNamespace(type="text", content="Bạn ở tỉnh nào nè?")
+    history = (SimpleNamespace(role="user", text="chào", interaction=None),
+               SimpleNamespace(role="assistant", blocks=(block,)))
+    run_message_turn(snapshot(demo_agent(), history), message("Huế"), model=None, toolbox=None,
+                     knowledge_port=None, clock=lambda: 0.0)
+    scope, _ = seen[0]
+    assert scope.get("sys.last_reply") == "Bạn ở tỉnh nào nè?"
+    run_message_turn(snapshot(demo_agent()), message("Huế"), model=None, toolbox=None,
+                     knowledge_port=None, clock=lambda: 0.0)
+    assert seen[1][0].get("sys.last_reply") == ""

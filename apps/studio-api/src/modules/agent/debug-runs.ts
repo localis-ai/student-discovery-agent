@@ -13,7 +13,8 @@ export const DEBUG_TARGET = '/api/v1/internal/agent-debug-runs:run';
 /** DEC-24: real-model debug runs per admin per hour; a run whose model calls were all stubbed does not count. */
 export const MODEL_RUNS_PER_HOUR = 30;
 const TIMEOUT_MS = 40_000; // one turn is at most 30 s in the runtime, plus the hop
-const BODY_LIMIT = 64 * 1024;
+// 288 KiB: a debug run carries a whole draft (256 KiB max) plus the turn input; the runtime boundary is 512 KiB.
+const BODY_LIMIT = 288 * 1024;
 export const DEBUG_BODY = { maxBytes: BODY_LIMIT };
 
 const object = z.record(z.unknown());

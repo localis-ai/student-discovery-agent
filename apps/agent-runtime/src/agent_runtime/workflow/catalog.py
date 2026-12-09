@@ -10,7 +10,7 @@ from agent_runtime.workflow.constants import OUTCOME_VALUES
 
 CATALOG_VERSION = "chatflow.catalog.v1"
 ORDER = ("start", "if_else", "intent_classifier", "llm", "agent", "knowledge_retrieval", "tool", "profile_ask",
-         "profile_propose", "contact_invite", "phone_guard", "assign", "answer", "goto_flow")
+         "profile_propose", "profile_review", "contact_invite", "phone_guard", "assign", "answer", "goto_flow")
 TITLES = {
     "start": ("Bắt đầu", "Điểm vào duy nhất của đồ thị; mỗi lượt chat bắt đầu từ đây."),
     "if_else": ("Rẽ nhánh",
@@ -26,6 +26,9 @@ TITLES = {
                     "trường chữ ghi vào conv.profile_pending_fields để node sau hỏi bằng lời."),
     "profile_propose": ("Đề xuất cập nhật hồ sơ",
                         "LLM trích giá trị hồ sơ từ hội thoại; server kiểm và tạo đề xuất, không ghi thẳng vào hồ sơ."),
+    "profile_review": ("Xem lại hồ sơ đã ghi nhận",
+                       "Trước bước cần hồ sơ, hiện một bảng gồm mọi giá trị học sinh đã kể nhưng chưa xác nhận để "
+                       "xác nhận một lần; mỗi bước chỉ hiện một lần mỗi hội thoại (conv.profile_reviewed_steps)."),
     "contact_invite": ("Mời để lại liên hệ",
                        "Xin hệ thống cấp lời mời liên hệ (giới hạn do Product giữ); được phép thì hiện lời mời kèm lợi ích, "
                        "riêng khi học sinh tự yêu cầu thì hiện thẳng form. Lượt đã hỏi hồ sơ thì không mời."),
@@ -43,6 +46,7 @@ HANDLE_SPECS: dict[str, dict[str, Any]] = {
     "knowledge_retrieval": {"static": ["found", "empty", "error"]}, "tool": {"static": ["success", "error"]},
     "profile_ask": {"static": ["asked", "none"]},
     "profile_propose": {"static": ["proposed", "none", "error"]},
+    "profile_review": {"static": ["shown", "none"]},
     "contact_invite": {"static": ["shown", "denied"]}, "phone_guard": {"static": ["phone_found", "none"]},
     "assign": {"static": ["next"]},
     "answer": {"static": []}, "goto_flow": {"static": []}}
@@ -54,6 +58,8 @@ NAMESPACES = [
          "description": "Câu học sinh vừa gõ trong lượt này; rỗng khi học sinh bấm nút."},
         {"name": "typed_name", "type": "string", "nullable": True,
          "description": "Tên học sinh trong câu vừa gõ (đã bỏ 'mình tên…'); null khi câu không giống một cái tên."},
+        {"name": "last_reply", "type": "string",
+         "description": "Câu trả lời gần nhất của trợ lý trong hội thoại (tối đa 500 ký tự); rỗng khi chưa có."},
         {"name": "interaction", "type": "string", "nullable": True, "values": _ACTIONS,
          "description": "Thao tác học sinh vừa bấm trên giao diện; null khi học sinh gõ chữ."},
         {"name": "interaction_outcome", "type": "string", "values": list(OUTCOME_VALUES),

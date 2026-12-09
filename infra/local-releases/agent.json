@@ -187,12 +187,6 @@
       }
      },
      {
-      "id": "ev_ask",
-      "type": "profile_ask",
-      "title": "Hỏi thêm hồ sơ",
-      "config": {}
-     },
-     {
       "id": "ev_ok",
       "type": "answer",
       "config": {
@@ -210,51 +204,32 @@
       }
      },
      {
-      "id": "ev_rst",
-      "type": "assign",
-      "config": {
-       "assignments": [
-        {
-         "variable": "conv.ask_gap",
-         "operation": "set",
-         "value": 0
-        }
-       ]
-      }
-     },
-     {
-      "id": "ev_txt",
+      "id": "ev_rv",
       "type": "if_else",
+      "title": "Xác nhận bảng hồ sơ?",
       "config": {
        "condition": {
-        "and": [
+        "==": [
          {
-          "var": "ev_ask.fields"
+          "var": "sys.event.action"
          },
-         {
-          "!": {
-           "var": "ev_ask.form_fields"
-          }
-         }
+         "confirm_profile_review"
         ]
        }
       }
      },
      {
-      "id": "ev_q",
+      "id": "ev_rv_ok",
       "type": "answer",
       "config": {
-       "text": "Ok, mình ghi lại rồi nhé! 👌 Cho mình hỏi thêm xíu: {{ev_ask.labels}} của bạn là gì nè? (Chưa muốn nói thì cứ bỏ qua nha)"
-      }
-     },
-     {
-      "id": "ev_form",
-      "type": "answer",
-      "config": {
-       "text": "Ok, mình ghi lại rồi nhé! 👌 Thêm chút xíu nữa nha 👇",
+       "text": "Xong rồi nè, mình lưu vào hồ sơ của bạn rồi ✓",
        "blocks": [
         {
-         "type": "upstream"
+         "type": "suggestions",
+         "items": [
+          "Gợi ý trường cho mình",
+          "Học phí các trường"
+         ]
         }
        ]
       }
@@ -301,37 +276,19 @@
       "id": "ev_skip_false",
       "source": "ev_skip",
       "source_handle": "false",
-      "target": "ev_ask"
+      "target": "ev_rv"
      },
      {
-      "id": "ev_ask_none",
-      "source": "ev_ask",
-      "source_handle": "none",
-      "target": "ev_ok"
-     },
-     {
-      "id": "ev_ask_asked",
-      "source": "ev_ask",
-      "source_handle": "asked",
-      "target": "ev_rst"
-     },
-     {
-      "id": "ev_rst_next",
-      "source": "ev_rst",
-      "source_handle": "next",
-      "target": "ev_txt"
-     },
-     {
-      "id": "ev_txt_true",
-      "source": "ev_txt",
+      "id": "ev_rv_true",
+      "source": "ev_rv",
       "source_handle": "true",
-      "target": "ev_q"
+      "target": "ev_rv_ok"
      },
      {
-      "id": "ev_txt_false",
-      "source": "ev_txt",
+      "id": "ev_rv_false",
+      "source": "ev_rv",
       "source_handle": "false",
-      "target": "ev_form"
+      "target": "ev_ok"
      }
     ]
    },
@@ -354,13 +311,31 @@
       "id": "chao_pg_none",
       "source": "chao_pg",
       "source_handle": "none",
-      "target": "set_explore"
+      "target": "chao_prop"
      },
      {
       "id": "chao_pg_phone_found",
       "source": "chao_pg",
       "source_handle": "phone_found",
       "target": "chao_ph"
+     },
+     {
+      "id": "chao_prop_proposed",
+      "source": "chao_prop",
+      "source_handle": "proposed",
+      "target": "set_explore"
+     },
+     {
+      "id": "chao_prop_none",
+      "source": "chao_prop",
+      "source_handle": "none",
+      "target": "set_explore"
+     },
+     {
+      "id": "chao_prop_error",
+      "source": "chao_prop",
+      "source_handle": "error",
+      "target": "set_explore"
      }
     ],
     "entry": "chao_start",
@@ -421,6 +396,33 @@
         }
        ]
       }
+     },
+     {
+      "id": "chao_prop",
+      "type": "profile_propose",
+      "title": "Ghi nhận hồ sơ học sinh tự kể",
+      "config": {
+       "fields": "{{conv.profile_pending_fields}}",
+       "target_step": null,
+       "volunteered": [
+        "display_name",
+        "entry_level",
+        "home_province",
+        "school_name",
+        "favorite_subjects",
+        "strong_subjects",
+        "gpa_latest",
+        "language_certificates",
+        "achievements",
+        "budget_tier",
+        "study_destination",
+        "study_mode",
+        "other_constraints"
+       ],
+       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học.",
+       "context": "{{sys.last_reply}}",
+       "silent": true
+      }
      }
     ],
     "title": "Chào mừng",
@@ -446,7 +448,7 @@
      {
       "id": "e2",
       "source": "agent_general",
-      "target": "hd_prop",
+      "target": "hd_rv",
       "source_handle": "success"
      },
      {
@@ -465,7 +467,7 @@
       "id": "hd_pg_none",
       "source": "hd_pg",
       "source_handle": "none",
-      "target": "agent_general"
+      "target": "hd_ask"
      },
      {
       "id": "hd_pg_phone_found",
@@ -483,7 +485,7 @@
       "id": "hd_ask_none",
       "source": "hd_ask",
       "source_handle": "none",
-      "target": "reply_general"
+      "target": "hd_tick"
      },
      {
       "id": "hd_ask_asked",
@@ -492,28 +494,10 @@
       "target": "hd_rst"
      },
      {
-      "id": "hd_rst_next",
-      "source": "hd_rst",
-      "source_handle": "next",
-      "target": "hd_txt"
-     },
-     {
-      "id": "hd_txt_true",
-      "source": "hd_txt",
-      "source_handle": "true",
-      "target": "hd_q"
-     },
-     {
-      "id": "hd_txt_false",
-      "source": "hd_txt",
-      "source_handle": "false",
-      "target": "reply_general"
-     },
-     {
       "id": "hd_tick_next",
       "source": "hd_tick",
       "source_handle": "next",
-      "target": "hd_ask"
+      "target": "agent_general"
      },
      {
       "id": "hd_inv_shown",
@@ -525,7 +509,7 @@
       "id": "hd_inv_denied",
       "source": "hd_inv",
       "source_handle": "denied",
-      "target": "hd_tick"
+      "target": "reply_general"
      },
      {
       "id": "hd_prop_none",
@@ -538,6 +522,24 @@
       "source": "hd_prop",
       "source_handle": "error",
       "target": "hd_inv"
+     },
+     {
+      "id": "hd_rv_shown",
+      "source": "hd_rv",
+      "source_handle": "shown",
+      "target": "hd_prop"
+     },
+     {
+      "id": "hd_rv_none",
+      "source": "hd_rv",
+      "source_handle": "none",
+      "target": "hd_prop"
+     },
+     {
+      "id": "hd_rst_next",
+      "source": "hd_rst",
+      "source_handle": "next",
+      "target": "agent_general"
      }
     ],
     "entry": "hd_start",
@@ -561,7 +563,7 @@
        "tools": [
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: trả lời câu hỏi chung về tuyển sinh, trường, ngành, điều kiện, hình thức học, lịch học, văn bằng. Hỏi một ngành là gì hay ra làm gì: được giải thích ngắn bằng hiểu biết chung (không số liệu), mở bằng 'Nói chung thì…', rồi tra knowledge.search để nối sang dữ liệu IHRD (trường nào có, quyền lợi); không nói gì về học phí hay chương trình IHRD ngoài dữ liệu. Câu hỏi chung chung chưa rõ: chỉ hỏi lại MỘT câu, không liệt kê nhiều câu hỏi. Hỏi bot là ai, có lưu thông tin hay ai đọc được cuộc trò chuyện không: nói thật mình là trợ lý AI của IHRD, mình không có thông tin chi tiết về cách lưu trữ dữ liệu nên bạn hỏi thầy cô hoặc người quản lý nền tảng nhé. Hỏi bằng cấp có giá trị không, có chính quy không, học online có bằng không: chỉ nêu điều có trong dữ liệu (văn bằng, hình thức học), thiếu thì nói chưa có và nhắn hỏi tư vấn viên. Hỏi số điện thoại, hotline tư vấn viên: nói mình chưa có thông tin đó, gợi ý hỏi tư vấn viên IHRD trên trang ihrd.vn. Hỏi so sánh với trường không có trong dữ liệu: nói thẳng trường đó chưa có ở bên mình rồi chỉ nêu các trường có. Hỏi 'trường nào tốt nhất': không xếp hạng, hỏi lại bạn muốn học ngành gì và ở khu vực nào.",
+       "instructions": "Nhiệm vụ: trả lời câu hỏi chung về tuyển sinh, trường, ngành, điều kiện, hình thức học, lịch học, văn bằng. Hỏi một ngành là gì hay ra làm gì: được giải thích ngắn bằng hiểu biết chung (không số liệu), mở bằng 'Nói chung thì…', rồi tra knowledge.search để nối sang dữ liệu IHRD (trường nào có, quyền lợi); không nói gì về học phí hay chương trình IHRD ngoài dữ liệu. Câu hỏi chung chung chưa rõ: chỉ hỏi lại MỘT câu, không liệt kê nhiều câu hỏi. Hỏi bot là ai, có lưu thông tin hay ai đọc được cuộc trò chuyện không: nói thật mình là trợ lý AI của IHRD, mình không có thông tin chi tiết về cách lưu trữ dữ liệu nên bạn hỏi thầy cô hoặc người quản lý nền tảng nhé. Hỏi bằng cấp có giá trị không, có chính quy không, học online có bằng không: chỉ nêu điều có trong dữ liệu (văn bằng, hình thức học), thiếu thì nói chưa có và nhắn hỏi tư vấn viên. Hỏi số điện thoại, hotline tư vấn viên: nói mình chưa có thông tin đó, gợi ý hỏi tư vấn viên IHRD trên trang ihrd.vn. Hỏi so sánh với trường không có trong dữ liệu: nói thẳng trường đó chưa có ở bên mình rồi chỉ nêu các trường có. Hỏi 'trường nào tốt nhất': không xếp hạng, hỏi lại bạn muốn học ngành gì và ở khu vực nào. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{hd_ask.hint}}",
        "max_tool_steps": 3
       }
      },
@@ -622,11 +624,15 @@
         "strong_subjects",
         "gpa_latest",
         "language_certificates",
+        "achievements",
         "budget_tier",
         "study_destination",
-        "study_mode"
+        "study_mode",
+        "other_constraints"
        ],
-       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
+       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học.",
+       "context": "{{sys.last_reply}}",
+       "silent": true
       }
      },
      {
@@ -646,7 +652,9 @@
        "exclude": [
         "gpa_latest",
         "language_certificates"
-       ]
+       ],
+       "mode": "chat",
+       "max_fields": 1
       }
      },
      {
@@ -661,33 +669,6 @@
          "value": 0
         }
        ]
-      }
-     },
-     {
-      "id": "hd_txt",
-      "type": "if_else",
-      "title": "Chỉ hỏi bằng lời?",
-      "config": {
-       "condition": {
-        "and": [
-         {
-          "var": "hd_ask.fields"
-         },
-         {
-          "!": {
-           "var": "hd_ask.form_fields"
-          }
-         }
-        ]
-       }
-      }
-     },
-     {
-      "id": "hd_q",
-      "type": "answer",
-      "title": "Trả lời + câu hỏi hồ sơ",
-      "config": {
-       "text": "{{agent_general.text}}\n\nÀ cho mình hỏi nhỏ xíu nha: {{hd_ask.labels}} của bạn là gì nè? Biết vậy mình tư vấn sát với bạn hơn á 😊 (Chưa muốn nói thì cứ bỏ qua nha)"
       }
      },
      {
@@ -711,6 +692,14 @@
       "config": {
        "trigger": "school_suggested",
        "benefit": "Tư vấn viên IHRD gọi tư vấn kỹ hơn về trường, ngành bạn đang quan tâm, hoàn toàn miễn phí nha"
+      }
+     },
+     {
+      "id": "hd_rv",
+      "type": "profile_review",
+      "title": "Xác nhận hồ sơ trước khi gợi ý trường",
+      "config": {
+       "step": "university_match"
       }
      }
     ],
@@ -736,13 +725,13 @@
      {
       "id": "e2",
       "source": "set_fee",
-      "target": "agent_fee",
+      "target": "fee_ask",
       "source_handle": "next"
      },
      {
       "id": "e3",
       "source": "agent_fee",
-      "target": "fee_prop",
+      "target": "fee_rv",
       "source_handle": "success"
      },
      {
@@ -779,31 +768,13 @@
       "id": "fee_ask_none",
       "source": "fee_ask",
       "source_handle": "none",
-      "target": "reply_fee"
+      "target": "agent_fee"
      },
      {
       "id": "fee_ask_asked",
       "source": "fee_ask",
       "source_handle": "asked",
       "target": "fee_rst"
-     },
-     {
-      "id": "fee_rst_next",
-      "source": "fee_rst",
-      "source_handle": "next",
-      "target": "fee_txt"
-     },
-     {
-      "id": "fee_txt_true",
-      "source": "fee_txt",
-      "source_handle": "true",
-      "target": "fee_q"
-     },
-     {
-      "id": "fee_txt_false",
-      "source": "fee_txt",
-      "source_handle": "false",
-      "target": "reply_fee"
      },
      {
       "id": "fee_inv_shown",
@@ -815,7 +786,7 @@
       "id": "fee_inv_denied",
       "source": "fee_inv",
       "source_handle": "denied",
-      "target": "fee_ask"
+      "target": "reply_fee"
      },
      {
       "id": "fee_prop_none",
@@ -828,6 +799,24 @@
       "source": "fee_prop",
       "source_handle": "error",
       "target": "fee_inv"
+     },
+     {
+      "id": "fee_rv_shown",
+      "source": "fee_rv",
+      "source_handle": "shown",
+      "target": "fee_prop"
+     },
+     {
+      "id": "fee_rv_none",
+      "source": "fee_rv",
+      "source_handle": "none",
+      "target": "fee_prop"
+     },
+     {
+      "id": "fee_rst_next",
+      "source": "fee_rst",
+      "source_handle": "next",
+      "target": "agent_fee"
      }
     ],
     "entry": "fee_start",
@@ -870,7 +859,7 @@
        "tools": [
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: trả lời về học phí, chi phí học tập, lệ phí xét tuyển, học bổng, miễn giảm, cách đóng phí (theo kỳ hay theo tín chỉ). Học phí hay đi kèm điều kiện (đối tượng, hệ học, số kỳ): nêu đủ để bạn không hiểu nhầm. Không cam kết mức phí ngoài dữ liệu. Chỉ khi học sinh hỏi hoàn cảnh khó khăn thì nêu các chính sách hỗ trợ có trong dữ liệu, đúng tên chính sách và đúng trường áp dụng. Bạn kể mong muốn của mình (du học, học online, học phí, điểm, chứng chỉ): ghi nhận rồi hỏi tiếp, hệ thống tự lưu hồ sơ; không tra knowledge.search, không nói 'chưa có dữ liệu' trừ khi bạn hỏi thẳng.",
+       "instructions": "Nhiệm vụ: trả lời về học phí, chi phí học tập, lệ phí xét tuyển, học bổng, miễn giảm, cách đóng phí (theo kỳ hay theo tín chỉ). Học phí hay đi kèm điều kiện (đối tượng, hệ học, số kỳ): nêu đủ để bạn không hiểu nhầm. Không cam kết mức phí ngoài dữ liệu. Chỉ khi học sinh hỏi hoàn cảnh khó khăn thì nêu các chính sách hỗ trợ có trong dữ liệu, đúng tên chính sách và đúng trường áp dụng. Bạn kể mong muốn của mình (du học, học online, học phí, điểm, chứng chỉ): ghi nhận rồi hỏi tiếp, hệ thống tự lưu hồ sơ; không tra knowledge.search, không nói 'chưa có dữ liệu' trừ khi bạn hỏi thẳng. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{fee_ask.hint}}",
        "max_tool_steps": 3
       }
      },
@@ -931,11 +920,15 @@
         "strong_subjects",
         "gpa_latest",
         "language_certificates",
+        "achievements",
         "budget_tier",
         "study_destination",
-        "study_mode"
+        "study_mode",
+        "other_constraints"
        ],
-       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
+       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học.",
+       "context": "{{sys.last_reply}}",
+       "silent": true
       }
      },
      {
@@ -955,7 +948,9 @@
        "exclude": [
         "gpa_latest",
         "language_certificates"
-       ]
+       ],
+       "mode": "chat",
+       "max_fields": 1
       }
      },
      {
@@ -973,39 +968,20 @@
       }
      },
      {
-      "id": "fee_txt",
-      "type": "if_else",
-      "title": "Chỉ hỏi bằng lời?",
-      "config": {
-       "condition": {
-        "and": [
-         {
-          "var": "fee_ask.fields"
-         },
-         {
-          "!": {
-           "var": "fee_ask.form_fields"
-          }
-         }
-        ]
-       }
-      }
-     },
-     {
-      "id": "fee_q",
-      "type": "answer",
-      "title": "Trả lời + câu hỏi hồ sơ",
-      "config": {
-       "text": "{{agent_fee.text}}\n\nÀ cho mình hỏi nhỏ xíu nha: {{fee_ask.labels}} của bạn là gì nè? Biết vậy mình tư vấn sát với bạn hơn á 😊 (Chưa muốn nói thì cứ bỏ qua nha)"
-      }
-     },
-     {
       "id": "fee_inv",
       "type": "contact_invite",
       "title": "Mời để lại liên hệ",
       "config": {
        "trigger": "fee_answered",
        "benefit": "Tư vấn viên IHRD gửi bạn học phí, học bổng chi tiết và lộ trình đóng phí của trường bạn quan tâm"
+      }
+     },
+     {
+      "id": "fee_rv",
+      "type": "profile_review",
+      "title": "Xác nhận hồ sơ trước khi gợi ý trường",
+      "config": {
+       "step": "university_match"
       }
      }
     ],
@@ -1029,7 +1005,7 @@
      {
       "id": "e2",
       "source": "set_job",
-      "target": "agent_job",
+      "target": "job_ask",
       "source_handle": "next"
      },
      {
@@ -1072,31 +1048,13 @@
       "id": "job_ask_none",
       "source": "job_ask",
       "source_handle": "none",
-      "target": "reply_job"
+      "target": "agent_job"
      },
      {
       "id": "job_ask_asked",
       "source": "job_ask",
       "source_handle": "asked",
       "target": "job_rst"
-     },
-     {
-      "id": "job_rst_next",
-      "source": "job_rst",
-      "source_handle": "next",
-      "target": "job_txt"
-     },
-     {
-      "id": "job_txt_true",
-      "source": "job_txt",
-      "source_handle": "true",
-      "target": "job_q"
-     },
-     {
-      "id": "job_txt_false",
-      "source": "job_txt",
-      "source_handle": "false",
-      "target": "reply_job"
      },
      {
       "id": "job_inv_shown",
@@ -1108,7 +1066,7 @@
       "id": "job_inv_denied",
       "source": "job_inv",
       "source_handle": "denied",
-      "target": "job_ask"
+      "target": "reply_job"
      },
      {
       "id": "job_prop_none",
@@ -1121,6 +1079,12 @@
       "source": "job_prop",
       "source_handle": "error",
       "target": "job_inv"
+     },
+     {
+      "id": "job_rst_next",
+      "source": "job_rst",
+      "source_handle": "next",
+      "target": "agent_job"
      }
     ],
     "entry": "job_start",
@@ -1163,7 +1127,7 @@
        "tools": [
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: trả lời về cơ hội việc làm, doanh nghiệp liên kết, thực tập, lương thực tập sinh. Không cam kết thu nhập hay việc làm ngoài dữ liệu; nêu rõ điều kiện đi kèm nếu có. Hỏi về việc làm, thực tập hoặc doanh nghiệp liên kết của một ngành cụ thể (kể cả hỏi cơ hội nghề nghiệp): gọi thêm một lần knowledge.search với câu 'Quyền lợi học viên theo ngành, ngành có đủ cả ba quyền lợi: <tên ngành>' (dù lần tìm trước đã thấy mục 'chưa có doanh nghiệp cụ thể'). Nếu <tên ngành> có trong các danh sách quyền lợi (hoàn phí, lương thực tập, cam kết việc làm) thì nêu các quyền lợi đúng như tài liệu; 'chưa có doanh nghiệp cụ thể' chỉ nói thêm sau đó, không bao giờ kết luận là ngành không có chương trình. Hỏi doanh nghiệp liên kết theo tỉnh thì nêu đúng doanh nghiệp trong dữ liệu và nói rõ đó là doanh nghiệp, không phải trường.",
+       "instructions": "Nhiệm vụ: trả lời về cơ hội việc làm, doanh nghiệp liên kết, thực tập, lương thực tập sinh. Không cam kết thu nhập hay việc làm ngoài dữ liệu; nêu rõ điều kiện đi kèm nếu có. Hỏi về việc làm, thực tập hoặc doanh nghiệp liên kết của một ngành cụ thể (kể cả hỏi cơ hội nghề nghiệp): gọi thêm một lần knowledge.search với câu 'Quyền lợi học viên theo ngành, ngành có đủ cả ba quyền lợi: <tên ngành>' (dù lần tìm trước đã thấy mục 'chưa có doanh nghiệp cụ thể'). Nếu <tên ngành> có trong các danh sách quyền lợi (hoàn phí, lương thực tập, cam kết việc làm) thì nêu các quyền lợi đúng như tài liệu; 'chưa có doanh nghiệp cụ thể' chỉ nói thêm sau đó, không bao giờ kết luận là ngành không có chương trình. Hỏi doanh nghiệp liên kết theo tỉnh thì nêu đúng doanh nghiệp trong dữ liệu và nói rõ đó là doanh nghiệp, không phải trường. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{job_ask.hint}}",
        "max_tool_steps": 3
       }
      },
@@ -1224,11 +1188,15 @@
         "strong_subjects",
         "gpa_latest",
         "language_certificates",
+        "achievements",
         "budget_tier",
         "study_destination",
-        "study_mode"
+        "study_mode",
+        "other_constraints"
        ],
-       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
+       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học.",
+       "context": "{{sys.last_reply}}",
+       "silent": true
       }
      },
      {
@@ -1244,7 +1212,9 @@
          },
          2
         ]
-       }
+       },
+       "mode": "chat",
+       "max_fields": 1
       }
      },
      {
@@ -1259,33 +1229,6 @@
          "value": 0
         }
        ]
-      }
-     },
-     {
-      "id": "job_txt",
-      "type": "if_else",
-      "title": "Chỉ hỏi bằng lời?",
-      "config": {
-       "condition": {
-        "and": [
-         {
-          "var": "job_ask.fields"
-         },
-         {
-          "!": {
-           "var": "job_ask.form_fields"
-          }
-         }
-        ]
-       }
-      }
-     },
-     {
-      "id": "job_q",
-      "type": "answer",
-      "title": "Trả lời + câu hỏi hồ sơ",
-      "config": {
-       "text": "{{agent_job.text}}\n\nÀ cho mình hỏi nhỏ xíu nha: {{job_ask.labels}} của bạn là gì nè? Biết vậy mình tư vấn sát với bạn hơn á 😊 (Chưa muốn nói thì cứ bỏ qua nha)"
       }
      },
      {
@@ -1693,7 +1636,7 @@
        "tools": [
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: trò chuyện với một bạn còn đang định hướng, như một anh/chị khóa trên chứ không phải phiếu khảo sát. Mỗi lượt: (1) phản hồi cá nhân hóa, nhắc đúng điều bạn vừa chia sẻ (mục tiêu, sở thích, nỗi lo) trong 1–2 câu, giọng gần gũi; (2) hỏi DUY NHẤT một câu gợi mở để hiểu thêm (ví dụ: lúc nào bạn quên cả thời gian? môn nào bạn thấy cuốn? bạn thích làm việc với người, máy móc hay ý tưởng?). Chỉ MỘT câu hỏi, viết thành một câu văn liền mạch, không gạch đầu dòng, không đưa nhiều lựa chọn dài. Hiểu đúng lời bạn ('quên cả giờ khi vẽ' nghĩa là say mê). Không tự rủ làm bài khám phá và không hỏi 'bạn muốn bắt đầu thế nào': hệ thống sẽ hiện nút mời sau tối đa 2 câu hỏi. Chỉ khi bạn đã nêu một ngành cụ thể mới tra knowledge.search để nêu trường, học phí. Bạn kể mong muốn của mình (du học, học online, học phí, điểm, chứng chỉ): ghi nhận rồi hỏi tiếp, hệ thống tự lưu hồ sơ; không tra knowledge.search, không nói 'chưa có dữ liệu' trừ khi bạn hỏi thẳng.",
+       "instructions": "Nhiệm vụ: trò chuyện với một bạn còn đang định hướng, như một anh/chị khóa trên chứ không phải phiếu khảo sát. Mỗi lượt: (1) phản hồi cá nhân hóa, nhắc đúng điều bạn vừa chia sẻ (mục tiêu, sở thích, nỗi lo) trong 1–2 câu, giọng gần gũi; (2) hỏi DUY NHẤT một câu gợi mở để hiểu thêm (ví dụ: lúc nào bạn quên cả thời gian? môn nào bạn thấy cuốn? bạn thích làm việc với người, máy móc hay ý tưởng?). Chỉ MỘT câu hỏi, viết thành một câu văn liền mạch, không gạch đầu dòng, không đưa nhiều lựa chọn dài. Hiểu đúng lời bạn ('quên cả giờ khi vẽ' nghĩa là say mê). Không tự rủ làm bài khám phá và không hỏi 'bạn muốn bắt đầu thế nào': hệ thống sẽ hiện nút mời sau tối đa 2 câu hỏi. Chỉ khi bạn đã nêu một ngành cụ thể mới tra knowledge.search để nêu trường, học phí. Bạn kể mong muốn của mình (du học, học online, học phí, điểm, chứng chỉ): ghi nhận rồi hỏi tiếp, hệ thống tự lưu hồ sơ; không tra knowledge.search, không nói 'chưa có dữ liệu' trừ khi bạn hỏi thẳng. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.",
        "max_tool_steps": 3
       }
      },
@@ -1857,11 +1800,15 @@
         "strong_subjects",
         "gpa_latest",
         "language_certificates",
+        "achievements",
         "budget_tier",
         "study_destination",
-        "study_mode"
+        "study_mode",
+        "other_constraints"
        ],
-       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học."
+       "instructions": "Câu hỏi về một trường/ngành không phải thông tin của học sinh; school_name chỉ là trường học sinh đang học.",
+       "context": "{{sys.last_reply}}",
+       "silent": true
       }
      },
      {
@@ -2297,6 +2244,33 @@
       "config": {
        "text": "Hiện mình chưa mở được form liên hệ 😅 Bạn ghé ihrd.vn để gặp tư vấn viên IHRD giúp mình nha!"
       }
+     },
+     {
+      "id": "lh_rv",
+      "type": "profile_review",
+      "title": "Xác nhận hồ sơ trước khi gửi tư vấn viên",
+      "config": {
+       "step": "handoff"
+      }
+     },
+     {
+      "id": "lh_rv_reply",
+      "type": "answer",
+      "title": "Mời xem lại hồ sơ",
+      "config": {
+       "text": "Bạn xem lại giúp mình mấy điều này trước nha, xong rồi bấm \"Gặp tư vấn viên\" là mình mở form liên hệ liền 😊",
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Gặp tư vấn viên"
+         ]
+        }
+       ]
+      }
      }
     ],
     "edges": [
@@ -2316,7 +2290,7 @@
       "id": "lh_pg_none",
       "source": "lh_pg",
       "source_handle": "none",
-      "target": "lh_inv"
+      "target": "lh_rv"
      },
      {
       "id": "lh_inv_shown",
@@ -2329,6 +2303,18 @@
       "source": "lh_inv",
       "source_handle": "denied",
       "target": "lh_no"
+     },
+     {
+      "id": "lh_rv_shown",
+      "source": "lh_rv",
+      "source_handle": "shown",
+      "target": "lh_rv_reply"
+     },
+     {
+      "id": "lh_rv_none",
+      "source": "lh_rv",
+      "source_handle": "none",
+      "target": "lh_inv"
      }
     ]
    },
@@ -2447,7 +2433,7 @@
   },
   "router": {
    "default_flow": "hoi_dap",
-   "instructions": "Luôn phân loại theo tin nhắn MỚI NHẤT của học sinh; lịch sử chỉ dùng để hiểu câu hỏi nối tiếp ngắn (ví dụ: \"còn ngành khác thì sao?\"). Câu hỏi về điểm chuẩn, điều kiện xét tuyển thuộc hoi_dap, không thuộc hoc_phi. Học sinh nêu tên một ngành cụ thể và muốn biết thông tin (trường, học phí, điều kiện) thuộc hoi_dap; chỉ khi học sinh chưa biết chọn ngành hoặc muốn làm bài khám phá mới thuộc chon_nganh. Câu hỏi nối tiếp có tham chiếu ('cái thứ 3', 'còn ngành X', 'cái nào rẻ hơn', 'tiếp') giữ cùng nghiệp vụ với lượt trước dựa vào lịch sử. Học sinh bày tỏ cảm xúc hoặc tâm sự (lo lắng, sợ thi rớt, chán học, bị bắt nạt, áp lực gia đình) thuộc tam_su. Muốn gặp tư vấn viên, để lại hoặc gửi số điện thoại thuộc lien_he. chao_mung chỉ dành cho lời chào hoặc hỏi bot là ai; câu thiếu ngữ cảnh như 'tui muốn học ngành đó' thuộc hoi_dap để hỏi lại. Học sinh chia sẻ mong muốn, mục tiêu, sở thích, tính cách hay băn khoăn về việc học (ví dụ 'Làm điều mình thích', 'Có công việc ổn định', 'Kiếm thu nhập tốt', 'mình thích vẽ', 'mình chưa biết nữa') và CHƯA nêu tên ngành/trường cụ thể thì thuộc tu_van_nhu_cau, không thuộc hoi_dap. Nếu lượt trước bot đang hỏi để hiểu nhu cầu/định hướng của học sinh (mong muốn, sở thích, bằng cấp hiện có, lý do đi học) thì câu trả lời ngắn của học sinh ('học lại', 'đã tốt nghiệp THPT', 'lớp 12', 'mình thích làm việc với con người') là câu trả lời cho câu hỏi đó và thuộc tu_van_nhu_cau, không thuộc hoi_dap, trừ khi học sinh chuyển sang hỏi rõ về trường/ngành/học phí/việc làm.",
+   "instructions": "Luôn phân loại theo tin nhắn MỚI NHẤT của học sinh; lịch sử chỉ dùng để hiểu câu hỏi nối tiếp ngắn (ví dụ: \"còn ngành khác thì sao?\"). Câu hỏi về điểm chuẩn, điều kiện xét tuyển thuộc hoi_dap, không thuộc hoc_phi. Học sinh nêu tên một ngành cụ thể và muốn biết thông tin (trường, học phí, điều kiện) thuộc hoi_dap; chỉ khi học sinh chưa biết chọn ngành hoặc muốn làm bài khám phá mới thuộc chon_nganh. Câu hỏi nối tiếp có tham chiếu ('cái thứ 3', 'còn ngành X', 'cái nào rẻ hơn', 'tiếp') giữ cùng nghiệp vụ với lượt trước dựa vào lịch sử. Học sinh bày tỏ cảm xúc hoặc tâm sự (lo lắng, sợ thi rớt, chán học, bị bắt nạt, áp lực gia đình) thuộc tam_su. Muốn gặp tư vấn viên, để lại hoặc gửi số điện thoại thuộc lien_he. chao_mung chỉ dành cho lời chào hoặc hỏi bot là ai; câu thiếu ngữ cảnh như 'tui muốn học ngành đó' thuộc hoi_dap để hỏi lại. Học sinh chia sẻ mong muốn, mục tiêu, sở thích, tính cách hay băn khoăn về việc học (ví dụ 'Làm điều mình thích', 'Có công việc ổn định', 'Kiếm thu nhập tốt', 'mình thích vẽ', 'mình chưa biết nữa') và CHƯA nêu tên ngành/trường cụ thể thì thuộc tu_van_nhu_cau, không thuộc hoi_dap. Nếu lượt trước bot đang hỏi để hiểu nhu cầu/định hướng của học sinh (mong muốn, sở thích, bằng cấp hiện có, lý do đi học) thì câu trả lời ngắn của học sinh ('học lại', 'đã tốt nghiệp THPT', 'lớp 12', 'mình thích làm việc với con người') là câu trả lời cho câu hỏi đó và thuộc tu_van_nhu_cau, không thuộc hoi_dap, trừ khi học sinh chuyển sang hỏi rõ về trường/ngành/học phí/việc làm. Học sinh tự giới thiệu (tên, lớp, trường, nơi ở) dù có kèm lời chào thì thuộc tu_van_nhu_cau, không thuộc chao_mung.",
    "history_messages": 0
   },
   "variables": [
@@ -2497,6 +2483,12 @@
      "minimum": 0
     },
     "description": "Số lượt tư vấn kể từ lần hỏi hồ sơ gần nhất; dưới 2 thì không hỏi (tránh hỏi dồn)."
+   },
+   {
+    "name": "profile_reviewed_steps",
+    "type": "string_list",
+    "default": [],
+    "description": "Bước đã hiện bảng xác nhận hồ sơ trong conversation"
    }
   ]
  },
@@ -2536,12 +2528,14 @@
        "router",
        "chao_start",
        "chao_pg",
+       "chao_prop",
        "set_explore",
        "reply_welcome"
       ]
      },
      "llm_stubs": {
-      "router": "chao_mung"
+      "router": "chao_mung",
+      "chao_prop": {}
      }
     }
    ],
@@ -2580,6 +2574,48 @@
      "stage": "explore"
     }
    }
+  },
+  {
+   "id": "tu_gioi_thieu",
+   "title": "Học sinh tự giới thiệu kèm lời chào",
+   "turns": [
+    {
+     "input": {
+      "text": "Em là Linh, lớp 12 ở Huế"
+     },
+     "expect": {
+      "path": [
+       "router",
+       "need_start",
+       "need_pg",
+       "need_gate",
+       "set_need",
+       "need_check",
+       "need_count",
+       "agent_need",
+       "need_prop",
+       "reply_need"
+      ],
+      "blocks_absent": [
+       "profile_confirmation"
+      ],
+      "conv": {
+       "stage": "need"
+      }
+     },
+     "llm_stubs": {
+      "router": "tu_van_nhu_cau",
+      "need_gate": "chia_se",
+      "agent_need": "Chào Linh nha! Lớp 12 là lúc nhiều bạn bắt đầu nghĩ chuyện chọn ngành nè. Dạo này bạn thấy mình hứng thú nhất với điều gì?",
+      "need_prop": {
+       "display_name": "Linh",
+       "entry_level": "thpt_grade_12",
+       "home_province": "hue"
+      }
+     }
+    }
+   ],
+   "mandatory": false
   }
  ],
  "greeting_suggestions": [
