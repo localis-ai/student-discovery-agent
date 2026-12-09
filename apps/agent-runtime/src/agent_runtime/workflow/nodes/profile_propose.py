@@ -50,7 +50,9 @@ HINTS: dict[str, str] = {
 }
 
 
-MAX_VOLUNTEERED = 4
+# Room for the preferences a student states unasked too ("muốn du học", "học online", "học phí dưới 15 triệu"),
+# not only name/level/province; one proposal still holds at most MAX_FIELDS of what was found.
+MAX_VOLUNTEERED = 12
 
 
 class ProfileProposeConfig(ContractModel):
