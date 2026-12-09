@@ -135,6 +135,99 @@ export const personalityCardBlockSchema = z
   })
   .passthrough();
 
+/** Kiểu nhập của một trường hồ sơ (chat-blocks.md). */
+export const profileInputKindSchema = z.enum([
+  'enum',
+  'multi_enum',
+  'province',
+  'subject_list',
+  'score',
+  'subject_scores',
+  'text',
+  'certificate_list',
+]);
+
+export const profileInputSchema = z
+  .object({
+    kind: profileInputKindSchema,
+    options: z.array(z.object({ value: z.string(), label: z.string() }).passthrough()).optional(),
+  })
+  .passthrough();
+
+export const profileConfirmationFieldSchema = z
+  .object({
+    field_key: z.string().min(1),
+    label: z.string().min(1),
+    value: z.unknown(),
+    display: z.string(),
+    attributes: z.record(z.string(), z.unknown()).optional(),
+    input: profileInputSchema,
+  })
+  .passthrough();
+
+export const profileConfirmationBlockSchema = z
+  .object({
+    ...blockBase,
+    type: z.literal('profile_confirmation'),
+    proposal_id: idSchema,
+    fields: z.array(profileConfirmationFieldSchema).min(1),
+    actions: z.array(z.enum(['confirm', 'edit', 'skip'])),
+  })
+  .passthrough();
+
+export const profileFormAttributeSchema = z
+  .object({ key: z.string().min(1), label: z.string().min(1), kind: z.string().min(1) })
+  .passthrough();
+
+export const profileFormFieldSchema = z
+  .object({
+    field_key: z.string().min(1),
+    label: z.string().min(1),
+    input: profileInputSchema,
+    attributes: z.array(profileFormAttributeSchema).optional(),
+  })
+  .passthrough();
+
+export const profileFormBlockSchema = z
+  .object({
+    ...blockBase,
+    type: z.literal('profile_form'),
+    form_id: idSchema,
+    reason: z.string().optional(),
+    fields: z.array(profileFormFieldSchema).min(1),
+    actions: z.array(z.enum(['submit', 'skip'])),
+  })
+  .passthrough();
+
+export const contactInviteBlockSchema = z
+  .object({
+    ...blockBase,
+    type: z.literal('contact_invite'),
+    invitation_id: idSchema,
+    benefit: z.string().min(1),
+    actions: z.array(z.enum(['open_form', 'dismiss'])),
+  })
+  .passthrough();
+
+export const contactAgeGroupSchema = z.enum(['under_16', '16_17', '18_plus']);
+
+export const contactFormBlockSchema = z
+  .object({
+    ...blockBase,
+    type: z.literal('contact_form'),
+    invitation_id: idSchema.optional(),
+    prefill_phone: z.string().optional(),
+    policy: z
+      .object({
+        policy_version: z.string().min(1),
+        summary: z.string(),
+        scopes: z.array(z.string().min(1)),
+      })
+      .passthrough(),
+    age_groups: z.array(contactAgeGroupSchema).min(1),
+  })
+  .passthrough();
+
 /** Các block UI hiểu. Thêm loại mới = thêm schema ở đây và một nhánh trong BlockRenderer. */
 export const knownBlockSchema = z.discriminatedUnion('type', [
   textBlockSchema,
@@ -142,6 +235,10 @@ export const knownBlockSchema = z.discriminatedUnion('type', [
   assessmentQuestionBlockSchema,
   assessmentClarificationBlockSchema,
   personalityCardBlockSchema,
+  profileConfirmationBlockSchema,
+  profileFormBlockSchema,
+  contactInviteBlockSchema,
+  contactFormBlockSchema,
 ]);
 
 export type TextBlock = z.infer<typeof textBlockSchema>;
@@ -149,6 +246,10 @@ export type MarkdownBlock = z.infer<typeof markdownBlockSchema>;
 export type AssessmentQuestionBlock = z.infer<typeof assessmentQuestionBlockSchema>;
 export type AssessmentClarificationBlock = z.infer<typeof assessmentClarificationBlockSchema>;
 export type PersonalityCardBlock = z.infer<typeof personalityCardBlockSchema>;
+export type ProfileConfirmationBlock = z.infer<typeof profileConfirmationBlockSchema>;
+export type ProfileFormBlock = z.infer<typeof profileFormBlockSchema>;
+export type ContactInviteBlock = z.infer<typeof contactInviteBlockSchema>;
+export type ContactFormBlock = z.infer<typeof contactFormBlockSchema>;
 export type KnownBlock = z.infer<typeof knownBlockSchema>;
 
 /**

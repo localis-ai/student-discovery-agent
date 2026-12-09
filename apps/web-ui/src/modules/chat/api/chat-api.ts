@@ -23,6 +23,10 @@ export const SUPPORTED_BLOCKS = [
   { type: 'assessment_question', schema_versions: [1, 2] },
   { type: 'assessment_clarification', schema_versions: [1, 2] },
   { type: 'personality_card', schema_versions: [1] },
+  { type: 'profile_confirmation', schema_versions: [1] },
+  { type: 'profile_form', schema_versions: [1] },
+  { type: 'contact_invite', schema_versions: [1] },
+  { type: 'contact_form', schema_versions: [1] },
 ];
 
 const POLL_DEADLINE_MS = 90_000;
@@ -61,6 +65,40 @@ export type ChatTurnInput =
       activity_id: string;
       action: 'explain_result';
       payload: { result_id: string; result_revision: number };
+    })
+  // Interaction của hồ sơ/liên hệ: không gắn activity (chat-blocks.md).
+  | (TurnBase & {
+      type: 'interaction';
+      action: 'confirm_profile';
+      // expected_profile_revision tùy chọn: block không mang revision hồ sơ, client không tự biết;
+      // studio-api phải chấp nhận thiếu (bỏ qua kiểm revision, vẫn kiểm proposal pending/stale).
+      payload: { proposal_id: string; values?: Record<string, unknown>; expected_profile_revision?: number };
+    })
+  | (TurnBase & {
+      type: 'interaction';
+      action: 'skip_profile';
+      payload: { proposal_id?: string; field_keys: string[] };
+    })
+  | (TurnBase & {
+      type: 'interaction';
+      action: 'submit_profile_form';
+      payload: { form_id: string; values: Record<string, unknown>; expected_profile_revision?: number };
+    })
+  | (TurnBase & {
+      type: 'interaction';
+      action: 'submit_contact';
+      payload: {
+        invitation_id?: string;
+        phone: string;
+        age_group: 'under_16' | '16_17' | '18_plus';
+        guardian_confirmed: boolean;
+        consent: { policy_version: string; scopes: string[] };
+      };
+    })
+  | (TurnBase & {
+      type: 'interaction';
+      action: 'dismiss_contact_invite';
+      payload: { invitation_id: string };
     });
 
 /** Lỗi nghiệp vụ được ném dưới dạng ApiError; xem error-map.ts cho mã và thông điệp. */
@@ -76,8 +114,13 @@ function toMessageBody(input: ChatTurnInput) {
   if (input.type === 'message') {
     return { expected_revision, idempotency_key, content: [{ type: 'text', text: input.content.text }] };
   }
-  const { activity_id, action, payload } = input;
-  return { expected_revision, idempotency_key, content: [{ type: 'interaction', activity_id, action, payload }] };
+  const { action, payload } = input;
+  // Interaction của hồ sơ/liên hệ không có activity_id: không gửi key này.
+  const part =
+    'activity_id' in input
+      ? { type: 'interaction', activity_id: input.activity_id, action, payload }
+      : { type: 'interaction', action, payload };
+  return { expected_revision, idempotency_key, content: [part] };
 }
 
 function turnFailed(response: MessageResponse): ApiError {

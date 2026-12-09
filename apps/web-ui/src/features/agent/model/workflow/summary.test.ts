@@ -106,3 +106,25 @@ describe('goto_flow summary', () => {
     expect(nodeSummary({ id: 'go', type: 'goto_flow', config: {} }).warning).toBe('Chưa chọn nghiệp vụ đích');
   });
 });
+
+describe('profile and contact node summaries', () => {
+  it('summarises profile_ask by step and field cap', () => {
+    const summary = nodeSummary({ id: 'ask', type: 'profile_ask', config: { step: 'university_match', max_fields: 1 } });
+    expect(summary.lines).toEqual([{ text: 'university_match', code: true }]);
+    expect(summary.chips).toEqual(['Tối đa 1 trường']);
+    expect(nodeSummary({ id: 'ask', type: 'profile_ask', config: {} }).chips).toEqual(['Tối đa 2 trường']);
+  });
+
+  it('shows the trigger and benefit of contact_invite, and warns while either is missing', () => {
+    const invite = nodeSummary({ id: 'c', type: 'contact_invite', config: { trigger: 'fee_answered', benefit: 'Nhận học phí chi tiết' } });
+    expect(invite.lines).toEqual([{ text: 'fee_answered', code: true }, { text: 'Nhận học phí chi tiết', code: false }]);
+    expect(invite.warning).toBeUndefined();
+    expect(nodeSummary({ id: 'c', type: 'contact_invite', config: {} }).warning).toBe('Chưa chọn thời điểm mời');
+    expect(nodeSummary({ id: 'c', type: 'contact_invite', config: { trigger: 'fee_answered' } }).warning)
+      .toBe('Chưa có lợi ích nêu trong lời mời');
+  });
+
+  it('describes phone_guard without any config', () => {
+    expect(nodeSummary({ id: 'p', type: 'phone_guard' }).lines).toHaveLength(1);
+  });
+});

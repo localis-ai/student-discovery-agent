@@ -11,7 +11,11 @@ import { ChatInputBar } from './chat-input-bar';
 import { EndedPanel } from './status-panels';
 import { NameForm } from './name-form';
 
-export type SendFn = (draft: TurnDraft, echo: string) => void;
+/**
+ * `onRejected` (tùy chọn) được gọi khi lượt bị bỏ hẳn vì lỗi không retry được (vd 422 VAL_INVALID_PHONE);
+ * block tự gửi (form liên hệ) dùng nó để mở lại và hiện lỗi server. Lỗi retry được vẫn do chat-shell xử lý.
+ */
+export type SendFn = (draft: TurnDraft, echo: string, onRejected?: (error: unknown) => void) => void;
 
 interface Props {
   conversation: ConversationView;

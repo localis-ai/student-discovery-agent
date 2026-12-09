@@ -105,6 +105,25 @@ export function nodeSummary(node: ChatflowNode, context: SummaryContext = {}): C
       if (fields.length) summary.lines = [code(fields.join(', '))];
       break;
     }
+    case 'profile_ask': {
+      const step = text(config.step);
+      if (step) summary.lines = [code(step)];
+      summary.chips.push(`Tối đa ${typeof config.max_fields === 'number' ? config.max_fields : 2} trường`);
+      break;
+    }
+    case 'contact_invite': {
+      const trigger = text(config.trigger);
+      const benefit = text(config.benefit);
+      if (trigger) summary.lines.push(code(trigger));
+      else summary.warning = 'Chưa chọn thời điểm mời';
+      if (benefit) summary.lines.push(plain(benefit));
+      else if (trigger) summary.warning = 'Chưa có lợi ích nêu trong lời mời';
+      break;
+    }
+    case 'phone_guard': {
+      summary.lines = [plain('Che SĐT gõ trong chat, điền sẵn form liên hệ')];
+      break;
+    }
     case 'assign': {
       const lines = (Array.isArray(config.assignments) ? config.assignments.map(assignmentLine) : [])
         .filter((line): line is string => Boolean(line));

@@ -192,7 +192,7 @@ export function ChatShell() {
   );
 
   const send: SendFn = useCallback(
-    (draft: TurnDraft, echo: string) => {
+    (draft: TurnDraft, echo: string, onRejected?: (error: unknown) => void) => {
       if (!view) return;
       const turnConvId = view.id;
       // Gửi lượt mới thay cho lượt lỗi đang chờ retry: lượt cũ bị bỏ cùng echo của nó.
@@ -216,9 +216,10 @@ export function ChatShell() {
           dropFailedEcho.current = null;
           handleTurnResult(result, turnConvId);
         },
-        () => {
+        (error) => {
           dropFailedEcho.current = null;
           dropEcho();
+          onRejected?.(error);
         },
       );
     },
@@ -475,6 +476,7 @@ export function ChatShell() {
                         text={entry.text}
                         block={entry.block}
                         showAvatar={!isConsecutiveBot}
+                        send={send}
                         className={staggerClass}
                         onSuggest={
                           index === entries.length - 1 && !activity && !busy && view?.status === 'active'

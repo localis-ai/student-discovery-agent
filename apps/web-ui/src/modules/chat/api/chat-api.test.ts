@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
-import { createChatApi, type ChatApi } from './chat-api';
+import { createChatApi, type ChatApi, type ChatTurnInput } from './chat-api';
 import { createMockTransport, type MockTransport } from './mock-transport';
 import { EXPLAIN_TEXT, FIXTURE_QUESTIONS } from '../fixtures';
 import type { TurnResult } from '../schemas/conversation';
@@ -332,6 +332,33 @@ describe('chatApi qua contract /messages của BFF', () => {
     });
     expect(calls[1]).toMatchObject({ method: 'GET', path: 'conversations/conv1' });
     expect(result).toMatchObject({ revision: 2, turnId: 'resp1', messageId: 'msg1', activity: { id: 'act1', status: 'in_progress' } });
+  });
+
+  it('gửi interaction hồ sơ/liên hệ không kèm activity_id', async () => {
+    const { api, calls } = recording({ 'POST conversations/conv1/messages': ok(200, completed()) });
+    const base = { expected_revision: 1, idempotency_key: 'turn_p' };
+    const inputs = [
+      { action: 'confirm_profile', payload: { proposal_id: 'prp_1', values: { entry_level: 'thpt_grade_11' }, expected_profile_revision: 3 } },
+      { action: 'skip_profile', payload: { field_keys: ['budget_tier'] } },
+      { action: 'submit_profile_form', payload: { form_id: 'frm_1', values: { budget_tier: 'mid' }, expected_profile_revision: 3 } },
+      {
+        action: 'submit_contact',
+        payload: {
+          invitation_id: 'inv_1', phone: '0901234567', age_group: '18_plus', guardian_confirmed: false,
+          consent: { policy_version: '2026-12-01', scopes: ['contact'] },
+        },
+      },
+      { action: 'dismiss_contact_invite', payload: { invitation_id: 'inv_1' } },
+    ] as const;
+    for (const i of inputs) {
+      await api.sendTurn('conv1', { type: 'interaction', ...i, ...base } as ChatTurnInput);
+    }
+    calls.forEach((c, n) => {
+      const part = (c.body as { content: Record<string, unknown>[] }).content[0]!;
+      expect(part).toEqual({ type: 'interaction', action: inputs[n]!.action, payload: inputs[n]!.payload });
+      expect('activity_id' in part).toBe(false);
+    });
+    expect(calls).toHaveLength(5);
   });
 
   it('gửi text tự do dạng {type:"text"}', async () => {

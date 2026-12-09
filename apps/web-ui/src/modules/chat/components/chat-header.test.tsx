@@ -18,6 +18,13 @@ describe('ChatHeader', () => {
     expect(screen.getByText('Đang hoạt động')).toBeInTheDocument();
   });
 
+  it('links to the student profile screen', () => {
+    render(
+      <ChatHeader title="IHRD Mentor" isDesktopSidebarOpen onToggleMobileSidebar={vi.fn()} onToggleDesktopSidebar={vi.fn()} />,
+    );
+    expect(screen.getByRole('link', { name: 'Hồ sơ của mình' })).toHaveAttribute('href', '/chat/ho-so');
+  });
+
   it('handles sidebar toggles', () => {
     const onToggleMobile = vi.fn();
     const onToggleDesktop = vi.fn();

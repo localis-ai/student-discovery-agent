@@ -112,3 +112,49 @@ describe('parseBlock', () => {
     );
   });
 });
+
+describe('parseBlock: block hồ sơ/liên hệ', () => {
+  const base = { schema_version: 1 };
+  const options = [{ value: 'thpt_grade_10', label: 'Lớp 10' }];
+
+  it('nhận profile_confirmation', () => {
+    const r = parseBlock({
+      ...base, block_id: 'blk_1', type: 'profile_confirmation', proposal_id: 'prp_1',
+      fields: [
+        { field_key: 'entry_level', label: 'Trình độ', value: 'thpt_grade_11', display: 'Đang học lớp 11', input: { kind: 'enum', options } },
+        { field_key: 'home_province', label: 'Tỉnh', value: 'dong_thap', display: 'Đồng Tháp', attributes: { home_area: 'Cao Lãnh' }, input: { kind: 'province' } },
+      ],
+      actions: ['confirm', 'edit', 'skip'],
+    });
+    expect(r.kind).toBe('known');
+  });
+
+  it('nhận profile_form và từ chối input.kind lạ', () => {
+    const form = {
+      ...base, block_id: 'blk_2', type: 'profile_form', form_id: 'frm_1', reason: 'để gợi ý',
+      fields: [{ field_key: 'budget_tier', label: 'Học phí', input: { kind: 'enum', options },
+        attributes: [{ key: 'budget_is_hard_limit', label: 'Mức tối đa', kind: 'boolean' }] }],
+      actions: ['submit', 'skip'],
+    };
+    expect(parseBlock(form).kind).toBe('known');
+    const bad = { ...form, fields: [{ ...form.fields[0], input: { kind: 'slider' } }] };
+    expect(parseBlock(bad)).toEqual({ kind: 'unsupported', blockId: 'blk_2', type: 'profile_form' });
+  });
+
+  it('nhận contact_invite', () => {
+    const r = parseBlock({ ...base, block_id: 'blk_3', type: 'contact_invite', invitation_id: 'inv_1', benefit: 'Tư vấn', actions: ['open_form', 'dismiss'] });
+    expect(r.kind).toBe('known');
+  });
+
+  it('nhận contact_form (prefill tùy chọn) và từ chối age_group lạ', () => {
+    const form = {
+      ...base, block_id: 'blk_4', type: 'contact_form', invitation_id: 'inv_1', prefill_phone: '0901234567',
+      policy: { policy_version: '2026-12-01', summary: 'x', scopes: ['contact', 'profile'] },
+      age_groups: ['under_16', '16_17', '18_plus'],
+    };
+    expect(parseBlock(form).kind).toBe('known');
+    const { prefill_phone: _p, invitation_id: _i, ...minimal } = form;
+    expect(parseBlock(minimal).kind).toBe('known');
+    expect(parseBlock({ ...form, age_groups: ['teen'] }).kind).toBe('unsupported');
+  });
+});
