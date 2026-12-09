@@ -24,6 +24,7 @@ export const SUPPORTED_BLOCKS = [
   { type: 'assessment_clarification', schema_versions: [1, 2] },
   { type: 'personality_card', schema_versions: [1] },
   { type: 'profile_confirmation', schema_versions: [1] },
+  { type: 'profile_review', schema_versions: [1] },
   { type: 'profile_form', schema_versions: [1] },
   { type: 'contact_invite', schema_versions: [1] },
   { type: 'contact_form', schema_versions: [1] },
@@ -73,6 +74,11 @@ export type ChatTurnInput =
       // expected_profile_revision tùy chọn: block không mang revision hồ sơ, client không tự biết;
       // studio-api phải chấp nhận thiếu (bỏ qua kiểm revision, vẫn kiểm proposal pending/stale).
       payload: { proposal_id: string; values?: Record<string, unknown>; expected_profile_revision?: number };
+    })
+  | (TurnBase & {
+      type: 'interaction';
+      action: 'confirm_profile_review';
+      payload: { proposal_ids: string[]; values?: Record<string, unknown> };
     })
   | (TurnBase & {
       type: 'interaction';

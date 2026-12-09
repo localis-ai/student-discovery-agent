@@ -6,6 +6,7 @@ import { ContactForm } from './contact-form';
 import { ContactInvite } from './contact-invite';
 import { PersonalityCard } from './personality-card';
 import { ProfileConfirmation } from './profile-confirmation';
+import { ProfileReview } from './profile-review';
 import { ProfileForm } from './profile-form';
 
 /**
@@ -45,6 +46,9 @@ export function BlockRenderer({ block, send }: { block: RenderableBlock; send?: 
 
     case 'profile_confirmation':
       return <ProfileConfirmation block={b} send={send} />;
+
+    case 'profile_review':
+      return <ProfileReview block={b} send={send} />;
 
     case 'profile_form':
       return <ProfileForm block={b} send={send} />;

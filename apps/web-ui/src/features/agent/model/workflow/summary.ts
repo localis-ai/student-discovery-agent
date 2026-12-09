@@ -111,6 +111,12 @@ export function nodeSummary(node: ChatflowNode, context: SummaryContext = {}): C
       summary.chips.push(`Tối đa ${typeof config.max_fields === 'number' ? config.max_fields : 2} trường`);
       break;
     }
+    case 'profile_review': {
+      const step = text(config.step);
+      if (step) summary.lines = [code(step)];
+      else summary.warning = 'Chưa chọn bước';
+      break;
+    }
     case 'contact_invite': {
       const trigger = text(config.trigger);
       const benefit = text(config.benefit);
