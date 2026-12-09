@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ihrd.vn/schemas/student_profile.export.v1.json",
+  "title": "student_profile.export.v1",
+  "description": "Bản xuất hồ sơ học sinh gửi cho bên tích hợp (webhook body `data` và từng phần tử của file JSON). Chỉ chứa nhóm trong phạm vi đồng ý. Thêm trường tùy chọn là tương thích; đổi nghĩa/xóa trường phải tăng version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "student_ref", "profile_revision", "updated_at", "consent", "contact"],
+  "properties": {
+    "schema_version": { "const": "student_profile.export.v1" },
+    "student_ref": { "type": "string", "description": "ID ổn định, không suy ngược được owner nội bộ (HMAC của owner_id).", "pattern": "^stu_[A-Za-z0-9]{20,}$" },
+    "profile_revision": { "type": "integer", "minimum": 1 },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "consent": {
+      "type": "object", "additionalProperties": false,
+      "required": ["consent_id", "policy_version", "scopes", "granted_at", "age_group", "guardian_confirmed"],
+      "properties": {
+        "consent_id": { "type": "string" },
+        "policy_version": { "type": "string" },
+        "scopes": { "type": "array", "items": { "enum": ["contact", "profile", "personality", "interests"] }, "contains": { "const": "contact" }, "uniqueItems": true },
+        "granted_at": { "type": "string", "format": "date-time" },
+        "age_group": { "enum": ["under_16", "16_17", "18_plus"] },
+        "guardian_confirmed": { "type": "boolean" }
+      }
+    },
+    "contact": {
+      "type": "object", "additionalProperties": false,
+      "required": ["phone", "phone_verification", "display_name"],
+      "properties": {
+        "phone": { "type": "string", "pattern": "^\\+84(3|5|7|8|9)\\d{8}$" },
+        "phone_verification": { "enum": ["unverified", "verified"] },
+        "display_name": { "type": ["string", "null"], "maxLength": 40 }
+      }
+    },
+    "profile": {
+      "description": "Có khi scope chứa `profile`. Mỗi trường là {value, source, confirmed_at}; trường trống thì vắng mặt.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "entry_level": { "$ref": "#/$defs/field", "properties": { "value": { "enum": ["thpt_grade_10", "thpt_grade_11", "thpt_grade_12", "thpt_graduated", "trung_cap", "cao_dang", "van_bang_2"] } } },
+        "school_name": { "$ref": "#/$defs/field" },
+        "class_label": { "$ref": "#/$defs/field" },
+        "home_province": { "$ref": "#/$defs/field", "description": "value = mã tỉnh theo provinces.vn-2025; attributes.home_area tùy chọn" },
+        "gpa_latest": { "$ref": "#/$defs/field" },
+        "subject_scores": { "$ref": "#/$defs/field" },
+        "strong_subjects": { "$ref": "#/$defs/field" },
+        "favorite_subjects": { "$ref": "#/$defs/field" },
+        "language_certificates": { "$ref": "#/$defs/field" },
+        "other_certificates": { "$ref": "#/$defs/field" },
+        "achievements": { "$ref": "#/$defs/field" },
+        "budget_tier": { "$ref": "#/$defs/field", "properties": { "value": { "enum": ["under_15m", "15_25m", "25_40m", "over_40m", "undecided"] } } },
+        "study_destination": { "$ref": "#/$defs/field" },
+        "study_mode": { "$ref": "#/$defs/field" },
+        "other_constraints": { "$ref": "#/$defs/field" }
+      }
+    },
+    "personality": {
+      "description": "Có khi scope chứa `personality` và có kết quả hợp lệ.",
+      "type": "object", "additionalProperties": false,
+      "required": ["house_id", "house_name", "completed_at"],
+      "properties": {
+        "house_id": { "type": "string" },
+        "house_name": { "type": "string" },
+        "strengths": { "type": "array", "items": { "type": "string" }, "maxItems": 5 },
+        "completed_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "interests": {
+      "description": "Có khi scope chứa `interests`.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "interested_career_groups": { "$ref": "#/$defs/field" },
+        "interested_occupations": { "$ref": "#/$defs/field" },
+        "shortlisted_programs": { "$ref": "#/$defs/field" }
+      }
+    }
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "required": ["value", "source", "confirmed_at"],
+      "properties": {
+        "value": {},
+        "attributes": { "type": "object" },
+        "source": { "enum": ["student_confirmed", "student_form", "assessment"] },
+        "confirmed_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

@@ -56,6 +56,8 @@ services:
       PRODUCT_DELIVERY_VERIFY_KEY: ${PILOT_KEY_C:?}
       PRODUCT_DELIVERY_VERIFY_KID: runtime
       AGENT_DELIVERY_ENVIRONMENT: demo
+      STUDENT_REF_SECRET: rehearsal-only-student-ref-secret-0123456789
+      PROFILE_WEBHOOK_ENABLED: "false"
     depends_on:
       db:
         condition: service_healthy

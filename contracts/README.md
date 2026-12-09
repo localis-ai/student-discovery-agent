@@ -91,6 +91,50 @@ Các lựa chọn còn ở trạng thái Proposed vẫn cần chốt trước im
 
 [error-codes.json](error-codes.json) là registry duy nhất; [error_codes.md](error_codes.md), TypeScript/Python và OpenAPI enum được generate bằng `python3 scripts/generate-error-codes.py`. Envelope dùng canonical code; alias cũ ở `error.legacy_code`. Xem [API migration](../docs/operations/api-review-fixes.md).
 
+## Student profile capture
+
+Hồ sơ học sinh (chat đề xuất, học sinh xác nhận), SĐT kèm đồng ý, và xuất cho đối tác.
+
+| File | Nội dung |
+| --- | --- |
+| [openapi/public/student-profile-api.yaml](openapi/public/student-profile-api.yaml) | API học sinh/Admin: hồ sơ, đề xuất, liên hệ + đồng ý, xuất file. |
+| [openapi/internal/student-profile-internal-api.yaml](openapi/internal/student-profile-internal-api.yaml) | API internal giữa runtime và Studio (đọc snapshot hồ sơ, ghi đề xuất, lời mời liên hệ). |
+| [schemas/student_profile.export.v1.schema.json](schemas/student_profile.export.v1.schema.json) | JSON Schema bản xuất cho đối tác bên ngoài (webhook `data` và từng phần tử file JSON). |
+
+Quy tắc version của `student_profile.export.v1`: chỉ **thêm** field tùy chọn trong cùng version. Đổi nghĩa,
+đổi kiểu hoặc xóa field phải tăng version (`student_profile.export.v2`, file schema mới), và đối tác nhận
+`schema_version` để phân nhánh. Đối tác bỏ qua field lạ.
+
+Catalog (`catalogs/`) là nguồn duy nhất cho giá trị cố định của hồ sơ:
+
+| File | Nội dung | Bên dùng |
+| --- | --- | --- |
+| `profile-fields.v1.json` | Danh sách field hồ sơ: key, nhóm, kiểu, nhãn, ràng buộc, cách hỏi. | Studio API (validate); runtime vendor lại field key, có drift test so với file này. |
+| `provinces.vn-2025.json` | Tỉnh/thành. | Studio API; web-ui vendor lại, có drift test. |
+| `subjects.v1.json` | Môn học. | Studio API; web-ui vendor lại, có drift test. |
+| `consent-policy.json` | Phiên bản và nội dung chính sách đồng ý (scope `contact`, `profile`, `personality`, `interests`). | Studio API; web-ui hiển thị. |
+
+Sửa catalog ở đây rồi cập nhật bản vendor; drift test fail khi hai bên lệch.
+
+Webhook gửi hồ sơ cho đối tác: `POST` JSON tới `PROFILE_WEBHOOK_URL`, body `{event, delivery_id, occurred_at, data}`
+với `event` là `profile.updated` hoặc `consent.withdrawn`.
+
+| Header | Giá trị |
+| --- | --- |
+| `Idempotency-Key` | `delivery_id`, giống nhau ở mọi lần gửi lại. |
+| `X-SDA-Event` | `profile.updated` hoặc `consent.withdrawn`. |
+| `X-SDA-Timestamp` | Unix giây lúc ký. |
+| `X-SDA-Key-Id` | ID khóa ký (xoay vòng được). |
+| `X-SDA-Signature` | `v1=` + hex(HMAC-SHA256(secret của key id, `timestamp + "." + raw_body`)). |
+
+Đối tác kiểm `|now - timestamp| <= 300` giây, tính lại chữ ký trên raw body và so sánh constant-time,
+bỏ trùng theo `Idempotency-Key`, và với cùng `student_ref` bỏ bản có `profile_revision` nhỏ hơn bản đã lưu.
+2xx là thành công; 4xx (trừ 408, 429) là lỗi vĩnh viễn; 408/429/5xx/timeout/lỗi mạng được gửi lại sau
+1 phút, 5 phút, 15 phút, 1 giờ, 6 giờ, 24 giờ, hết lịch thì đánh dấu thất bại.
+Chi tiết ở `specs/002-student-profile-capture/contracts/webhook.md`.
+
+Số liệu pilot (SC-001/002/003/005) đo bằng `python3 scripts/profile-capture-metrics.py --help`.
+
 ## Tương thích về sau
 
 Server chỉ được **thêm** vào contract đã phát hành: thêm field (optional với request), thêm endpoint,

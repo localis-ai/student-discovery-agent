@@ -138,6 +138,33 @@
           items:
             $ref: chatflow.yaml#/components/schemas/ChatflowPersonaCase
           description: Thuộc release nên được hash cùng đồ thị; chạy case là việc của EvaluationRunner (T15).
+        profile:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: "Tùy chọn. Trường nào mỗi bước cần và thứ tự hỏi bổ sung dần. field_key ngoài profile-fields.v1.json bị từ chối; enrichment_order không trùng; mỗi step không trùng field_key."
+          properties:
+            requirements:
+              type: object
+              additionalProperties: false
+              properties:
+                career_explore: &profile_reqs
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [field_key, need, ask_order]
+                    properties:
+                      field_key: {type: string, minLength: 1, maxLength: 60, description: "Phải nằm trong contracts/catalogs/profile-fields.v1.json (runtime kiểm)."}
+                      need: {type: string, enum: [required, preferred]}
+                      ask_order: {type: integer, minimum: 1, maximum: 100}
+                university_match: *profile_reqs
+                report: *profile_reqs
+                handoff: *profile_reqs
+            enrichment_order:
+              type: array
+              maxItems: 50
+              items: {type: string, minLength: 1, maxLength: 60, description: "Phải nằm trong contracts/catalogs/profile-fields.v1.json (runtime kiểm)."}
       description: "agent.snapshot.v1 content: cấu hình agent (persona, model, limits, tools, guardrails, links, templates); mọi field ngoài greeting_text/allowed_activity_profiles có mặc định an toàn (model null, tools rỗng). Greeting projects to a server-ID text v1 block without an LLM call. Adapter proposal; does not imply Product registry support."
     ReleaseKey:
       type: object

@@ -8,8 +8,11 @@ from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.schemas.common import JsonObject
 from agent_runtime.sessions.schemas.responses import InteractionPart, MessageInput
 from agent_runtime.sessions.schemas.turn import (
+    PROFILE_EVENT_ACTIONS,
     ConversationTurnInput,
+    MessageTurnInput,
     OptionAnswerPayload,
+    ProfileEventInteraction,
     SelectMajorsInteraction,
     SetNameInteraction,
     SubmitAnswerInteraction,
@@ -46,6 +49,10 @@ def parse_message_input(value: JsonObject) -> ConversationTurnInput:
         if part.expected_activity_revision is not None:
             raise RuntimeSessionError(422, "INVALID_INPUT")
         turn = {**base, "type": "message", "explain": {"activity_id": part.activity_id, **part.payload}}
+    elif isinstance(part, InteractionPart) and part.action in PROFILE_EVENT_ACTIONS:
+        # Product wrote the profile already; an activity id the client may still send names nothing here.
+        # The payload keeps only Product's non-PII echo (ProfileEvent): a submitted phone never goes further.
+        turn = {**base, "type": "interaction", "action": part.action, "payload": part.payload}
     elif isinstance(part, InteractionPart):
         turn = {**base, "type": "interaction", **part.model_dump(mode="json", exclude={"type"}, exclude_unset=True)}
     else:
@@ -68,6 +75,15 @@ def to_message_body(request: ConversationTurnInput) -> dict:
     else:
         part = {"type": "interaction", **data}
     return {**base, "content": [part]}
+
+
+def is_profile_event(request: ConversationTurnInput) -> bool:
+    return isinstance(request, ProfileEventInteraction)
+
+
+def runs_as_message(request: ConversationTurnInput) -> bool:
+    """Message turns and profile events need no activity: they take the message path (snapshot, plan, commit)."""
+    return isinstance(request, MessageTurnInput | ProfileEventInteraction)
 
 
 def is_supported(request: ConversationTurnInput) -> bool:

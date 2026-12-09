@@ -1,5 +1,9 @@
 """Durable conversation creation/replay and read projections from pinned state."""
+import logging
+import re
+from collections.abc import Callable
 from datetime import timedelta
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from pydantic import ValidationError
@@ -26,18 +30,40 @@ from agent_runtime.sessions.schemas.release import AgentSnapshotV1
 from agent_runtime.sessions.schemas.result import CurrentResultRef
 from agent_runtime.sessions.services.access import AccessPolicy
 from agent_runtime.sessions.services.activity import request_fingerprint
+from agent_runtime.sessions.services.message_turns import known_display_name
 from agent_runtime.sessions.services.releases import validate_release
 from agent_runtime.sessions.services.results import is_current_result
 from agent_runtime.sessions.services.turn_response import project_activity
 from agent_runtime.sessions.trace import observed
 
+if TYPE_CHECKING:
+    from agent_runtime.workflow.ports import ProfilePort
+
 CREATE_OPERATION = "conversation.create"
 CREATE_SCOPE = "create"
+logger = logging.getLogger(__name__)
+_NAME_PLACEHOLDER = re.compile(r"\{\{\s*display_name\s*\}\}")
+_GENERIC_HELLO = re.compile(r"^(Chào|Xin chào) bạn\b")
+
+
+def greeting_for(greeting_text: str, display_name: str | None) -> str:
+    """FR-PRF-10: greet a returning student by the saved name.
+
+    ``{{display_name}}`` in the agent's greeting becomes the name (or "bạn" when none is saved); a greeting without
+    the placeholder that opens with "Chào bạn" / "Xin chào bạn" gets the name there instead; anything else is kept.
+    """
+    if _NAME_PLACEHOLDER.search(greeting_text):
+        return _NAME_PLACEHOLDER.sub(lambda _: display_name or "bạn", greeting_text)
+    if display_name:
+        return _GENERIC_HELLO.sub(lambda match: f"{match.group(1)} {display_name}", greeting_text, count=1)
+    return greeting_text
 
 
 class ConversationService:
-    def __init__(self, uow, product, validator, *, policy: RuntimePolicy, clock=None, trace_sink=None):
+    def __init__(self, uow, product, validator, *, policy: RuntimePolicy, clock=None, trace_sink=None,
+                 profiles: "Callable[[str, str], ProfilePort] | None" = None):
         self.trace_sink = trace_sink
+        self.profiles = profiles  # (owner_id, conversation_id) -> a ProfilePort; None reads no profile
         self.uow = uow
         self.product = product
         self.validator = validator
@@ -96,6 +122,10 @@ class ConversationService:
         if release.kind != "agent":
             raise RuntimeSessionError(422, "INCOMPATIBLE_RELEASE")
         agent = AgentSnapshotV1.model_validate(release.content)
+        conversation_id = uuid4().hex
+        # Read before the write transaction (an HTTP call never holds the parent lock); a replay keeps its stored
+        # greeting, so a name saved between a create and its retry never changes the replayed response.
+        greeting_text = greeting_for(agent.greeting_text, self._saved_name(caller.owner_id, conversation_id))
         try:
             with self.uow.begin() as session:
                 replay = self._replay(session, caller, normalized.idempotency_key, fingerprint)
@@ -103,13 +133,13 @@ class ConversationService:
                     return replay
                 pin = self.snapshots.store(session, release)
                 now = self._require_caller(session, caller)
-                record = ConversationRecord(id=uuid4().hex, owner_id=caller.owner_id,
+                record = ConversationRecord(id=conversation_id, owner_id=caller.owner_id,
                     environment=self.policy.environment, status="active", revision=0,
                     agent_snapshot=pin, capability_snapshot=capability, created_at=now,
                     expires_at=now + timedelta(seconds=self.policy.session_ttl_seconds),
                     content_retention_seconds=self.policy.content_retention_seconds)
                 self.conversations.insert(session, record)
-                block = TextBlock(block_id=uuid4().hex, type="text", schema_version=1, content=agent.greeting_text)
+                block = TextBlock(block_id=uuid4().hex, type="text", schema_version=1, content=greeting_text)
                 greeting = NewMessage(message_id=uuid4().hex, role="assistant", blocks=(block,))
                 self.messages.append(session, record.id, 0, (greeting,), now)
                 view = self._view(session, record)
@@ -136,6 +166,16 @@ class ConversationService:
                 if replay is None:
                     raise
                 return replay
+
+    def _saved_name(self, owner_id: str, conversation_id: str) -> str | None:
+        """Best effort: no profile, a down Product or an unusable name is a greeting without a name."""
+        if self.profiles is None:
+            return None
+        try:
+            return known_display_name(self.profiles(owner_id, conversation_id).snapshot())
+        except Exception as error:
+            logger.warning("student profile unavailable for the greeting: %s", type(error).__name__)
+            return None
 
     def view_in_session(self, session, parent: ConversationRecord) -> ConversationView:
         """Current projection; the caller owns the parent lock and lifecycle check."""

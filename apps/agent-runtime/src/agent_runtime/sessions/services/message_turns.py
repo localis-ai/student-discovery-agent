@@ -17,7 +17,22 @@ from agent_runtime.sessions.schemas.history import MessageView
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1, ValidatedRelease
 from agent_runtime.sessions.schemas.turn import ExplainResult
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
+from agent_runtime.sessions.services.turn_input import validate_display_name
+from agent_runtime.workflow.phones import redact_phones
 
+# The stored user turn of a profile event: what happened, never what was submitted (no values, no phone).
+PROFILE_EVENT_TEXTS: dict[str, str] = {
+    "confirm_profile": "[Học sinh đã xác nhận thông tin hồ sơ]",
+    "skip_profile": "[Học sinh đã bỏ qua câu hỏi hồ sơ]",
+    "submit_profile_form": "[Học sinh đã gửi thông tin hồ sơ]",
+    "submit_contact": "[Học sinh đã gửi thông tin liên hệ]",
+    "dismiss_contact_invite": "[Học sinh đã từ chối lời mời liên hệ]",
+}
+PROFILE_EVENT_ACK_TEXT = "Mình ghi nhận rồi nhé!"  # only when an event's graph ended in a handoff with no reply
+# FR-PRF-10: a returning student is offered the saved name when an assessment asks for it; the chip sends the name
+# as the student's reply, which the assessment then takes through set_name as usual.
+KNOWN_NAME_TEXT = "Mình gọi bạn là {name} như lần trước nhé? Đúng thì bấm “Đúng rồi”, hoặc nhập tên khác bên dưới."
+KNOWN_NAME_CHIP = "Đúng rồi"
 PROPOSAL_TEXT = "Có phải ý bạn là “{label}”? Bạn bấm chọn đáp án bên dưới để xác nhận nhé."
 EXPLAIN_REQUEST_TEXT = "[Hệ thống yêu cầu giải thích kết quả]"
 EXPLAIN_FALLBACK = ("Thẻ **{house}** là nhóm tính cách nổi bật nhất của {name}.\n\n"
@@ -40,6 +55,7 @@ class MessageSnapshot:
     current_result: tuple[str, int] | None = None  # (result_id, result_revision) of result_card
     agent_content_hash: str | None = None  # content hash of the agent release this turn runs
     user_turns: int = 0  # committed student messages, counted in storage (the history window may be shorter)
+    profile_display_name: str | None = None  # the Student Profile's saved name, valid as a set_name (FR-PRF-10)
 
 
 @dataclass(frozen=True)
@@ -56,6 +72,17 @@ class MessagePlan:
     start: StartPlan | None = None
     draft: TurnDraft | None = None  # set_name transition of the snapshot's activity
     conv_vars: Mapping[str, Any] | None = None  # chatflow variables after the turn; None leaves them untouched
+
+
+def known_display_name(profile: Mapping[str, Any] | None) -> str | None:
+    """The profile's saved name when it would pass set_name; anything else is no name (never a failed turn)."""
+    name = (profile or {}).get("display_name")
+    if not isinstance(name, str):
+        return None
+    try:
+        return validate_display_name(name)
+    except RuntimeSessionError:
+        return None
 
 
 def phase(snapshot: MessageSnapshot) -> AssessmentPhase:
@@ -93,6 +120,8 @@ def interaction_summary(action: str, *, display_name: str | None = None, option_
     """The user turn a model sees for a button press: one source for history and an interaction's graph."""
     if action == "explain_result":
         return EXPLAIN_REQUEST_TEXT
+    if action in PROFILE_EVENT_TEXTS:
+        return PROFILE_EVENT_TEXTS[action]
     if action == "set_name":
         return f"[Học sinh nhập tên: {display_name}]"
     if action == "select_majors":
@@ -108,7 +137,7 @@ def chat_history(views: Sequence[MessageView]) -> list[ChatMessage]:
     for view in views:
         if view.role == "user":
             if view.text and view.interaction is None:
-                history.append(UserMessage(view.text))
+                history.append(UserMessage(redact_phones(view.text)))
             elif view.interaction:
                 history.append(UserMessage(interaction_summary(
                     view.interaction.action, display_name=view.text,

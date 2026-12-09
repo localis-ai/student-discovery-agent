@@ -1,0 +1,146 @@
+{
+  "version": "subjects.v1",
+  "subjects": [
+    {
+      "code": "toan",
+      "name_vi": "Toán",
+      "aliases": [
+        "toan",
+        "math"
+      ]
+    },
+    {
+      "code": "ngu_van",
+      "name_vi": "Ngữ văn",
+      "aliases": [
+        "ngu van",
+        "van",
+        "literature"
+      ]
+    },
+    {
+      "code": "tieng_anh",
+      "name_vi": "Tiếng Anh",
+      "aliases": [
+        "tieng anh",
+        "anh",
+        "anh van",
+        "english"
+      ]
+    },
+    {
+      "code": "vat_ly",
+      "name_vi": "Vật lý",
+      "aliases": [
+        "vat ly",
+        "ly",
+        "physics"
+      ]
+    },
+    {
+      "code": "hoa_hoc",
+      "name_vi": "Hóa học",
+      "aliases": [
+        "hoa hoc",
+        "hoa",
+        "chemistry"
+      ]
+    },
+    {
+      "code": "sinh_hoc",
+      "name_vi": "Sinh học",
+      "aliases": [
+        "sinh hoc",
+        "sinh",
+        "biology"
+      ]
+    },
+    {
+      "code": "lich_su",
+      "name_vi": "Lịch sử",
+      "aliases": [
+        "lich su",
+        "su",
+        "history"
+      ]
+    },
+    {
+      "code": "dia_ly",
+      "name_vi": "Địa lý",
+      "aliases": [
+        "dia ly",
+        "dia",
+        "geography"
+      ]
+    },
+    {
+      "code": "gdkt_pl",
+      "name_vi": "Giáo dục kinh tế và pháp luật",
+      "aliases": [
+        "gdkt&pl",
+        "gdktpl",
+        "gdkt pl",
+        "giao duc kinh te va phap luat",
+        "kinh te phap luat",
+        "gdcd"
+      ]
+    },
+    {
+      "code": "tin_hoc",
+      "name_vi": "Tin học",
+      "aliases": [
+        "tin hoc",
+        "tin",
+        "informatics",
+        "it"
+      ]
+    },
+    {
+      "code": "cong_nghe",
+      "name_vi": "Công nghệ",
+      "aliases": [
+        "cong nghe",
+        "cn"
+      ]
+    },
+    {
+      "code": "am_nhac",
+      "name_vi": "Âm nhạc",
+      "aliases": [
+        "am nhac",
+        "nhac",
+        "music"
+      ]
+    },
+    {
+      "code": "my_thuat",
+      "name_vi": "Mỹ thuật",
+      "aliases": [
+        "my thuat",
+        "mt",
+        "art"
+      ]
+    },
+    {
+      "code": "gdqp_an",
+      "name_vi": "Giáo dục quốc phòng và an ninh",
+      "aliases": [
+        "gdqp-an",
+        "gdqp an",
+        "gdqp",
+        "quoc phong",
+        "quoc phong an ninh"
+      ]
+    },
+    {
+      "code": "the_duc",
+      "name_vi": "Thể dục",
+      "aliases": [
+        "the duc",
+        "td",
+        "gdtc",
+        "pe"
+      ]
+    }
+  ]
+}

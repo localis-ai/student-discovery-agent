@@ -226,3 +226,27 @@ def test_a_checker_bug_reads_as_a_finding_not_an_exception(monkeypatch):
     content = chatflow_content(FLOW)
     found = validate_workflow(content["workflow"], content, {})
     assert [item.code for item in found] == ["workflow_unverifiable"]
+
+
+def profile_flow(ask_config, propose_fields, variables=()):
+    nodes = [{"id": "start", "type": "start"},
+             {"id": "pa", "type": "profile_ask", "config": ask_config},
+             {"id": "pp", "type": "profile_propose", "config": {"fields": propose_fields}},
+             {"id": "reply", "type": "answer", "config": {"text": "Hỏi {{pa.labels}}", "blocks": [{"type": "upstream"}]}}]
+    edges = [edge("e1", "start", "next", "pa"), edge("e2", "pa", "asked", "pp"), edge("e3", "pa", "none", "pp"),
+             edge("e4", "pp", "proposed", "reply"), edge("e5", "pp", "none", "reply")]
+    return flow(nodes=nodes, edges=edges, variables=[*FLOW["variables"], *variables])
+
+
+PENDING = {"name": "profile_pending_fields", "type": "string_list", "default": []}
+
+
+def test_profile_ask_and_a_templated_profile_propose_validate_their_references():
+    good = profile_flow({"step": "university_match", "reason": "để gợi ý {{profile.display_name}}",
+                         "skip_if": {"==": [{"var": "sys.event.action"}, "skip_profile"]}},
+                        "{{conv.profile_pending_fields}}", [PENDING])
+    assert check(good) == []
+    bad = profile_flow({"skip_if": {"==": [{"var": "conv.ghost"}, 1]}}, "{{conv.profile_pending_fields}}")
+    found = codes(check(bad))
+    assert ("workflow.flows[0].nodes[1].config.skip_if", "workflow_unknown_variable") in found
+    assert ("workflow.flows[0].nodes[2].config.fields", "workflow_unknown_variable") in found

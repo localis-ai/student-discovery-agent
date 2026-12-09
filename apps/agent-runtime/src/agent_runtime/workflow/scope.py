@@ -39,8 +39,8 @@ class Scope:
         head, _, rest = path.partition(".")
         if head == "conv":
             return self._conv.get(rest)
-        if head in _STATIC:
-            return self._static[head].get(rest)
+        if head in _STATIC:  # nested reads too: sys.event.action, profile.contact.present
+            return _dig(self._static[head], rest)
         return _dig(self._outputs.get(head), rest) if rest else None
 
     def variable(self, name: str) -> ConvVariable | None:

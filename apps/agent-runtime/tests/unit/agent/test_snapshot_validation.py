@@ -58,17 +58,27 @@ def tool_of(content, name):
     return next(t for t in content["tools"] if t["name"] == name)
 
 
-def test_seed_lets_search_filter_on_the_advisory_metadata_and_shows_it():
-    search = tool_of(SEED, "knowledge.search")["params"]
-    assert search["auto_filter_fields"] == list(ADVISORY_FIELDS)
-    show = tool_of(SEED, "knowledge.show")["params"]
-    assert [item["field"] for item in show["display"]] == list(ADVISORY_FIELDS)
-    assert all(item["label"] for item in show["display"])
+ADVISORY_LABELS = ("Ngành", "Địa phương", "Doanh nghiệp", "Hỗ trợ thực tập", "Trường", "Đối tượng đầu vào")
 
 
-def test_seed_is_reported_when_the_knowledge_base_lacks_an_advisory_field():
+def with_advisory(content):
+    """The seed (prod v29) ships without DEC-27 filters; build a copy that uses them."""
+    content = json.loads(json.dumps(content))
+    tool_of(content, "knowledge.search")["params"]["auto_filter_fields"] = list(ADVISORY_FIELDS)
+    content["tools"] = [t for t in content["tools"] if t["name"] != "knowledge.show"]
+    content["tools"].append({"name": "knowledge.show", "version": 1, "params": {"display": [
+        {"field": f, "label": label} for f, label in zip(ADVISORY_FIELDS, ADVISORY_LABELS, strict=True)]}})
+    return content
+
+
+def test_advisory_filters_and_display_validate_against_the_knowledge_base():
+    result = validator().validate(with_advisory(SEED))
+    assert result.valid, result.issues
+
+
+def test_advisory_field_missing_from_the_knowledge_base_is_reported():
     bases = Bases({kb_of(SEED): frozenset({"school", "major", "doc_type"})})
-    issues = validator(bases=bases).validate(SEED).issues
+    issues = validator(bases=bases).validate(with_advisory(SEED)).issues
     missing = {i.path.split(".params.")[1] for i in issues if i.code == "field_not_found"}
     assert "auto_filter_fields[1]" in missing and "display[1].field" in missing, issues
 
@@ -96,7 +106,7 @@ def test_unknown_knowledge_base_and_experience_are_reported_together():
 
 
 def test_unknown_auto_filter_field_and_display_field_are_reported():
-    content = json.loads(json.dumps(SEED))
+    content = with_advisory(SEED)
     search = next(t for t in content["tools"] if t["name"] == "knowledge.search")
     search["params"]["auto_filter_fields"] = ["school", "ghost"]
     tool_of(content, "knowledge.show")["params"]["display"] = [

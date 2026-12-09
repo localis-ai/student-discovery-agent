@@ -24,7 +24,7 @@ from agent_runtime.sessions.services.debug.result import build_result, iso
 from agent_runtime.sessions.services.debug.stub import StubModel
 
 # The button-press summary is shared with real turns so a debug run behaves like one.
-from agent_runtime.sessions.services.message_turns import interaction_summary
+from agent_runtime.sessions.services.message_turns import PROFILE_EVENT_TEXTS, interaction_summary
 from agent_runtime.tools.kit import TurnWorld
 from agent_runtime.tools.knowledge import KnowledgeShowParams
 from agent_runtime.tools.toolbox import open_turn
@@ -33,6 +33,7 @@ from agent_runtime.workflow.constants import EXPLAIN_OUTCOME, INTERACTION_OUTCOM
 from agent_runtime.workflow.events import NodeFinished, NodeStarted
 from agent_runtime.workflow.executor import WorkflowRun, run_workflow
 from agent_runtime.workflow.flows import ROUTER_ID, compile_chatflow
+from agent_runtime.workflow.phones import find_phones, redact_phones
 from agent_runtime.workflow.ports import NullProfilePort, Ports
 from agent_runtime.workflow.scope import Scope
 
@@ -127,9 +128,13 @@ class DebugRunService:
             outcome = interaction.outcome or _OUTCOMES.get(interaction.action, "none")
             user_text = interaction_summary(interaction.action, display_name=display_name,
                                             option_id=interaction.option_id)
-        scope = Scope(sys={"query": request.message or "", "interaction": interaction.action if interaction else None,
+        phones = find_phones(user_text)
+        user_text = redact_phones(user_text)
+        scope = Scope(sys={"query": redact_phones(request.message or ""), "interaction": interaction.action if interaction else None,
                            "interaction_outcome": outcome, "turn_index": request.state.turn_index, "client_blocks": _BLOCK_TYPES,
-                           "activity_status": activity.state.status if activity else None},
+                           "activity_status": activity.state.status if activity else None,
+                           "event": {"action": interaction.action, "fields_written": [], "profile_revision": None}
+                           if interaction is not None and interaction.action in PROFILE_EVENT_TEXTS else None},
                       conv=request.state.conv, profile=request.state.profile, result=request.state.result,
                       variables=workflow.variables)
         fields = self._fields(knowledge_base_ids_of(agent))
@@ -143,7 +148,7 @@ class DebugRunService:
                       profile=NullProfilePort(),
                       agent_context=AgentContext(today=date.today(), phase=phase, display_name=display_name,
                                                  current_question=question),
-                      user_text=user_text)
+                      user_text=user_text, phones=phones)
         budget = Budget(workflow.budget, clock=self._clock, deadline=deadline)
         current: dict[str, Any] = {"type": None, "held": []}
 

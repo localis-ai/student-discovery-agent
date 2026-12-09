@@ -4,6 +4,7 @@ import { ProductError } from '@/http/errors';
 import { requireSameOrigin } from '@/modules/auth/csrf';
 import { newOwnerId, readOwner, setOwnerCookieOn } from '@/modules/conversations/owner';
 import { forwardToRuntime } from '@/modules/conversations/runtime-proxy';
+import { handleProfileInteraction, parseProfileInteraction } from '@/modules/student-profile/interactions';
 
 // Student chat BFF (SRS M-AUTH, ticket A-04 scaffold): anonymous owner cookie in, signed caller context out.
 // Bodies are forwarded byte-for-byte so the runtime validates them and the signed body hash matches.
@@ -58,11 +59,19 @@ export const handleListMessages = withHandler<ConversationParams>(async (req, ct
   return forwardToRuntime('GET', `/conversations/${id}/messages${suffix}`, '', requireOwner(req), ctx);
 });
 
-/** JSON only for now: the runtime also streams SSE, which the web UI does not consume yet. */
+/**
+ * JSON only for now: the runtime also streams SSE, which the web UI does not consume yet.
+ * Profile interactions (confirm_profile, skip_profile, ...) are written to Product first; an invalid one or a
+ * failed write answers 4xx and is not forwarded. The body bytes forwarded to the runtime are never changed.
+ */
 export const handleCreateMessage = withHandler<ConversationParams>(async (req, ctx, route) => {
   requireSameOrigin(req);
   const id = resourceId(route.params.conversation_id);
-  return forwardToRuntime('POST', `/conversations/${id}/messages`, await readBody(req), requireOwner(req), ctx);
+  const body = await readBody(req);
+  const owner = requireOwner(req);
+  const interaction = parseProfileInteraction(body);
+  if (interaction) await handleProfileInteraction(owner, id, interaction);
+  return forwardToRuntime('POST', `/conversations/${id}/messages`, body, owner, ctx);
 });
 
 export const handleReadResponse = withHandler<ResponseParams>(async (req, ctx, route) => {

@@ -50,7 +50,7 @@ def _agent_content(*, knowledge_threshold: float | None = None):
 
 
 def build_chat(test_database, valid_v2_doc, validator, *, with_knowledge: bool = False,
-               trace_sink=None, agent_content=None) -> SimpleNamespace:
+               trace_sink=None, agent_content=None, extra_blocks: tuple[str, ...] = ()) -> SimpleNamespace:
     """Caller owns ``dispose()``. ``with_knowledge`` loads the fictional IHRD demo KB, indexed with fake embeddings."""
     upgrade_database(test_database.url)
     db_engine = build_engine(test_database.url)
@@ -69,7 +69,8 @@ def build_chat(test_database, valid_v2_doc, validator, *, with_knowledge: bool =
     conversations = ConversationService(uow, product, validator, policy=RuntimePolicy(environment="demo"), clock=clock)
     blocks = [*adaptive_capabilities().supported_blocks, SupportedBlock(type="markdown", schema_versions=(1,)),
               SupportedBlock(type="suggestions", schema_versions=(1,)),
-              SupportedBlock(type="knowledge_card", schema_versions=(1,))]
+              SupportedBlock(type="knowledge_card", schema_versions=(1,)),
+              *(SupportedBlock(type=name, schema_versions=(1,)) for name in extra_blocks)]
     created = conversations.create(caller, CreateConversationInput(idempotency_key="create",
         accepted_activity_profiles=(PROFILE,), supported_blocks=[block.model_dump() for block in blocks]))
     model = FakeModel()

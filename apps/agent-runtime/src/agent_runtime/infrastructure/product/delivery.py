@@ -19,6 +19,17 @@ _TIMEOUT_SECONDS = 3.0
 _EXPERIENCE_SCHEMA = "experience.snapshot.v1"
 
 
+def sign_internal_request(key: bytes, kid: str, *, purpose: str, method: str, target: str, body: bytes, now: int,
+                          claims: dict[str, str] | None = None) -> str:
+    """The x-caller-context JWT studio-api's delivery-auth verifies: bound to method, raw target and body bytes."""
+    return jwt.encode({
+        **(claims or {}),
+        "iss": "sda-agent-runtime", "aud": "sda-studio-api", "caller_type": "runtime_service",
+        "purpose": purpose, "iat": now, "exp": now + 60, "method": method,
+        "request_target": target, "body_sha256": hashlib.sha256(body).hexdigest(),
+    }, key, algorithm="HS256", headers={"typ": "sda-internal+jwt", "kid": kid})
+
+
 def _unavailable(kind: str = "dependency_down") -> RuntimeSessionError:
     return RuntimeSessionError(503, "SERVICE_UNAVAILABLE", {"kind": kind})
 
@@ -32,12 +43,8 @@ class HttpProductReleaseSource:
         self._client = client or httpx.Client(base_url=base_url, timeout=_TIMEOUT_SECONDS, trust_env=False)
 
     def _token(self, target: str) -> str:
-        now = int(self._clock())
-        return jwt.encode({
-            "iss": "sda-agent-runtime", "aud": "sda-studio-api", "caller_type": "runtime_service",
-            "purpose": "release.delivery", "iat": now, "exp": now + 60, "method": "GET",
-            "request_target": target, "body_sha256": hashlib.sha256(b"").hexdigest(),
-        }, self._key, algorithm="HS256", headers={"typ": "sda-internal+jwt", "kid": self._kid})
+        return sign_internal_request(self._key, self._kid, purpose="release.delivery", method="GET", target=target,
+                                     body=b"", now=int(self._clock()))
 
     def _get(self, query: dict[str, str], kind: str) -> object:
         """Signed GET of the active release; the descriptor JSON, or an error for anything else."""

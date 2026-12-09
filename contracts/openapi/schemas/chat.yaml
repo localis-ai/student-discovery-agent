@@ -462,16 +462,31 @@ components:
     InteractionPart:
       type: object
       additionalProperties: false
-      required: [type, activity_id, action, payload]
+      required: [type, action, payload]
+      description: >-
+        activity_id bắt buộc với các action của activity (set_name, submit_answer, confirm_answer, edit_answer,
+        explain_result, select_majors); thiếu thì 422. Sự kiện hồ sơ (confirm_profile, skip_profile,
+        submit_profile_form, submit_contact, dismiss_contact_invite) không có activity_id: Product ghi hồ sơ trước
+        rồi chuyển lượt cho runtime, runtime chạy đồ thị với sys.event và không đổi activity.
       properties:
         type: {type: string, enum: [interaction]}
         activity_id:
           type: string
           minLength: 1
           pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+          description: Bắt buộc với action của activity; không gửi (không gửi null) với sự kiện hồ sơ.
         expected_activity_revision: {type: integer, minimum: 0, maximum: 9007199254740991}
-        action: {type: string, enum: [set_name, submit_answer, confirm_answer, edit_answer, explain_result]}
+        action:
+          type: string
+          enum: [set_name, submit_answer, confirm_answer, edit_answer, explain_result, select_majors,
+                 confirm_profile, skip_profile, submit_profile_form, submit_contact, dismiss_contact_invite]
         payload: {type: object}
+      anyOf:
+        - required: [activity_id]
+          properties:
+            action: {enum: [set_name, submit_answer, confirm_answer, edit_answer, explain_result, select_majors]}
+        - properties:
+            action: {enum: [confirm_profile, skip_profile, submit_profile_form, submit_contact, dismiss_contact_invite]}
     MessageInput:
       type: object
       additionalProperties: false

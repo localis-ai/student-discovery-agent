@@ -9,8 +9,8 @@ from .expressions import VARIABLE_KINDS, References
 from .findings import ASSIGN_SCOPE, Findings, as_dict, as_list
 from .structure import FlowGraph
 
-TEMPLATE_FIELDS = {"llm": ("prompt",), "intent_classifier": ("input",), "profile_propose": ("input",),
-                   "answer": ("text",), "knowledge_retrieval": ("query",)}
+TEMPLATE_FIELDS = {"llm": ("prompt",), "intent_classifier": ("input",), "profile_propose": ("input", "fields"),
+                   "profile_ask": ("reason",), "contact_invite": ("benefit",), "answer": ("text",), "knowledge_retrieval": ("query",)}
 
 
 def knowledge_base_ids(raw: object) -> list[str]:
@@ -52,6 +52,8 @@ class NodeChecks:
             at = f"{self.graph.at}.nodes[{index}].config"
             if kind == "if_else":
                 self.refs.expression(node_id, config.get("condition"), f"{at}.condition")
+            elif kind == "profile_ask" and config.get("skip_if") is not None:
+                self.refs.expression(node_id, config.get("skip_if"), f"{at}.skip_if")
             for field in TEMPLATE_FIELDS.get(kind, ()):
                 self.refs.template(node_id, config.get(field), f"{at}.{field}")
             if kind == "knowledge_retrieval":

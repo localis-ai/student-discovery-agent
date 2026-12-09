@@ -1,0 +1,889 @@
+{
+  "version": "provinces.vn-2025",
+  "source": "Nghị quyết 202/2025/QH15",
+  "effective_date": "2025-06-12",
+  "provinces": [
+    {
+      "code": "ha_noi",
+      "name": "Hà Nội",
+      "type": "city",
+      "region": "bac",
+      "aliases": [
+        "ha noi",
+        "hn",
+        "hanoi",
+        "tp ha noi",
+        "thanh pho ha noi",
+        "thu do ha noi"
+      ]
+    },
+    {
+      "code": "hue",
+      "name": "Huế",
+      "type": "city",
+      "region": "trung",
+      "aliases": [
+        "hue",
+        "tp hue",
+        "thanh pho hue"
+      ]
+    },
+    {
+      "code": "lai_chau",
+      "name": "Lai Châu",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "lai chau",
+        "tinh lai chau"
+      ]
+    },
+    {
+      "code": "dien_bien",
+      "name": "Điện Biên",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "dien bien",
+        "tinh dien bien"
+      ]
+    },
+    {
+      "code": "son_la",
+      "name": "Sơn La",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "son la",
+        "tinh son la"
+      ]
+    },
+    {
+      "code": "lang_son",
+      "name": "Lạng Sơn",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "lang son",
+        "tinh lang son"
+      ]
+    },
+    {
+      "code": "quang_ninh",
+      "name": "Quảng Ninh",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "quang ninh",
+        "tinh quang ninh"
+      ]
+    },
+    {
+      "code": "thanh_hoa",
+      "name": "Thanh Hóa",
+      "type": "province",
+      "region": "trung",
+      "aliases": [
+        "thanh hoa",
+        "tinh thanh hoa"
+      ]
+    },
+    {
+      "code": "nghe_an",
+      "name": "Nghệ An",
+      "type": "province",
+      "region": "trung",
+      "aliases": [
+        "nghe an",
+        "tinh nghe an"
+      ]
+    },
+    {
+      "code": "ha_tinh",
+      "name": "Hà Tĩnh",
+      "type": "province",
+      "region": "trung",
+      "aliases": [
+        "ha tinh",
+        "tinh ha tinh"
+      ]
+    },
+    {
+      "code": "cao_bang",
+      "name": "Cao Bằng",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "cao bang",
+        "tinh cao bang"
+      ]
+    },
+    {
+      "code": "tuyen_quang",
+      "name": "Tuyên Quang",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "tuyen quang",
+        "tinh tuyen quang"
+      ]
+    },
+    {
+      "code": "lao_cai",
+      "name": "Lào Cai",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "lao cai",
+        "tinh lao cai"
+      ]
+    },
+    {
+      "code": "thai_nguyen",
+      "name": "Thái Nguyên",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "thai nguyen",
+        "tinh thai nguyen"
+      ]
+    },
+    {
+      "code": "phu_tho",
+      "name": "Phú Thọ",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "phu tho",
+        "tinh phu tho"
+      ]
+    },
+    {
+      "code": "bac_ninh",
+      "name": "Bắc Ninh",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "bac ninh",
+        "tinh bac ninh"
+      ]
+    },
+    {
+      "code": "hung_yen",
+      "name": "Hưng Yên",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "hung yen",
+        "tinh hung yen"
+      ]
+    },
+    {
+      "code": "hai_phong",
+      "name": "Hải Phòng",
+      "type": "city",
+      "region": "bac",
+      "aliases": [
+        "hai phong",
+        "tp hai phong",
+        "thanh pho hai phong",
+        "haiphong"
+      ]
+    },
+    {
+      "code": "ninh_binh",
+      "name": "Ninh Bình",
+      "type": "province",
+      "region": "bac",
+      "aliases": [
+        "ninh binh",
+        "tinh ninh binh"
+      ]
+    },
+    {
+      "code": "quang_tri",
+      "name": "Quảng Trị",
+      "type": "province",
+      "region": "trung",
+      "aliases": [
+        "quang tri",
+        "tinh quang tri"
+      ]
+    },
+    {
+      "code": "da_nang",
+      "name": "Đà Nẵng",
+      "type": "city",
+      "region": "trung",
+      "aliases": [
+        "da nang",
+        "danang",
+        "tp da nang",
+        "thanh pho da nang"
+      ]
+    },
+    {
+      "code": "quang_ngai",
+      "name": "Quảng Ngãi",
+      "type": "province",
+      "region": "trung",
+      "aliases": [
+        "quang ngai",
+        "tinh quang ngai"
+      ]
+    },
+    {
+      "code": "gia_lai",
+      "name": "Gia Lai",
+      "type": "province",
+      "region": "tay_nguyen",
+      "aliases": [
+        "gia lai",
+        "tinh gia lai"
+      ]
+    },
+    {
+      "code": "khanh_hoa",
+      "name": "Khánh Hòa",
+      "type": "province",
+      "region": "trung",
+      "aliases": [
+        "khanh hoa",
+        "tinh khanh hoa"
+      ]
+    },
+    {
+      "code": "lam_dong",
+      "name": "Lâm Đồng",
+      "type": "province",
+      "region": "tay_nguyen",
+      "aliases": [
+        "lam dong",
+        "tinh lam dong"
+      ]
+    },
+    {
+      "code": "dak_lak",
+      "name": "Đắk Lắk",
+      "type": "province",
+      "region": "tay_nguyen",
+      "aliases": [
+        "dak lak",
+        "tinh dak lak",
+        "daklak",
+        "dac lac",
+        "dak lac"
+      ]
+    },
+    {
+      "code": "ho_chi_minh",
+      "name": "Hồ Chí Minh",
+      "type": "city",
+      "region": "nam",
+      "aliases": [
+        "ho chi minh",
+        "hcm",
+        "tp hcm",
+        "tphcm",
+        "tp.hcm",
+        "tp ho chi minh",
+        "thanh pho ho chi minh",
+        "sai gon",
+        "saigon",
+        "sg",
+        "hcmc"
+      ]
+    },
+    {
+      "code": "dong_nai",
+      "name": "Đồng Nai",
+      "type": "province",
+      "region": "nam",
+      "aliases": [
+        "dong nai",
+        "tinh dong nai"
+      ]
+    },
+    {
+      "code": "tay_ninh",
+      "name": "Tây Ninh",
+      "type": "province",
+      "region": "nam",
+      "aliases": [
+        "tay ninh",
+        "tinh tay ninh"
+      ]
+    },
+    {
+      "code": "can_tho",
+      "name": "Cần Thơ",
+      "type": "city",
+      "region": "dbscl",
+      "aliases": [
+        "can tho",
+        "tp can tho",
+        "thanh pho can tho",
+        "cantho"
+      ]
+    },
+    {
+      "code": "vinh_long",
+      "name": "Vĩnh Long",
+      "type": "province",
+      "region": "dbscl",
+      "aliases": [
+        "vinh long",
+        "tinh vinh long"
+      ]
+    },
+    {
+      "code": "dong_thap",
+      "name": "Đồng Tháp",
+      "type": "province",
+      "region": "dbscl",
+      "aliases": [
+        "dong thap",
+        "tinh dong thap"
+      ]
+    },
+    {
+      "code": "ca_mau",
+      "name": "Cà Mau",
+      "type": "province",
+      "region": "dbscl",
+      "aliases": [
+        "ca mau",
+        "tinh ca mau"
+      ]
+    },
+    {
+      "code": "an_giang",
+      "name": "An Giang",
+      "type": "province",
+      "region": "dbscl",
+      "aliases": [
+        "an giang",
+        "tinh an giang"
+      ]
+    }
+  ],
+  "legacy_map": [
+    {
+      "name": "An Giang",
+      "aliases": [
+        "an giang",
+        "tinh an giang"
+      ],
+      "code": "an_giang"
+    },
+    {
+      "name": "Bà Rịa – Vũng Tàu",
+      "aliases": [
+        "ba ria - vung tau",
+        "tinh ba ria - vung tau",
+        "ba ria vung tau",
+        "brvt"
+      ],
+      "code": "ho_chi_minh"
+    },
+    {
+      "name": "Bắc Giang",
+      "aliases": [
+        "bac giang",
+        "tinh bac giang"
+      ],
+      "code": "bac_ninh"
+    },
+    {
+      "name": "Bắc Kạn",
+      "aliases": [
+        "bac kan",
+        "tinh bac kan",
+        "bac can"
+      ],
+      "code": "thai_nguyen"
+    },
+    {
+      "name": "Bạc Liêu",
+      "aliases": [
+        "bac lieu",
+        "tinh bac lieu"
+      ],
+      "code": "ca_mau"
+    },
+    {
+      "name": "Bắc Ninh",
+      "aliases": [
+        "bac ninh",
+        "tinh bac ninh"
+      ],
+      "code": "bac_ninh"
+    },
+    {
+      "name": "Bến Tre",
+      "aliases": [
+        "ben tre",
+        "tinh ben tre"
+      ],
+      "code": "vinh_long"
+    },
+    {
+      "name": "Bình Định",
+      "aliases": [
+        "binh dinh",
+        "tinh binh dinh"
+      ],
+      "code": "gia_lai"
+    },
+    {
+      "name": "Bình Dương",
+      "aliases": [
+        "binh duong",
+        "tinh binh duong"
+      ],
+      "code": "ho_chi_minh"
+    },
+    {
+      "name": "Bình Phước",
+      "aliases": [
+        "binh phuoc",
+        "tinh binh phuoc"
+      ],
+      "code": "dong_nai"
+    },
+    {
+      "name": "Bình Thuận",
+      "aliases": [
+        "binh thuan",
+        "tinh binh thuan"
+      ],
+      "code": "lam_dong"
+    },
+    {
+      "name": "Cà Mau",
+      "aliases": [
+        "ca mau",
+        "tinh ca mau"
+      ],
+      "code": "ca_mau"
+    },
+    {
+      "name": "Cần Thơ",
+      "aliases": [
+        "can tho"
+      ],
+      "code": "can_tho"
+    },
+    {
+      "name": "Cao Bằng",
+      "aliases": [
+        "cao bang",
+        "tinh cao bang"
+      ],
+      "code": "cao_bang"
+    },
+    {
+      "name": "Đà Nẵng",
+      "aliases": [
+        "da nang"
+      ],
+      "code": "da_nang"
+    },
+    {
+      "name": "Đắk Lắk",
+      "aliases": [
+        "dak lak",
+        "tinh dak lak"
+      ],
+      "code": "dak_lak"
+    },
+    {
+      "name": "Đắk Nông",
+      "aliases": [
+        "dak nong",
+        "tinh dak nong",
+        "daknong",
+        "dac nong"
+      ],
+      "code": "lam_dong"
+    },
+    {
+      "name": "Điện Biên",
+      "aliases": [
+        "dien bien",
+        "tinh dien bien"
+      ],
+      "code": "dien_bien"
+    },
+    {
+      "name": "Đồng Nai",
+      "aliases": [
+        "dong nai",
+        "tinh dong nai"
+      ],
+      "code": "dong_nai"
+    },
+    {
+      "name": "Đồng Tháp",
+      "aliases": [
+        "dong thap",
+        "tinh dong thap"
+      ],
+      "code": "dong_thap"
+    },
+    {
+      "name": "Gia Lai",
+      "aliases": [
+        "gia lai",
+        "tinh gia lai"
+      ],
+      "code": "gia_lai"
+    },
+    {
+      "name": "Hà Giang",
+      "aliases": [
+        "ha giang",
+        "tinh ha giang"
+      ],
+      "code": "tuyen_quang"
+    },
+    {
+      "name": "Hà Nam",
+      "aliases": [
+        "ha nam",
+        "tinh ha nam"
+      ],
+      "code": "ninh_binh"
+    },
+    {
+      "name": "Hà Nội",
+      "aliases": [
+        "ha noi"
+      ],
+      "code": "ha_noi"
+    },
+    {
+      "name": "Hà Tĩnh",
+      "aliases": [
+        "ha tinh",
+        "tinh ha tinh"
+      ],
+      "code": "ha_tinh"
+    },
+    {
+      "name": "Hải Dương",
+      "aliases": [
+        "hai duong",
+        "tinh hai duong"
+      ],
+      "code": "hai_phong"
+    },
+    {
+      "name": "Hải Phòng",
+      "aliases": [
+        "hai phong"
+      ],
+      "code": "hai_phong"
+    },
+    {
+      "name": "Hậu Giang",
+      "aliases": [
+        "hau giang",
+        "tinh hau giang"
+      ],
+      "code": "can_tho"
+    },
+    {
+      "name": "Hồ Chí Minh",
+      "aliases": [
+        "ho chi minh",
+        "hcm",
+        "tp hcm",
+        "tphcm",
+        "tp.hcm",
+        "tp ho chi minh",
+        "thanh pho ho chi minh",
+        "sai gon",
+        "saigon",
+        "sg",
+        "hcmc"
+      ],
+      "code": "ho_chi_minh"
+    },
+    {
+      "name": "Hòa Bình",
+      "aliases": [
+        "hoa binh",
+        "tinh hoa binh"
+      ],
+      "code": "phu_tho"
+    },
+    {
+      "name": "Hưng Yên",
+      "aliases": [
+        "hung yen",
+        "tinh hung yen"
+      ],
+      "code": "hung_yen"
+    },
+    {
+      "name": "Khánh Hòa",
+      "aliases": [
+        "khanh hoa",
+        "tinh khanh hoa"
+      ],
+      "code": "khanh_hoa"
+    },
+    {
+      "name": "Kiên Giang",
+      "aliases": [
+        "kien giang",
+        "tinh kien giang"
+      ],
+      "code": "an_giang"
+    },
+    {
+      "name": "Kon Tum",
+      "aliases": [
+        "kon tum",
+        "tinh kon tum",
+        "kontum"
+      ],
+      "code": "quang_ngai"
+    },
+    {
+      "name": "Lai Châu",
+      "aliases": [
+        "lai chau",
+        "tinh lai chau"
+      ],
+      "code": "lai_chau"
+    },
+    {
+      "name": "Lâm Đồng",
+      "aliases": [
+        "lam dong",
+        "tinh lam dong"
+      ],
+      "code": "lam_dong"
+    },
+    {
+      "name": "Lạng Sơn",
+      "aliases": [
+        "lang son",
+        "tinh lang son"
+      ],
+      "code": "lang_son"
+    },
+    {
+      "name": "Lào Cai",
+      "aliases": [
+        "lao cai",
+        "tinh lao cai"
+      ],
+      "code": "lao_cai"
+    },
+    {
+      "name": "Long An",
+      "aliases": [
+        "long an",
+        "tinh long an"
+      ],
+      "code": "tay_ninh"
+    },
+    {
+      "name": "Nam Định",
+      "aliases": [
+        "nam dinh",
+        "tinh nam dinh"
+      ],
+      "code": "ninh_binh"
+    },
+    {
+      "name": "Nghệ An",
+      "aliases": [
+        "nghe an",
+        "tinh nghe an"
+      ],
+      "code": "nghe_an"
+    },
+    {
+      "name": "Ninh Bình",
+      "aliases": [
+        "ninh binh",
+        "tinh ninh binh"
+      ],
+      "code": "ninh_binh"
+    },
+    {
+      "name": "Ninh Thuận",
+      "aliases": [
+        "ninh thuan",
+        "tinh ninh thuan"
+      ],
+      "code": "khanh_hoa"
+    },
+    {
+      "name": "Phú Thọ",
+      "aliases": [
+        "phu tho",
+        "tinh phu tho"
+      ],
+      "code": "phu_tho"
+    },
+    {
+      "name": "Phú Yên",
+      "aliases": [
+        "phu yen",
+        "tinh phu yen"
+      ],
+      "code": "dak_lak"
+    },
+    {
+      "name": "Quảng Bình",
+      "aliases": [
+        "quang binh",
+        "tinh quang binh"
+      ],
+      "code": "quang_tri"
+    },
+    {
+      "name": "Quảng Nam",
+      "aliases": [
+        "quang nam",
+        "tinh quang nam"
+      ],
+      "code": "da_nang"
+    },
+    {
+      "name": "Quảng Ngãi",
+      "aliases": [
+        "quang ngai",
+        "tinh quang ngai"
+      ],
+      "code": "quang_ngai"
+    },
+    {
+      "name": "Quảng Ninh",
+      "aliases": [
+        "quang ninh",
+        "tinh quang ninh"
+      ],
+      "code": "quang_ninh"
+    },
+    {
+      "name": "Quảng Trị",
+      "aliases": [
+        "quang tri",
+        "tinh quang tri"
+      ],
+      "code": "quang_tri"
+    },
+    {
+      "name": "Sóc Trăng",
+      "aliases": [
+        "soc trang",
+        "tinh soc trang"
+      ],
+      "code": "can_tho"
+    },
+    {
+      "name": "Sơn La",
+      "aliases": [
+        "son la",
+        "tinh son la"
+      ],
+      "code": "son_la"
+    },
+    {
+      "name": "Tây Ninh",
+      "aliases": [
+        "tay ninh",
+        "tinh tay ninh"
+      ],
+      "code": "tay_ninh"
+    },
+    {
+      "name": "Thái Bình",
+      "aliases": [
+        "thai binh",
+        "tinh thai binh"
+      ],
+      "code": "hung_yen"
+    },
+    {
+      "name": "Thái Nguyên",
+      "aliases": [
+        "thai nguyen",
+        "tinh thai nguyen"
+      ],
+      "code": "thai_nguyen"
+    },
+    {
+      "name": "Thanh Hóa",
+      "aliases": [
+        "thanh hoa",
+        "tinh thanh hoa"
+      ],
+      "code": "thanh_hoa"
+    },
+    {
+      "name": "Thừa Thiên Huế",
+      "aliases": [
+        "thua thien hue",
+        "tinh thua thien hue",
+        "thua thien - hue",
+        "tt hue"
+      ],
+      "code": "hue"
+    },
+    {
+      "name": "Tiền Giang",
+      "aliases": [
+        "tien giang",
+        "tinh tien giang"
+      ],
+      "code": "dong_thap"
+    },
+    {
+      "name": "Trà Vinh",
+      "aliases": [
+        "tra vinh",
+        "tinh tra vinh"
+      ],
+      "code": "vinh_long"
+    },
+    {
+      "name": "Tuyên Quang",
+      "aliases": [
+        "tuyen quang",
+        "tinh tuyen quang"
+      ],
+      "code": "tuyen_quang"
+    },
+    {
+      "name": "Vĩnh Long",
+      "aliases": [
+        "vinh long",
+        "tinh vinh long"
+      ],
+      "code": "vinh_long"
+    },
+    {
+      "name": "Vĩnh Phúc",
+      "aliases": [
+        "vinh phuc",
+        "tinh vinh phuc"
+      ],
+      "code": "phu_tho"
+    },
+    {
+      "name": "Yên Bái",
+      "aliases": [
+        "yen bai",
+        "tinh yen bai"
+      ],
+      "code": "lao_cai"
+    }
+  ]
+}

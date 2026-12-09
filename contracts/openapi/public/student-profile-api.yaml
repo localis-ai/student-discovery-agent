@@ -1,0 +1,428 @@
+openapi: 3.0.3
+info:
+  title: Student Discovery - Student Profile
+  version: 1.0.0
+  description: >-
+    Hồ sơ học sinh và thu thập SĐT có đồng ý (spec 002). Phần public: văn bản đồng ý hiện hành và màn "Hồ sơ của mình"
+    (xem/sửa/xóa giá trị, xác nhận đề xuất, rút đồng ý; cookie owner `sda_owner`, POST/PATCH cần same-origin). Phần admin:
+    thống kê, tải danh sách hồ sơ có đồng ý hiệu lực dạng CSV (UTF-8 BOM) hoặc JSON `student_profile.export.v1`,
+    xem và gửi lại các bản gửi webhook cho đối tác
+    (schema đầy đủ: contracts/schemas/student_profile.export.v1.schema.json). Route internal của runtime không nằm ở đây.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development server
+tags:
+  - name: Student Profile
+    description: Văn bản đồng ý và hồ sơ của chính học sinh (public).
+  - name: Studio Student Profile
+    description: Admin thống kê, xuất hồ sơ học sinh và quản lý bản gửi webhook.
+paths:
+  /me/consent-policy:
+    get:
+      operationId: getConsentPolicy
+      tags: [Student Profile]
+      summary: Văn bản đồng ý hiện hành
+      description: Không cần cookie owner; giống nhau cho mọi người nên cache được (public, max-age=300).
+      security: []
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/ConsentPolicyEnvelope"}}}}
+  /me/student-profile:
+    get:
+      operationId: getMyStudentProfile
+      tags: [Student Profile]
+      summary: Hồ sơ của chính học sinh
+      description: >-
+        Theo nhóm (mọi trường học sinh sửa được, có giá trị hay chưa), đề xuất đang chờ, SĐT đã che và trạng thái đồng ý.
+        404 khi owner chưa có hồ sơ lẫn SĐT (không lộ sự tồn tại của hồ sơ khác).
+      security: [{AnonymousOwner: []}]
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/MyStudentProfileEnvelope"}}}}
+        "401": {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        "404": {$ref: ../schemas/common.yaml#/components/responses/ChatError404}
+    patch:
+      operationId: patchMyStudentProfile
+      tags: [Student Profile]
+      summary: Sửa hoặc xóa giá trị hồ sơ
+      description: >-
+        Nguồn ghi `student_form`; một lần tăng `profile_revision`. `set` phẳng như form trong chat (khóa thuộc tính như
+        `budget_is_hard_limit` đi cạnh khóa trường). Nhóm Tính cách bị từ chối 422 `VAL_INVALID_REQUEST` (thông báo thân thiện).
+        `expected_profile_revision` lệch -> 409 `CONFLICT_REVISION`. Cùng `idempotency_key` + cùng nội dung -> trả lại kết quả cũ;
+        khác nội dung -> 409 `CONFLICT_IDEMPOTENCY_KEY`. Same-origin bắt buộc (403 `AUTH_CSRF_REJECTED`).
+      security: [{AnonymousOwner: []}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/PatchMyStudentProfileRequest"}}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/ProfileWriteEnvelope"}}}}
+        "401": {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        "403": {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        "409": {$ref: ../schemas/common.yaml#/components/responses/ChatError409}
+        "422": {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+  /me/student-profile/proposals/{proposal_id}:
+    post:
+      operationId: confirmMyProfileProposal
+      tags: [Student Profile]
+      summary: Xác nhận đề xuất ngoài chat
+      description: >-
+        Đường dẫn thật là `/me/student-profile/proposals/{proposal_id}:confirm` (một segment). Giống `confirm_profile` trong
+        chat: đề xuất phải của owner, còn hiệu lực và chưa bị đổi (409 `CONFLICT_STALE_PROFILE_PROPOSAL`); `values` là phần học
+        sinh sửa lại. Xác nhận lần hai -> 409.
+      security: [{AnonymousOwner: []}]
+      parameters:
+        - {name: proposal_id, in: path, required: true, description: "`{proposal_id}:confirm`", schema: {type: string}}
+      requestBody:
+        required: false
+        content: {application/json: {schema: {$ref: "#/components/schemas/ConfirmMyProposalRequest"}}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/ProfileWriteEnvelope"}}}}
+        "401": {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        "403": {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        "404": {$ref: ../schemas/common.yaml#/components/responses/ChatError404}
+        "409": {$ref: ../schemas/common.yaml#/components/responses/ChatError409}
+        "422": {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+  /me/consents:withdraw:
+    post:
+      operationId: withdrawMyConsent
+      tags: [Student Profile]
+      summary: Rút đồng ý chia sẻ
+      description: >-
+        Ghi bản ghi đồng ý `withdraw` (nguồn `profile_screen`), hủy các bản gửi `profile.updated` chưa gửi và xếp hàng
+        `consent.withdrawn` cho đối tác. Dữ liệu đã gửi trước đó không thu hồi được qua hệ thống. Bản ghi mới nhất không phải
+        `grant` -> 409 `CONFLICT_INVALID_STATE`.
+      security: [{AnonymousOwner: []}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/WithdrawConsentRequest"}}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/WithdrawConsentEnvelope"}}}}
+        "401": {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        "403": {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        "409": {$ref: ../schemas/common.yaml#/components/responses/ChatError409}
+        "422": {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+  /admin/student-profiles/stats:
+    get:
+      operationId: getStudentProfileStats
+      tags: [Studio Student Profile]
+      summary: Thống kê hồ sơ cho trang admin
+      security: [{BearerAuth: []}]
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/StudentProfileStatsEnvelope"}}}}
+        "401": {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        "403": {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+  /admin/student-profiles/export:
+    get:
+      operationId: exportStudentProfiles
+      tags: [Studio Student Profile]
+      summary: Tải hồ sơ có đồng ý hiệu lực (stream)
+      description: >-
+        Chỉ owner có bản ghi đồng ý mới nhất là `grant`, và chỉ nhóm trong `scopes`. `updated_at` của hồ sơ là lớn nhất của
+        thời điểm cập nhật hồ sơ, SĐT và đồng ý. Mỗi lần tải ghi audit `student_profiles.exported` (người tải, bộ lọc,
+        số hồ sơ) khi stream kết thúc, kể cả khi bị ngắt giữa chừng (số hồ sơ một phần).
+      security: [{BearerAuth: []}]
+      parameters:
+        - {name: format, in: query, required: false, schema: {type: string, enum: [csv, json], default: csv}}
+        - {name: updated_from, in: query, required: false, description: "YYYY-MM-DD hoặc ISO date-time (bao gồm).", schema: {type: string}}
+        - {name: updated_to, in: query, required: false, description: "YYYY-MM-DD (cả ngày đó) hoặc ISO date-time (không bao gồm).", schema: {type: string}}
+      responses:
+        "200":
+          description: Tệp đính kèm `ho-so-hoc-sinh-YYYYMMDD.csv|json`
+          headers:
+            Content-Disposition: {schema: {type: string}, description: 'attachment; filename="ho-so-hoc-sinh-YYYYMMDD.csv"'}
+          content:
+            text/csv: {schema: {type: string, description: "UTF-8 có BOM, RFC 4180, một dòng mỗi hồ sơ, danh sách nối bằng '; '."}}
+            application/json: {schema: {type: array, items: {$ref: "#/components/schemas/StudentProfileExport"}}}
+        "401": {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        "403": {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        "422": {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+  /admin/profile-deliveries:
+    get:
+      operationId: listProfileDeliveries
+      tags: [Studio Student Profile]
+      summary: Bản gửi hồ sơ cho đối tác (không kèm payload)
+      description: Mới nhất trước, 50 dòng một trang. `webhook_configured=false` nghĩa là chưa có gì được gửi đi (bản gửi nằm `pending`).
+      security: [{BearerAuth: []}]
+      parameters:
+        - {name: status, in: query, required: false, schema: {type: string, enum: [pending, sent, failed]}}
+        - {name: cursor, in: query, required: false, schema: {type: string}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/ProfileDeliveryPageEnvelope"}}}}
+        "401": {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        "403": {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        "422": {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+  /admin/profile-deliveries/{delivery_id}:
+    post:
+      operationId: retryProfileDelivery
+      tags: [Studio Student Profile]
+      summary: Gửi lại một bản gửi thất bại
+      description: >-
+        Đường dẫn thật là `/admin/profile-deliveries/{delivery_id}:retry`. Chỉ `failed -> pending`, đến hạn ngay, `attempts`
+        về 0 (lịch 1m/5m/15m/1h/6h/24h bắt đầu lại); `profile.updated` được dựng lại từ hồ sơ hiện tại. 409 `CONFLICT_INVALID_STATE`
+        khi: không phải `failed`; `last_error=consent_withdrawn`; `profile.updated` mà học sinh không còn đồng ý;
+        `consent.withdrawn` mà học sinh đã đồng ý lại. Ghi audit `profile_delivery.requeued`.
+      security: [{BearerAuth: []}]
+      parameters:
+        - {name: delivery_id, in: path, required: true, description: "`{delivery_id}:retry`", schema: {type: string}}
+      responses:
+        "200": {description: OK, content: {application/json: {schema: {$ref: "#/components/schemas/ProfileDeliveryEnvelope"}}}}
+        "401": {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        "403": {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        "404": {$ref: ../schemas/common.yaml#/components/responses/ChatError404}
+        "409": {$ref: ../schemas/common.yaml#/components/responses/ChatError409}
+components:
+  securitySchemes:
+    BearerAuth: {type: http, scheme: bearer, bearerFormat: JWT, description: Admin JWT access token}
+    AnonymousOwner: {type: apiKey, in: cookie, name: sda_owner, description: "Cookie owner ẩn danh (như user-api.yaml); chỉ đọc/ghi hồ sơ của chính owner này."}
+  schemas:
+    ConsentScope: {type: string, enum: [contact, profile, personality, interests]}
+    ConsentPolicy:
+      type: object
+      additionalProperties: false
+      required: [policy_version, draft, scopes, summary, text_markdown]
+      properties:
+        policy_version: {type: string}
+        draft: {type: boolean, description: Chưa được pháp chế duyệt; UI có thể hiện nhãn bản nháp}
+        scopes: {type: array, items: {$ref: "#/components/schemas/ConsentScope"}}
+        summary: {type: string}
+        text_markdown: {type: string}
+    ConsentPolicyEnvelope:
+      oneOf:
+        - allOf:
+            - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+            - {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/ConsentPolicy"}}}
+        - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+    ProfileInput:
+      type: object
+      description: Cách UI sửa giá trị (khớp `input` của block `profile_form`).
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [enum, multi_enum, province, subject_list, score, subject_scores, text, certificate_list]}
+        options:
+          type: array
+          items: {type: object, required: [value, label], properties: {value: {type: string}, label: {type: string}}}
+        min: {type: number}
+        max: {type: number}
+        decimals: {type: integer}
+        max_items: {type: integer}
+        max_length: {type: integer}
+        multiple: {type: boolean}
+    MyProfileField:
+      type: object
+      required: [field_key, label, editable, value, display, attributes, source, confirmed_at]
+      properties:
+        field_key: {type: string}
+        label: {type: string}
+        editable: {type: boolean, description: "false với nhóm Tính cách (chỉ đọc)."}
+        value: {description: "null khi chưa có giá trị."}
+        display: {type: string, nullable: true, description: Chuỗi tiếng Việt cho người đọc}
+        attributes: {type: object, additionalProperties: true}
+        source: {type: string, nullable: true, enum: [student_confirmed, student_form, assessment, null]}
+        confirmed_at: {type: string, format: date-time, nullable: true}
+        input: {$ref: "#/components/schemas/ProfileInput"}
+        attribute_defs:
+          type: array
+          items: {type: object, required: [key, label, kind], properties: {key: {type: string}, label: {type: string}, kind: {type: string}}}
+    MyProfileGroup:
+      type: object
+      required: [group, label, fields]
+      properties:
+        group: {type: string, enum: [personal, academic, career, university, constraints, personality]}
+        label: {type: string}
+        fields: {type: array, items: {$ref: "#/components/schemas/MyProfileField"}}
+    MyProfileProposal:
+      type: object
+      required: [proposal_id, expires_at, fields]
+      properties:
+        proposal_id: {type: string}
+        expires_at: {type: string, format: date-time}
+        fields:
+          type: array
+          items:
+            type: object
+            required: [field_key, label, value, display]
+            properties:
+              field_key: {type: string}
+              label: {type: string}
+              value: {}
+              display: {type: string}
+              attributes: {type: object, additionalProperties: true}
+    MyStudentProfile:
+      type: object
+      required: [profile_revision, groups, pending_proposals, contact, consent]
+      properties:
+        profile_revision: {type: integer, minimum: 0}
+        groups: {type: array, items: {$ref: "#/components/schemas/MyProfileGroup"}}
+        pending_proposals: {type: array, items: {$ref: "#/components/schemas/MyProfileProposal"}}
+        contact:
+          type: object
+          required: [present, phone_masked, verification]
+          properties:
+            present: {type: boolean}
+            phone_masked: {type: string, nullable: true, example: "+8490***4567"}
+            verification: {type: string, enum: [unverified, verified], nullable: true}
+        consent:
+          type: object
+          required: [status, policy_version, granted_at, withdrawn_at]
+          properties:
+            status: {type: string, enum: [granted, withdrawn, none]}
+            policy_version: {type: string, nullable: true}
+            granted_at: {type: string, format: date-time, nullable: true}
+            withdrawn_at: {type: string, format: date-time, nullable: true}
+    MyStudentProfileEnvelope:
+      oneOf:
+        - allOf:
+            - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+            - {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/MyStudentProfile"}}}
+        - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+    PatchMyStudentProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [idempotency_key]
+      properties:
+        expected_profile_revision: {type: integer, minimum: 0}
+        idempotency_key: {type: string, minLength: 1, maxLength: 256, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"}
+        set: {type: object, additionalProperties: true, description: "Khóa trường -> giá trị; khóa thuộc tính đi cạnh khóa trường. Tối đa 20 khóa."}
+        clear: {type: array, maxItems: 20, items: {type: string}, description: Khóa trường cần xóa giá trị}
+    ConfirmMyProposalRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        values: {type: object, additionalProperties: true, description: Phần học sinh sửa lại so với đề xuất}
+        expected_profile_revision: {type: integer, minimum: 0}
+    ProfileWrite:
+      type: object
+      required: [fields_written, profile_revision]
+      properties:
+        fields_written: {type: array, items: {type: string}}
+        profile_revision: {type: integer, minimum: 0}
+    ProfileWriteEnvelope:
+      oneOf:
+        - allOf:
+            - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+            - {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/ProfileWrite"}}}
+        - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+    WithdrawConsentRequest:
+      type: object
+      additionalProperties: false
+      required: [idempotency_key]
+      properties:
+        idempotency_key: {type: string, minLength: 1, maxLength: 256, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"}
+    WithdrawConsent:
+      type: object
+      required: [consent_id, withdrawn_at]
+      properties:
+        consent_id: {type: string}
+        withdrawn_at: {type: string, format: date-time}
+    WithdrawConsentEnvelope:
+      oneOf:
+        - allOf:
+            - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+            - {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/WithdrawConsent"}}}
+        - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+    ProfileDelivery:
+      type: object
+      description: Một bản gửi webhook; không kèm payload (chứa SĐT).
+      required: [delivery_id, kind, status, attempts, next_attempt_at, last_error, created_at, sent_at, profile_revision, student_ref]
+      properties:
+        delivery_id: {type: string}
+        kind: {type: string, enum: [profile.updated, consent.withdrawn]}
+        status: {type: string, enum: [pending, sent, failed]}
+        attempts: {type: integer, minimum: 0}
+        next_attempt_at: {type: string, format: date-time}
+        last_error: {type: string, nullable: true, description: "`http_<status>`, `timeout`, ... hoặc `consent_withdrawn`."}
+        created_at: {type: string, format: date-time}
+        sent_at: {type: string, format: date-time, nullable: true}
+        profile_revision: {type: integer}
+        student_ref: {type: string, pattern: "^stu_[A-Za-z0-9]{20,}$"}
+    ProfileDeliveryEnvelope:
+      oneOf:
+        - allOf:
+            - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+            - {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/ProfileDelivery"}}}
+        - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+    ProfileDeliveryPage:
+      type: object
+      required: [items, webhook_configured]
+      properties:
+        items: {type: array, items: {$ref: "#/components/schemas/ProfileDelivery"}}
+        webhook_configured: {type: boolean}
+    ProfileDeliveryPageEnvelope:
+      oneOf:
+        - allOf:
+            - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+            - type: object
+              required: [data, meta]
+              properties:
+                data: {$ref: "#/components/schemas/ProfileDeliveryPage"}
+                meta:
+                  allOf:
+                    - $ref: ../schemas/common.yaml#/components/schemas/ResponseMeta
+                    - type: object
+                      required: [pagination]
+                      properties:
+                        pagination:
+                          type: object
+                          required: [limit, next_cursor, has_more]
+                          properties:
+                            limit: {type: integer}
+                            next_cursor: {type: string, nullable: true}
+                            has_more: {type: boolean}
+        - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+    StudentProfileStats:
+      type: object
+      additionalProperties: false
+      required: [profiles, with_phone, with_consent, field_counts]
+      properties:
+        profiles: {type: integer, minimum: 0, description: Số hồ sơ}
+        with_phone: {type: integer, minimum: 0, description: Số owner có SĐT}
+        with_consent: {type: integer, minimum: 0, description: Số owner có đồng ý hiệu lực (bản ghi mới nhất là grant)}
+        field_counts: {type: object, additionalProperties: {type: integer, minimum: 0}, description: Số hồ sơ đã có từng khóa trường}
+    StudentProfileStatsEnvelope:
+      oneOf:
+        - allOf:
+            - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+            - {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/StudentProfileStats"}}}
+        - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+    StudentProfileExportField:
+      type: object
+      required: [value, source, confirmed_at]
+      properties:
+        value: {}
+        attributes: {type: object, additionalProperties: true}
+        source: {type: string, enum: [student_confirmed, student_form, assessment]}
+        confirmed_at: {type: string, format: date-time}
+    StudentProfileExport:
+      type: object
+      description: Một phần tử `student_profile.export.v1`; ràng buộc đầy đủ ở contracts/schemas/student_profile.export.v1.schema.json.
+      required: [schema_version, student_ref, profile_revision, updated_at, consent, contact]
+      properties:
+        schema_version: {type: string, enum: [student_profile.export.v1]}
+        student_ref: {type: string, pattern: "^stu_[A-Za-z0-9]{20,}$"}
+        profile_revision: {type: integer, minimum: 1}
+        updated_at: {type: string, format: date-time}
+        consent:
+          type: object
+          required: [consent_id, policy_version, scopes, granted_at, age_group, guardian_confirmed]
+          properties:
+            consent_id: {type: string}
+            policy_version: {type: string}
+            scopes: {type: array, items: {$ref: "#/components/schemas/ConsentScope"}}
+            granted_at: {type: string, format: date-time}
+            age_group: {type: string, enum: [under_16, 16_17, 18_plus]}
+            guardian_confirmed: {type: boolean}
+        contact:
+          type: object
+          required: [phone, phone_verification, display_name]
+          properties:
+            phone: {type: string, description: E.164 +84}
+            phone_verification: {type: string, enum: [unverified, verified]}
+            display_name: {type: string, nullable: true, maxLength: 40}
+        profile: {type: object, additionalProperties: {$ref: "#/components/schemas/StudentProfileExportField"}}
+        personality:
+          type: object
+          required: [house_id, house_name, completed_at]
+          properties:
+            house_id: {type: string}
+            house_name: {type: string}
+            strengths: {type: array, maxItems: 5, items: {type: string}}
+            completed_at: {type: string, format: date-time}
+        interests: {type: object, additionalProperties: {$ref: "#/components/schemas/StudentProfileExportField"}}

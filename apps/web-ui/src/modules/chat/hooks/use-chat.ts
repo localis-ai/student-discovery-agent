@@ -105,11 +105,11 @@ export function useSendTurn(conversationId: string) {
 
   /** Gọi `onDiscard` khi lượt lỗi bị bỏ hẳn (không còn retry được). */
   const mutateWith = useCallback(
-    (onSuccess?: (result: TurnResult) => void, onDiscard?: () => void) => {
+    (onSuccess?: (result: TurnResult) => void, onDiscard?: (error: unknown) => void) => {
       mutation.mutate(undefined, {
         onSuccess,
-        onError: () => {
-          if (!pending.current) onDiscard?.();
+        onError: (error) => {
+          if (!pending.current) onDiscard?.(error);
         },
       });
     },
@@ -122,7 +122,7 @@ export function useSendTurn(conversationId: string) {
       draft: TurnDraft,
       expectedRevision: number,
       onSuccess?: (result: TurnResult) => void,
-      onDiscard?: () => void,
+      onDiscard?: (error: unknown) => void,
     ) => {
       pending.current = {
         ...draft,
@@ -136,7 +136,7 @@ export function useSendTurn(conversationId: string) {
 
   /** Thử lại lượt lỗi: giữ nguyên key và payload. */
   const retry = useCallback(
-    (onSuccess?: (result: TurnResult) => void, onDiscard?: () => void) => {
+    (onSuccess?: (result: TurnResult) => void, onDiscard?: (error: unknown) => void) => {
       if (!pending.current) return;
       mutateWith(onSuccess, onDiscard);
     },

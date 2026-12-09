@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Menu, MoreVertical, PanelLeftClose, PanelLeft, Sun, Moon } from 'lucide-react';
+import Link from 'next/link';
+import { Menu, MoreVertical, PanelLeftClose, PanelLeft, Sun, Moon, UserRound } from 'lucide-react';
 
 interface ChatHeaderProps {
   title: string;
@@ -87,6 +88,14 @@ export function ChatHeader({
       </div>
 
       <div className="flex items-center gap-1">
+        <Link
+          href="/chat/ho-so"
+          className={ICON_BUTTON_CLASS}
+          title="Hồ sơ của mình"
+          aria-label="Hồ sơ của mình"
+        >
+          <UserRound className="h-[18px] w-[18px]" aria-hidden="true" />
+        </Link>
         <button
           type="button"
           onClick={toggleTheme}

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Check, Copy, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import type { RenderableBlock } from '../schemas/blocks';
+import type { SendFn } from './activity-controls';
 import { BlockRenderer } from './block-renderer';
 import { splitSuggestions } from './suggestions';
 
@@ -18,6 +19,8 @@ export interface ChatMessageItemProps {
   onReact?: (id: string | undefined, reaction: 'up' | 'down') => void;
   /** Có thì gợi ý cuối tin nhắn hiện thành nút bấm; bấm = gửi nội dung gợi ý. */
   onSuggest?: (text: string) => void;
+  /** Chuyển cho BlockRenderer để block tương tác đăng interaction. */
+  send?: SendFn;
 }
 
 export function ChatMessageItem({
@@ -29,6 +32,7 @@ export function ChatMessageItem({
   className,
   onReact,
   onSuggest,
+  send,
 }: ChatMessageItemProps) {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [reaction, setReaction] = useState<'up' | 'down' | null>(null);
@@ -107,7 +111,7 @@ export function ChatMessageItem({
       {showAvatar ? <BotAvatar /> : <div className="w-8 shrink-0" aria-hidden="true" />}
       <div className="min-w-0 flex-1 pt-1">
         <div className="text-[15px] leading-7 text-foreground">
-          {block ? displayBlock && <BlockRenderer block={displayBlock} /> : <p className="whitespace-pre-wrap break-words">{text}</p>}
+          {block ? displayBlock && <BlockRenderer block={displayBlock} send={send} /> : <p className="whitespace-pre-wrap break-words">{text}</p>}
         </div>
 
         {suggestions.length > 0 && onSuggest && (

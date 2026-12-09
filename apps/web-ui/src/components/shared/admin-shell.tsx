@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Bot, Database, Menu } from 'lucide-react';
+import { Bot, Database, GraduationCap, Menu } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils/cn';
 import { IconButton } from './icon-button';
@@ -11,6 +11,7 @@ import { IconButton } from './icon-button';
 const NAV = [
   { key: 'agent', href: '/admin/agent', label: 'Agent', icon: Bot, match: (path: string) => path.startsWith('/admin/agent') },
   { key: 'knowledge', href: '/admin/knowledge', label: 'Knowledge Base', icon: Database, match: (path: string) => path.startsWith('/admin/knowledge') },
+  { key: 'students', href: '/admin/students', label: 'Học sinh', icon: GraduationCap, match: (path: string) => path.startsWith('/admin/students') },
 ] as const;
 
 export interface AdminShellProps {

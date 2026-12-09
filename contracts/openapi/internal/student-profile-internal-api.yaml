@@ -1,0 +1,411 @@
+openapi: 3.0.3
+info:
+  title: Student Discovery Internal Student Profile
+  version: 1.0.0
+  description: |
+    Studio API (Product) endpoints called only by agent-runtime during a turn to read and write the student
+    profile (specs/002-student-profile-capture, research R2). Not routed by the public gateway. The owner and
+    conversation come only from the signed caller context, never from query or body.
+    The runtime never writes an arbitrary profile field: it proposes values the student confirms in chat
+    (POST /student-profile/proposals) or projects the three results it owns (display-name, career-groups,
+    personality), each bound to one fixed field. There is no generic field-write route.
+    Every write route runs in one transaction and its body is signed (body_sha256) by the caller context.
+    POST /contact-invitations:claim enforces the proactive contact-invitation limits (FR-021/FR-022) in Product.
+servers:
+  - url: /api/v1/internal
+security:
+  - InternalCallerContext: []
+    InternalCallerIssuer: []
+paths:
+  /student-profile:
+    get:
+      operationId: internalReadStudentProfileSnapshot
+      summary: Profile snapshot of the turn's owner for the model
+      description: |
+        Snapshot of the owner's profile for one conversation: profile_revision, normalized fields (Personality
+        group and free-text fields excluded), field keys skipped in this conversation, field keys in a pending
+        proposal, whether contact data exists, the personality summary and the current consent policy
+        (policy_version, summary, scopes) so the runtime can fill a contact_form block without another call.
+        Never contains the phone number.
+        An owner without a profile gets profile_revision 0 and empty collections. Unknown query parameters or a
+        malformed step return 422 VAL_INVALID_REQUEST. Bad or missing token, or a token without owner_id /
+        conversation_id, returns 401 AUTH_CALLER_CONTEXT_INVALID (AUTH_CALLER_CONTEXT_MISSING when the header is
+        absent); a valid runtime token with another purpose returns 403 AUTHZ_FORBIDDEN. Missing verification key
+        configuration returns 503 SYS_UNAVAILABLE (details.kind not_configured).
+      parameters:
+        - name: step
+          in: query
+          required: false
+          description: Workflow step the turn is preparing (for example career_explore).
+          schema: {type: string, pattern: "^[a-z][a-z0-9_]{0,63}$"}
+      responses:
+        '200':
+          description: Profile snapshot.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StudentProfileSnapshotEnvelope'}
+        '401': {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        '403': {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        '422': {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+        '503': {$ref: ../schemas/common.yaml#/components/responses/ChatError503}
+  /student-profile/proposals:
+    post:
+      operationId: internalCreateStudentProfileProposal
+      summary: Propose up to 2 extracted values for confirmation, or ask for a form
+      description: |
+        Every field has a value -> each value is normalized against contracts/catalogs (province names incl. pre-2025
+        names map to the current code, enum labels to codes, scores rounded and range-checked) and a pending proposal
+        is stored with base_field_revisions (0 for absent fields) and expires_at = now + 24h. Older pending proposals
+        of the owner containing any of the same field keys become superseded. The profile itself is not changed.
+        No field has a value -> no row is stored; the response describes a profile_form (form_id + inputs). The later
+        submit_profile_form is validated by field key.
+        More than 2 fields, duplicate keys, values mixed with form fields, unknown or Personality fields, or a value
+        that does not normalize -> 422 VAL_INVALID_PROFILE_VALUE (details.reason, details.field_key when it applies);
+        the runtime treats it as no proposal. Malformed body -> 422 VAL_INVALID_REQUEST.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateProposalRequest'}
+      responses:
+        '200':
+          description: Proposal (proposal_id) or form definition (form_id).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CreateProposalEnvelope'}
+        '401': {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        '403': {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        '413': {$ref: ../schemas/common.yaml#/components/responses/ChatError413}
+        '422': {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+        '503': {$ref: ../schemas/common.yaml#/components/responses/ChatError503}
+  /student-profile/display-name:
+    put:
+      operationId: internalRecordStudentDisplayName
+      summary: Record the display name after a committed set_name
+      description: |
+        Normalized as display_name (trimmed, 1..40 chars) and written with source student_form. The same name as the
+        stored one is a no-op that returns the current revision. Invalid name -> 422 VAL_INVALID_PROFILE_VALUE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [display_name]
+              properties:
+                display_name: {type: string, minLength: 1, maxLength: 200}
+      responses:
+        '200': {$ref: '#/components/responses/ProfileWritten'}
+        '401': {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        '403': {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        '413': {$ref: ../schemas/common.yaml#/components/responses/ChatError413}
+        '422': {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+        '503': {$ref: ../schemas/common.yaml#/components/responses/ChatError503}
+  /student-profile/career-groups:
+    put:
+      operationId: internalRecordStudentCareerGroups
+      summary: Record the career groups the student selected (select_majors)
+      description: |
+        Stored in the given order (duplicates dropped) as interested_career_groups with source student_confirmed.
+        There is no career-group catalog yet: ids are opaque non-empty strings of at most 64 chars. More than 5
+        distinct ids -> 422 VAL_INVALID_PROFILE_VALUE. The same ordered list as stored is a no-op.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [major_ids]
+              properties:
+                major_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200': {$ref: '#/components/responses/ProfileWritten'}
+        '401': {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        '403': {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        '413': {$ref: ../schemas/common.yaml#/components/responses/ChatError413}
+        '422': {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+        '503': {$ref: ../schemas/common.yaml#/components/responses/ChatError503}
+  /student-profile/personality:
+    put:
+      operationId: internalRecordStudentPersonality
+      summary: Project an assessment result into the Personality group
+      description: |
+        Idempotent by (result_id, result_revision): result_ref stores the last applied pair (plus completed_at when
+        known), and an event with the same result_id and a revision that is not newer is a no-op. valid -> house
+        ({house_id, house_name}) and strengths replaced from this result (absent ones cleared, traits cleared),
+        result_ref updated, source assessment, personality_status current. invalidated of the current result ->
+        house/strengths/traits cleared, personality_status updating; an older result is never restored. An
+        invalidation of a result that is not the current one is a no-op.
+        Ordering (FR-PRF-07): a valid event for a different result_id replaces the stored result only when it is
+        newer by (completed_at, then result_revision). Without completed_at on the event the order of arrival
+        applies, except that a stored result whose completed_at is known is never replaced by an event without one.
+        A newer revision of the same result_id without completed_at keeps the stored completed_at.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [result_id, result_revision, status]
+              properties:
+                result_id: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+                result_revision: {type: integer, minimum: 0}
+                status: {type: string, enum: [valid, invalidated]}
+                house_id: {type: string, minLength: 1, maxLength: 128}
+                house_name: {type: string, minLength: 1, maxLength: 200}
+                strengths:
+                  type: array
+                  maxItems: 20
+                  items:
+                    oneOf:
+                      - {type: string, maxLength: 200}
+                      - {type: object, additionalProperties: true}
+                completed_at:
+                  type: string
+                  format: date-time
+                  description: ISO 8601 time (with offset) the assessment attempt finished; orders results.
+      responses:
+        '200': {$ref: '#/components/responses/ProfileWritten'}
+        '401': {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        '403': {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        '413': {$ref: ../schemas/common.yaml#/components/responses/ChatError413}
+        '422': {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+        '503': {$ref: ../schemas/common.yaml#/components/responses/ChatError503}
+  /contact-invitations:claim:
+    post:
+      operationId: internalClaimContactInvitation
+      summary: Ask whether a contact invitation may be shown in this turn, and record it
+      description: |
+        Checked and recorded in one transaction under pg_advisory_xact_lock(hashtext(conversation_id)), so
+        concurrent claims of one conversation are serialized. trigger student_requested is always allowed, recorded
+        with proactive=false and not counted toward the limits (FR-022). A proactive trigger
+        (assessment_completed | school_suggested | fee_answered | repeated_interest) is refused with a reason:
+        invalid_trigger (any other trigger), first_turn (turn_index <= 1), has_contact (the owner already left a
+        number), dismissed (an invitation of this conversation was dismissed), limit_reached (2 proactive
+        invitations already), too_soon (turn_index - last proactive turn_index < 5). Allowed -> a
+        contact_invitations row with outcome shown and its invitation_id. A retried claim with the same
+        (turn_index, trigger) returns the invitation already recorded for it. A refusal is a 200 with
+        allowed=false. Malformed body -> 422 VAL_INVALID_REQUEST.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [turn_index, trigger]
+              properties:
+                turn_index: {type: integer, minimum: 0, maximum: 1000000, description: sys.turn_index of the turn.}
+                trigger:
+                  type: string
+                  pattern: '^[a-z][a-z0-9_]{0,63}$'
+                  description: assessment_completed, school_suggested, fee_answered, repeated_interest or student_requested.
+      responses:
+        '200':
+          description: Claim decision.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - allOf:
+                      - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+                      - {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/ClaimInvitationResult'}}}
+                  - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+        '401': {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        '403': {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        '413': {$ref: ../schemas/common.yaml#/components/responses/ChatError413}
+        '422': {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+        '503': {$ref: ../schemas/common.yaml#/components/responses/ChatError503}
+components:
+  responses:
+    ProfileWritten:
+      description: Fields written (empty for a no-op) and the resulting profile_revision.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - allOf:
+                  - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+                  - {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/ProfileWriteResult'}}}
+              - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+  securitySchemes:
+    InternalCallerContext:
+      type: apiKey
+      in: header
+      name: X-Caller-Context
+      description: |
+        HS256 JWT signed with the same runtime key and kid as release delivery, JOSE typ=sda-internal+jwt.
+        Required claims: iss=sda-agent-runtime, aud=sda-studio-api, caller_type=runtime_service,
+        purpose=student_profile, owner_id (own_ + 32 lowercase hex), conversation_id (opaque id of the turn),
+        integer iat/exp with exp-iat <= 60, method (uppercase), request_target (raw path plus query) and
+        body_sha256 (lowercase SHA-256 hex of the raw body; empty for GET).
+    InternalCallerIssuer:
+      type: apiKey
+      in: header
+      name: X-Internal-Caller
+      description: Must equal sda-agent-runtime; the header alone grants no permission.
+  schemas:
+    ProfileWriteResult:
+      type: object
+      additionalProperties: false
+      required: [fields_written, profile_revision]
+      properties:
+        fields_written: {type: array, items: {type: string}}
+        profile_revision: {type: integer, minimum: 0}
+    ProfileInput:
+      type: object
+      required: [kind]
+      additionalProperties: true
+      description: Same shape as typed-blocks ProfileInput (options for enum/subject/certificate kinds, range for score).
+      properties:
+        kind: {type: string, enum: [enum, multi_enum, province, subject_list, score, subject_scores, text, certificate_list]}
+        options:
+          type: array
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: {type: string}
+              label: {type: string}
+    CreateProposalRequest:
+      type: object
+      additionalProperties: false
+      required: [fields]
+      properties:
+        response_id:
+          type: string
+          nullable: true
+          maxLength: 128
+          description: Turn that proposed; null when only asking for a form, empty on the legacy accept path.
+        target_step:
+          type: string
+          nullable: true
+          enum: [career_explore, university_match, report, handoff, enrichment, null]
+        fields:
+          type: array
+          minItems: 1
+          maxItems: 10
+          description: At most 2 are accepted (more -> 422 VAL_INVALID_PROFILE_VALUE reason too_many_fields).
+          items:
+            type: object
+            additionalProperties: false
+            required: [field_key]
+            properties:
+              field_key: {type: string, pattern: '^[a-z][a-z0-9_]{0,63}$'}
+              value: {description: Raw value; absent or null asks for a form.}
+              attributes: {type: object, nullable: true, additionalProperties: true}
+              evidence_text: {type: string, maxLength: 500}
+    ProposedField:
+      type: object
+      additionalProperties: false
+      required: [field_key, label, value, display, input]
+      properties:
+        field_key: {type: string}
+        label: {type: string}
+        value: {description: Normalized value.}
+        display: {type: string, description: 'Vietnamese rendering (enum label, province name, list joined by a comma).'}
+        attributes: {type: object, additionalProperties: true}
+        input: {$ref: '#/components/schemas/ProfileInput'}
+    FormField:
+      type: object
+      additionalProperties: false
+      required: [field_key, label, input]
+      properties:
+        field_key: {type: string}
+        label: {type: string}
+        input: {$ref: '#/components/schemas/ProfileInput'}
+        attributes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, label, kind]
+            properties:
+              key: {type: string}
+              label: {type: string}
+              kind: {type: string}
+    CreateProposalResult:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [proposal_id, fields]
+          properties:
+            proposal_id: {type: string, pattern: '^prp_[A-Za-z0-9]+$'}
+            fields: {type: array, minItems: 1, maxItems: 2, items: {$ref: '#/components/schemas/ProposedField'}}
+        - type: object
+          additionalProperties: false
+          required: [form_id, fields]
+          properties:
+            form_id: {type: string, pattern: '^frm_[A-Za-z0-9]+$'}
+            fields: {type: array, minItems: 1, maxItems: 2, items: {$ref: '#/components/schemas/FormField'}}
+    CreateProposalEnvelope:
+      oneOf:
+        - allOf:
+            - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+            - {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/CreateProposalResult'}}}
+        - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope
+    StudentProfileSnapshot:
+      type: object
+      additionalProperties: false
+      required: [profile_revision, fields, skipped, pending_proposal_fields, contact, personality, consent]
+      properties:
+        profile_revision: {type: integer, minimum: 0}
+        fields:
+          type: object
+          description: Normalized values keyed by field_key from contracts/catalogs/profile-fields.v1.json.
+          additionalProperties: true
+        skipped: {type: array, items: {type: string}, description: Field keys the student skipped in this conversation.}
+        pending_proposal_fields: {type: array, items: {type: string}}
+        contact:
+          type: object
+          additionalProperties: false
+          required: [present]
+          properties:
+            present: {type: boolean}
+        personality:
+          type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status: {type: string, enum: [none, current, updating]}
+            house_id: {type: string}
+            house_name: {type: string}
+            strengths: {description: Strengths as stored from the assessment result.}
+        consent:
+          type: object
+          additionalProperties: false
+          required: [policy_version, summary, scopes]
+          description: Current consent policy (contracts/catalogs/consent-policy.json) for the contact_form block.
+          properties:
+            policy_version: {type: string}
+            summary: {type: string, description: 1-2 sentence Vietnamese summary shown in the form.}
+            scopes:
+              type: array
+              items: {type: string, enum: [contact, profile, personality, interests]}
+    ClaimInvitationResult:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [allowed, invitation_id]
+          properties:
+            allowed: {type: boolean, enum: [true]}
+            invitation_id: {type: string, pattern: '^inv_[A-Za-z0-9]+$'}
+        - type: object
+          additionalProperties: false
+          required: [allowed, reason]
+          properties:
+            allowed: {type: boolean, enum: [false]}
+            reason: {type: string, enum: [first_turn, has_contact, limit_reached, too_soon, dismissed, invalid_trigger]}
+    StudentProfileSnapshotEnvelope:
+      oneOf:
+        - allOf:
+            - $ref: ../schemas/common.yaml#/components/schemas/SuccessEnvelope
+            - {type: object, required: [data], properties: {data: {$ref: '#/components/schemas/StudentProfileSnapshot'}}}
+        - $ref: ../schemas/common.yaml#/components/schemas/ErrorEnvelope

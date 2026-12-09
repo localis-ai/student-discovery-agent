@@ -115,7 +115,8 @@ def test_markdown_to_text_degrades_link_with_leading_space():
 
 
 def test_degradable_types_are_the_content_blocks():
-    assert DEGRADABLE_TYPES == {"markdown", "suggestions", "knowledge_card"}
+    assert DEGRADABLE_TYPES == {"markdown", "suggestions", "knowledge_card", "profile_confirmation", "profile_form",
+                                 "contact_invite", "contact_form"}
 
 
 CARD = {"block_id": "c1", "type": "knowledge_card", "schema_version": 1, "title": "Trường A",
