@@ -159,10 +159,36 @@ def test_at_most_two_volunteered_values_go_into_one_proposal():
     assert list(port.calls[0][0]) == ["display_name", "entry_level"]
 
 
+PREFERENCES = ("display_name", "entry_level", "home_province", "school_name", "favorite_subjects", "strong_subjects",
+               "gpa_latest", "language_certificates", "budget_tier", "study_destination", "study_mode")
+
+
 def test_volunteered_is_bounded():
+    from agent_runtime.workflow.nodes.profile_propose import MAX_VOLUNTEERED, ProfileProposeConfig
+    ProfileProposeConfig(fields=("display_name",), volunteered=PREFERENCES)
     with pytest.raises(ValidationError):
-        from agent_runtime.workflow.nodes.profile_propose import ProfileProposeConfig
-        ProfileProposeConfig(fields=("display_name",), volunteered=("a", "b", "c", "d", "e"))
+        ProfileProposeConfig(fields=("display_name",), volunteered=tuple(f"k{i}" for i in range(MAX_VOLUNTEERED + 1)))
+
+
+def test_a_stated_study_wish_is_proposed_not_dropped():
+    node = {**VOLUNTEER, "config": {**VOLUNTEER["config"], "volunteered": list(PREFERENCES)}}
+    wf = workflow([node], [], variables=[PENDING])
+    scope = scope_for(wf, query="Em muốn đi du học Hàn Quốc, hoặc học online ở Việt Nam cũng được",
+                      conv={"profile_pending_fields": []}, profile=None)
+    model = FakeModel(ModelReply(text='{"study_destination": "abroad", "study_mode": "distance_online"}'))
+    port = Recording()
+    _, result, _, _ = run_node(node, wf, model=model, scope=scope, profile=port)
+    asked = model.calls[0][0][0].text
+    assert "study_destination" in asked and "abroad" in asked and "study_mode" in asked
+    assert result.handle == "proposed"
+    assert port.calls[0][0] == {"study_destination": "abroad", "study_mode": "distance_online"}
+
+
+def test_seed_propose_nodes_volunteer_study_preferences():
+    seed = json.loads((CATALOG.parents[2] / "infra/local-releases/agent.json").read_text(encoding="utf-8"))
+    nodes = [n for f in seed["workflow"]["flows"] for n in f["nodes"] if n["type"] == "profile_propose"]
+    for n in nodes:
+        assert {"study_destination", "study_mode", "budget_tier", "gpa_latest"} <= set(n["config"]["volunteered"]), n["id"]
 
 
 def test_a_question_about_a_school_is_not_the_students_school():
