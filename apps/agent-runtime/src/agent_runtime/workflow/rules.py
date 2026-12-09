@@ -11,7 +11,7 @@ nothing from the runtime, so the schema layer can depend on it.
 from collections.abc import Iterable, Iterator, Mapping
 
 NODE_TYPES = frozenset({"start", "if_else", "intent_classifier", "llm", "agent", "knowledge_retrieval",
-                        "tool", "profile_ask", "profile_propose", "contact_invite", "phone_guard", "assign",
+                        "tool", "profile_ask", "profile_propose", "profile_review", "contact_invite", "phone_guard", "assign",
                         "answer", "goto_flow"})
 # Registered node types the runtime builds itself and an author can never use (not in the catalog).
 INTERNAL_NODE_TYPES = frozenset({"router"})

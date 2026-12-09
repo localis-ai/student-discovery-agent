@@ -6,7 +6,7 @@ components:
       description: Định danh ổn định của node, cạnh, biến hoặc persona case.
     ChatflowNodeType:
       type: string
-      enum: [start, if_else, intent_classifier, llm, agent, knowledge_retrieval, tool, profile_ask, profile_propose, contact_invite, phone_guard, assign, answer, goto_flow]
+      enum: [start, if_else, intent_classifier, llm, agent, knowledge_retrieval, tool, profile_ask, profile_propose, profile_review, contact_invite, phone_guard, assign, answer, goto_flow]
       description: Loại node người dựng luồng dùng được; goto_flow chuyển sang nghiệp vụ khác trong cùng lượt. code, http, vòng lặp và nhánh song song chưa được hỗ trợ (workflow_node_type_unsupported).
     ChatflowVariable:
       type: object

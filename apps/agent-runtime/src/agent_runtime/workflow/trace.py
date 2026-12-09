@@ -54,7 +54,8 @@ class WorkflowTrace(ContractModel):
 # Output keys whose values are workflow config or ids, never student text.
 _KEEP = {("if_else", "matched"), ("intent_classifier", "label"), ("knowledge_retrieval", "refs"),
          ("profile_propose", "fields"), ("profile_propose", "proposal_id"), ("profile_ask", "fields"),
-         ("profile_ask", "labels"), ("profile_ask", "form_fields"),
+         ("profile_ask", "labels"), ("profile_ask", "form_fields"), ("profile_review", "proposal_ids"),
+         ("profile_review", "count"),
          ("contact_invite", "invitation_id"), ("phone_guard", "found"), ("router", "flow"), ("goto_flow", "flow")}
 # Values a model or a tool result could also put under these keys: kept only when they are what the engine wrote.
 _ERROR_TYPES = frozenset({"", *get_args(ErrorType)})

@@ -870,6 +870,54 @@
       }
     },
     {
+      "type": "profile_review",
+      "title": "Xem lại hồ sơ đã ghi nhận",
+      "description": "Trước bước cần hồ sơ, hiện một bảng gồm mọi giá trị học sinh đã kể nhưng chưa xác nhận để xác nhận một lần; mỗi bước chỉ hiện một lần mỗi hội thoại (conv.profile_reviewed_steps).",
+      "config_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "step": {
+            "enum": [
+              "career_explore",
+              "university_match",
+              "report",
+              "handoff"
+            ],
+            "type": "string"
+          },
+          "lead": {
+            "default": "",
+            "maxLength": 300,
+            "type": "string"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "type": "object"
+      },
+      "handles": {
+        "static": [
+          "shown",
+          "none"
+        ]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "proposal_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
       "type": "contact_invite",
       "title": "Mời để lại liên hệ",
       "description": "Xin hệ thống cấp lời mời liên hệ (giới hạn do Product giữ); được phép thì hiện lời mời kèm lợi ích, riêng khi học sinh tự yêu cầu thì hiện thẳng form. Lượt đã hỏi hồ sơ thì không mời.",
