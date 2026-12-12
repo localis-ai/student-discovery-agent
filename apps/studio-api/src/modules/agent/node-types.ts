@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import { ProductError } from '@/http/errors';
 import type { RequestContext } from '@/http/types';
-import {
-  callRuntimeAsStudio, classifyRuntimeStatus, readEnvelope, RuntimeCallError,
-} from '@/infrastructure/runtime/internal-runtime';
+import { exchangeWithRuntime } from '@/infrastructure/runtime/exchange';
 
 export const NODE_TYPES_TARGET = '/api/v1/internal/workflow/node-types';
 const TIMEOUT_MS = 5_000;
@@ -62,45 +60,38 @@ const unavailable = (kind: UnavailableKind) =>
  * after verifying the contract shape so Studio never keeps a separate node schema.
  */
 export async function fetchWorkflowNodeTypes(ctx: RequestContext): Promise<WorkflowNodeTypeCatalog> {
-  let response: Response;
-  try {
-    response = await callRuntimeAsStudio({
-      method: 'GET', target: NODE_TYPES_TARGET, purpose: 'agent.validate', body: '', timeoutMs: TIMEOUT_MS, ctx,
-      accept: 'application/json',
-    });
-  } catch (error) {
-    if (!(error instanceof RuntimeCallError)) throw error;
-    if (error.kind !== 'not_configured') {
-      console.error('[agent] runtime node-types unreachable', { error: error.causeName, requestId: ctx.requestId });
+  const reply = await exchangeWithRuntime({
+    method: 'GET', target: NODE_TYPES_TARGET, purpose: 'agent.validate', body: '', timeoutMs: TIMEOUT_MS, ctx,
+    accept: 'application/json', schema: workflowNodeTypeCatalogSchema,
+  });
+  if (reply.type === 'data') return reply.data;
+  if (reply.type === 'unreachable') {
+    if (reply.kind !== 'not_configured') {
+      console.error('[agent] runtime node-types unreachable', { error: reply.causeName, requestId: ctx.requestId });
     }
-    throw unavailable(error.kind);
+    throw unavailable(reply.kind);
   }
 
-  const envelope = await readEnvelope(response);
-
-  if (response.ok) {
-    if (envelope?.success) {
-      const parsed = workflowNodeTypeCatalogSchema.safeParse(envelope.data);
-      if (parsed.success) return parsed.data;
-      console.error('[agent] runtime node-types returned an unreadable catalog', {
-        issues: parsed.error.issues.map(i => `${i.path.join('.')}: ${i.code}`),
-        requestId: ctx.requestId,
-      });
-    } else {
-      console.error('[agent] runtime node-types returned an invalid envelope', {
-        status: response.status,
-        requestId: ctx.requestId,
-      });
-    }
+  if (reply.reason === 'bad_payload') {
+    console.error('[agent] runtime node-types returned an unreadable catalog', {
+      issues: reply.payloadIssues.map(i => `${i.path.join('.')}: ${i.code}`),
+      requestId: ctx.requestId,
+    });
+    throw unavailable('bad_runtime_response');
+  }
+  if (reply.reason === 'bad_envelope') {
+    console.error('[agent] runtime node-types returned an invalid envelope', {
+      status: reply.status,
+      requestId: ctx.requestId,
+    });
     throw unavailable('bad_runtime_response');
   }
 
   console.error('[agent] runtime node-types failed', {
-    status: response.status, runtimeCode: envelope?.error?.code ?? null, requestId: ctx.requestId,
+    status: reply.status, runtimeCode: reply.runtimeCode, requestId: ctx.requestId,
   });
-  const failure = classifyRuntimeStatus(response.status);
-  if (failure === 'misconfigured') throw unavailable('misconfigured');
-  if (failure === 'rejected') throw unavailable('bad_runtime_response');
+  if (reply.verdict === 'misconfigured') throw unavailable('misconfigured');
+  if (reply.verdict === 'rejected') throw unavailable('bad_runtime_response');
   throw unavailable('dependency_down');
 }
 
