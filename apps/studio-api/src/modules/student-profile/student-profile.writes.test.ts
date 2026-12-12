@@ -94,8 +94,8 @@ import {
   confirmProposal,
   createProposal,
   skipFields,
-  submitForm,
 } from './student-profile.service';
+import { submitForm } from './profile-edits';
 import { recordCareerGroups, recordDisplayName, recordPersonality } from './runtime-projections';
 
 const tx = {} as ProductExecutor;

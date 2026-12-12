@@ -17,7 +17,8 @@ import { currentConsentPolicy } from './consent-policy';
 import { profileStats, streamExport, type ExportFormat } from './export';
 import { getMyProfile, withdrawConsent } from './me.service';
 import { kickDispatcher, webhookConfigured } from './outbox-runner';
-import { confirmProposal, patchProfile } from './student-profile.service';
+import { patchProfile } from './profile-edits';
+import { confirmProposal } from './student-profile.service';
 import { getProposal } from './student-profile.repository';
 
 /**
