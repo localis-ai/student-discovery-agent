@@ -1,34 +1,12 @@
-import { createHash } from 'node:crypto';
-import { SignJWT } from 'jose';
 import { getConversationEnv } from '@/config/env';
 import { ProductError } from '@/http/errors';
 import type { RequestContext } from '@/http/types';
 import { RuntimeCallError, sendToRuntime } from '@/infrastructure/runtime/internal-runtime';
-import { signingKey } from '@/infrastructure/runtime/signing';
+import { signingKey, signStudentRequest } from '@/infrastructure/runtime/signing';
 
 export const INTERNAL_PREFIX = '/api/v1/internal';
 // A turn may call the model and tools; the runtime commits it even if we give up, so this only bounds the wait.
 const TIMEOUT_MS = 90_000;
-
-/** Student caller context of the runtime CallerVerifier, bound to method, raw target and body. */
-export async function signStudentRequest(
-  method: string, target: string, body: string, ownerId: string, key: Uint8Array, kid: string, nowMs = Date.now(),
-): Promise<string> {
-  const issuedAt = Math.floor(nowMs / 1000);
-  return new SignJWT({
-    caller_type: 'student',
-    owner_id: ownerId,
-    method,
-    request_target: target,
-    body_sha256: createHash('sha256').update(body, 'utf8').digest('hex'),
-  })
-    .setProtectedHeader({ alg: 'HS256', typ: 'sda-internal+jwt', kid })
-    .setIssuer('sda-product-bff')
-    .setAudience('sda-agent-runtime')
-    .setIssuedAt(issuedAt)
-    .setExpirationTime(issuedAt + 60)
-    .sign(key);
-}
 
 const unavailable = (kind: string) =>
   new ProductError(503, 'SYS_UNAVAILABLE', 'Conversation service is unavailable', kind === 'dependency_down', { kind });

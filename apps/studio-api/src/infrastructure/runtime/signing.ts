@@ -8,23 +8,46 @@ export function signingKey(value: string | undefined): Uint8Array | null {
   return key.length >= 32 && key.toString('base64') === value ? new Uint8Array(key) : null;
 }
 
-/** Token contract of the runtime ServiceVerifier: no owner, one purpose, bound to method + target + body. */
-export async function signServiceRequest(
-  method: string, target: string, body: string, key: Uint8Array, kid: string, nowMs = Date.now(),
-  purpose = 'knowledge.retrieval',
+interface CallerContext {
+  /** Who is calling; the runtime verifies the issuer per caller type. */
+  issuer: string;
+  ttlSeconds: number;
+  /** Claims that name the caller (caller_type plus owner or purpose). */
+  caller: Record<string, string>;
+}
+
+/** The part every caller context shares: bound to method, raw target and body, short lived, HS256 with a kid. */
+async function signCallerContext(
+  ctx: CallerContext, method: string, target: string, body: string, key: Uint8Array, kid: string, nowMs: number,
 ): Promise<string> {
   const issuedAt = Math.floor(nowMs / 1000);
   return new SignJWT({
-    caller_type: 'studio_service',
-    purpose,
+    ...ctx.caller,
     method,
     request_target: target,
     body_sha256: createHash('sha256').update(body, 'utf8').digest('hex'),
   })
     .setProtectedHeader({ alg: 'HS256', typ: 'sda-internal+jwt', kid })
-    .setIssuer('sda-studio-api')
+    .setIssuer(ctx.issuer)
     .setAudience('sda-agent-runtime')
     .setIssuedAt(issuedAt)
-    .setExpirationTime(issuedAt + 30)
+    .setExpirationTime(issuedAt + ctx.ttlSeconds)
     .sign(key);
+}
+
+/** Token contract of the runtime ServiceVerifier: no owner, one purpose, bound to method + target + body. */
+export function signServiceRequest(
+  method: string, target: string, body: string, key: Uint8Array, kid: string, nowMs = Date.now(),
+  purpose = 'knowledge.retrieval',
+): Promise<string> {
+  const ctx = { issuer: 'sda-studio-api', ttlSeconds: 30, caller: { caller_type: 'studio_service', purpose } };
+  return signCallerContext(ctx, method, target, body, key, kid, nowMs);
+}
+
+/** Student caller context of the runtime CallerVerifier, bound to method, raw target and body. */
+export function signStudentRequest(
+  method: string, target: string, body: string, ownerId: string, key: Uint8Array, kid: string, nowMs = Date.now(),
+): Promise<string> {
+  const ctx = { issuer: 'sda-product-bff', ttlSeconds: 60, caller: { caller_type: 'student', owner_id: ownerId } };
+  return signCallerContext(ctx, method, target, body, key, kid, nowMs);
 }
