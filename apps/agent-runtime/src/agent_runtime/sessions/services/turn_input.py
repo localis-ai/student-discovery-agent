@@ -11,11 +11,8 @@ from agent_runtime.sessions.schemas.turn import (
     PROFILE_EVENT_ACTIONS,
     ConversationTurnInput,
     MessageTurnInput,
-    OptionAnswerPayload,
     ProfileEventInteraction,
-    SelectMajorsInteraction,
     SetNameInteraction,
-    SubmitAnswerInteraction,
 )
 from agent_runtime.sessions.services.activity import request_fingerprint
 
@@ -84,14 +81,6 @@ def is_profile_event(request: ConversationTurnInput) -> bool:
 def runs_as_message(request: ConversationTurnInput) -> bool:
     """Message turns and profile events need no activity: they take the message path (snapshot, plan, commit)."""
     return isinstance(request, MessageTurnInput | ProfileEventInteraction)
-
-
-def is_supported(request: ConversationTurnInput) -> bool:
-    return (
-        isinstance(request, SetNameInteraction)
-        or (isinstance(request, SubmitAnswerInteraction) and isinstance(request.payload, OptionAnswerPayload))
-        or isinstance(request, SelectMajorsInteraction)
-    )
 
 
 def normalize_display_name(value: str) -> str:

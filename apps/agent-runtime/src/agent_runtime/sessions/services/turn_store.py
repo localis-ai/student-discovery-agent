@@ -29,7 +29,6 @@ from agent_runtime.sessions.schemas.turn import (
     ConversationTurnResult,
     MessageTurnInput,
     ProfileEventInteraction,
-    SelectMajorsInteraction,
     SupportedInteraction,
 )
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft, TurnSnapshot
@@ -37,6 +36,7 @@ from agent_runtime.sessions.services.access import AccessPolicy
 from agent_runtime.sessions.services.activity import ActivityPersistence
 from agent_runtime.sessions.services.blocks import project_blocks
 from agent_runtime.sessions.services.conversations import ConversationService
+from agent_runtime.sessions.services.interaction_kinds import is_supported, needs_open_activity
 from agent_runtime.sessions.services.message_turns import (
     PROFILE_EVENT_TEXTS,
     MessagePlan,
@@ -44,7 +44,7 @@ from agent_runtime.sessions.services.message_turns import (
     check_explain,
 )
 from agent_runtime.sessions.services.results import is_current_result
-from agent_runtime.sessions.services.turn_input import is_supported, runs_as_message, turn_fingerprint
+from agent_runtime.sessions.services.turn_input import runs_as_message, turn_fingerprint
 from agent_runtime.sessions.services.turn_response import finalize_turn
 from agent_runtime.workflow.phones import redact_phones
 
@@ -177,9 +177,7 @@ class TurnStore:
         if request.expected_activity_revision is not None and request.expected_activity_revision != activity.revision:
             raise self._conflict(session, parent, "activity", request.expected_activity_revision,
                                  activity.revision)
-        # A major selection is a profile choice, not an assessment step: it is also valid once the activity is done.
-        needs_open = not isinstance(request, SelectMajorsInteraction)
-        if (needs_open and activity.state.status not in OPEN_STATES) or not is_supported(request):
+        if (needs_open_activity(request) and activity.state.status not in OPEN_STATES) or not is_supported(request):
             raise RuntimeSessionError(422, "INVALID_ACTIVITY_TRANSITION")
         release = self.snapshots.get(session, activity.experience_snapshot)
         return TurnSnapshot(parent=parent, activity=activity, release=release,
