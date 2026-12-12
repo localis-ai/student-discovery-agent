@@ -26,7 +26,7 @@ import {
 } from './interaction.schemas';
 import { kickDispatcher } from './outbox-runner';
 import { submitForm } from './profile-edits';
-import { confirmProfileReview, confirmProposal, skipFields } from './student-profile.service';
+import { confirmProfileReview, confirmProposal, skipFields } from './proposals';
 
 /**
  * Product half of a profile chat turn (research R3): handleCreateMessage detects one of the five profile actions,

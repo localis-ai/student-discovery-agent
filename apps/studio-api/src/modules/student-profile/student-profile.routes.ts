@@ -18,7 +18,7 @@ import { profileStats, streamExport, type ExportFormat } from './export';
 import { getMyProfile, withdrawConsent } from './me.service';
 import { kickDispatcher, webhookConfigured } from './outbox-runner';
 import { patchProfile } from './profile-edits';
-import { confirmProposal } from './student-profile.service';
+import { confirmProposal } from './proposals';
 import { getProposal } from './student-profile.repository';
 
 /**

@@ -9,7 +9,7 @@ import { ownerCookieValue } from '@/modules/conversations/owner';
 import { currentConsentPolicy } from '@/modules/student-profile/consent-policy';
 import { buildExport } from '@/modules/student-profile/export';
 import { handleProfileInteraction, parseProfileInteraction } from '@/modules/student-profile/interactions';
-import { createProposal } from '@/modules/student-profile/student-profile.service';
+import { createProposal } from '@/modules/student-profile/proposals';
 
 // T062: the student's own profile screen API against a real Postgres (no runtime, no webhook).
 

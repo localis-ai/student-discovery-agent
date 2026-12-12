@@ -94,7 +94,7 @@ import {
   confirmProposal,
   createProposal,
   skipFields,
-} from './student-profile.service';
+} from './proposals';
 import { submitForm } from './profile-edits';
 import { recordCareerGroups, recordDisplayName, recordPersonality } from './runtime-projections';
 

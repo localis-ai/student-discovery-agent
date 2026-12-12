@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@/modules/agent/delivery-auth', () => ({ verifyStudentProfileRequest: mocks.verify, verifyDeliveryRequest: vi.fn() }));
 vi.mock('./snapshot', () => ({ buildSnapshot: mocks.buildSnapshot }));
-vi.mock('./student-profile.service', () => ({ createProposal: mocks.createProposal }));
+vi.mock('./proposals', () => ({ createProposal: mocks.createProposal }));
 vi.mock('./runtime-projections', () => ({
   recordDisplayName: mocks.recordDisplayName,
   recordCareerGroups: mocks.recordCareerGroups,

@@ -24,7 +24,7 @@ const services = vi.hoisted(() => ({
   submitContact: vi.fn(),
   dismissInvitation: vi.fn(),
 }));
-vi.mock('./student-profile.service', () => ({
+vi.mock('./proposals', () => ({
   confirmProposal: services.confirmProposal, confirmProfileReview: services.confirmProfileReview, skipFields: services.skipFields,
 }));
 vi.mock('./profile-edits', () => ({ submitForm: services.submitForm }));
