@@ -3,8 +3,8 @@ import pytest
 
 from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.schemas.turn import ConversationTurnResult
+from agent_runtime.sessions.services.interaction_kinds import is_supported
 from agent_runtime.sessions.services.turn_input import (
-    is_supported,
     parse_message_input,
     parse_turn_input,
     turn_fingerprint,

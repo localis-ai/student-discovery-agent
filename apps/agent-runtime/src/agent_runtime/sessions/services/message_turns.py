@@ -17,6 +17,7 @@ from agent_runtime.sessions.schemas.history import MessageView
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1, ValidatedRelease
 from agent_runtime.sessions.schemas.turn import ExplainResult
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
+from agent_runtime.sessions.services.interaction_kinds import summarize
 from agent_runtime.sessions.services.turn_input import validate_display_name
 from agent_runtime.workflow.phones import redact_phones
 
@@ -123,13 +124,7 @@ def interaction_summary(action: str, *, display_name: str | None = None, option_
         return EXPLAIN_REQUEST_TEXT
     if action in PROFILE_EVENT_TEXTS:
         return PROFILE_EVENT_TEXTS[action]
-    if action == "set_name":
-        return f"[Học sinh nhập tên: {display_name}]"
-    if action == "select_majors":
-        if not major_ids:
-            raise ValueError("select_majors needs at least one major")
-        return f"[Học sinh chọn ngành: {', '.join(major_ids)}]"
-    return f"[Học sinh chọn đáp án {option_id}]"
+    return summarize(action, display_name=display_name, option_id=option_id, major_ids=major_ids)
 
 
 def chat_history(views: Sequence[MessageView]) -> list[ChatMessage]:
