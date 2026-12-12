@@ -1,5 +1,6 @@
 import { ProductError } from '@/http/errors';
 import { catalog as defaultCatalog, type FieldDef, type ProfileCatalog } from './catalog';
+import type { ProposalField } from './student-profile.repository';
 
 /**
  * How a profile field is shown in the chat blocks `profile_confirmation` / `profile_form`
@@ -145,4 +146,30 @@ export function displayValue(fieldKey: string, value: unknown, catalog: ProfileC
     default:
       return joinItems(list.map(itemText));
   }
+}
+
+// --- proposals as the student sees them ---
+
+export interface ProposedFieldView {
+  field_key: string;
+  label: string;
+  value: unknown;
+  display: string;
+  attributes?: Record<string, unknown>;
+  input: ProfileInput;
+}
+
+export interface PendingProposalView {
+  proposal_id: string;
+  expires_at: string;
+  fields: ProposedFieldView[];
+}
+
+export function proposedFieldView(f: ProposalField): ProposedFieldView {
+  const d = describeField(f.field_key);
+  const view: ProposedFieldView = {
+    field_key: f.field_key, label: d.label, value: f.value, display: displayValue(f.field_key, f.value), input: d.input,
+  };
+  if (f.attributes) view.attributes = f.attributes;
+  return view;
 }

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ProductError } from '@/http/errors';
 import type { ProductExecutor } from '@/infrastructure/db/client';
-import { canonicalJson } from '@/shared/canonical';
 import type {
   ConfirmProfilePayload,
   ConfirmProfileReviewPayload,
@@ -12,8 +11,13 @@ import type {
 } from './interaction.schemas';
 import { catalog as defaultCatalog, normalizeField, type NormalizedField, type ProfileCatalog } from './catalog';
 import { consentSnapshot } from './consent-policy';
-import { onProfileChanged } from './hooks';
-import { describeField, displayValue, isStudentEditable, type FieldDescription, type ProfileInput } from './presentation';
+import { describeField, isStudentEditable, proposedFieldView, type FieldDescription, type PendingProposalView, type ProposedFieldView } from './presentation';
+import { invalidValue, proposalNotFound, staleProposal } from './profile-errors';
+import { groupValues, isPlainObject, mergeAttributes, normalizeStudentField, sameValue, type ValueGroup } from './profile-values';
+import {
+  applyWrites, auditProposal, checkProfileRevision, supersedeKeys, writeFormValues,
+  type FieldWrite, type ProfileWriteResult,
+} from './profile-writes';
 import {
   addSkipMarker,
   getFieldRevisions,
@@ -22,18 +26,12 @@ import {
   getProfileRevision,
   getProposal,
   hasContact,
-  insertProfileAudit,
   insertProposal,
   listOwnerPendingProposals,
   listPendingProposals,
   listSkipMarkers,
   lockOwnerProfile,
-  removeFieldRow,
   resolveProposal,
-  setPersonalityStatus,
-  supersedePendingProposals,
-  touchProfile,
-  writeFieldRow,
   type FieldSource,
   type ProfileProposalRow as ProposalRow,
   type ProposalField,
@@ -125,171 +123,8 @@ export async function buildSnapshot(
   };
 }
 
-// --- errors ------------------------------------------------------------------
-
 const PROPOSAL_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_PROPOSAL_FIELDS = 2;
-
-const invalidValue = (reason: string, field_key?: string) =>
-  new ProductError(422, 'VAL_INVALID_PROFILE_VALUE', `Invalid profile write: ${reason}`, false,
-    field_key === undefined ? { reason } : { field_key, reason });
-
-const staleProposal = (proposal_id: string, reason: string) =>
-  new ProductError(409, 'CONFLICT_STALE_PROFILE_PROPOSAL', 'Profile proposal is no longer valid', false, {
-    kind: 'stale_profile_proposal', proposal_id, reason,
-  });
-
-const revisionConflict = (expected: number, actual: number) =>
-  new ProductError(409, 'CONFLICT_REVISION', 'Profile revision conflict', false, {
-    kind: 'revision_conflict', expected, actual, profile_revision: actual,
-  });
-
-const proposalNotFound = () => new ProductError(404, 'RES_NOT_FOUND', 'Profile proposal not found');
-
-// --- shared write path ---------------------------------------------------------
-
-/** Who caused a write, for `audit_events.actor`. Never an owner id or a value. */
-export type ProfileActor = 'student' | 'runtime_service';
-
-interface FieldWrite { key: string; normalized: NormalizedField; source: FieldSource }
-
-export interface ProfileWriteResult {
-  fields_written: string[];
-  profile_revision: number;
-}
-
-/**
- * The single place fields reach `student_profile_fields`: one `profile_revision` bump for the whole write,
- * one audit row per field (key, revision, source - no value), then the profile-changed hook.
- * Caller holds the owner lock and runs inside a transaction.
- */
-async function applyWrites(
-  tx: ProductExecutor,
-  input: {
-    ownerId: string;
-    actor: ProfileActor;
-    conversationId?: string | null;
-    proposalId?: string | null;
-    writes: FieldWrite[];
-    removals?: { key: string; source: FieldSource }[];
-    personalityStatus?: 'current' | 'updating';
-  },
-): Promise<ProfileWriteResult> {
-  const profile_revision = await touchProfile(tx, input.ownerId);
-  const written: string[] = [];
-  for (const w of input.writes) {
-    const field_revision = await writeFieldRow(tx, {
-      ownerId: input.ownerId,
-      fieldKey: w.key,
-      value: w.normalized.value,
-      attributes: w.normalized.attributes,
-      source: w.source,
-      catalogVersion: w.normalized.catalog_version,
-      proposalId: input.proposalId ?? null,
-      conversationId: input.conversationId ?? null,
-    });
-    await insertProfileAudit(tx, {
-      actor: input.actor, action: 'student_profile.field_written', ownerId: input.ownerId,
-      details: { field_key: w.key, field_revision, source: w.source },
-    });
-    written.push(w.key);
-  }
-  for (const r of input.removals ?? []) {
-    if (!(await removeFieldRow(tx, input.ownerId, r.key))) continue;
-    await insertProfileAudit(tx, {
-      actor: input.actor, action: 'student_profile.field_written', ownerId: input.ownerId,
-      details: { field_key: r.key, field_revision: null, source: r.source, cleared: true },
-    });
-    written.push(r.key);
-  }
-  if (input.personalityStatus) await setPersonalityStatus(tx, input.ownerId, input.personalityStatus);
-  await onProfileChanged(tx, input.ownerId);
-  return { fields_written: written, profile_revision };
-}
-
-async function auditProposal(tx: ProductExecutor, actor: ProfileActor, ownerId: string, proposal_id: string, status: string) {
-  await insertProfileAudit(tx, {
-    actor, action: 'student_profile.proposal_resolved', ownerId, details: { proposal_id, status },
-  });
-}
-
-/**
- * Pending proposals holding any of `keys` become `superseded` (FR-006). Their other fields stay pending as a new
- * proposal (same conversation, step, expiry and base revisions): with silent capture one proposal often holds two
- * unrelated values ("Minh, lớp 11"), and a newer name must not drop the grade the student has not reviewed yet.
- */
-async function supersedeKeys(tx: ProductExecutor, ownerId: string, keys: string[], actor: ProfileActor): Promise<string[]> {
-  const wanted = new Set(keys);
-  const before = await listOwnerPendingProposals(tx, ownerId);
-  const ids = await supersedePendingProposals(tx, ownerId, keys);
-  for (const id of ids) {
-    await auditProposal(tx, actor, ownerId, id, 'superseded');
-    const old = before.find((p) => p.proposal_id === id);
-    const rest = old ? (old.fields as ProposalField[]).filter((f) => !wanted.has(f.field_key)) : [];
-    if (!old || rest.length === 0) continue;
-    await insertProposal(tx, {
-      ownerId, conversationId: old.conversation_id, responseId: old.response_id, targetStep: old.target_step,
-      fields: rest, expiresAt: old.expires_at,
-      baseFieldRevisions: Object.fromEntries(rest.map((f) => [f.field_key, old.base_field_revisions[f.field_key] ?? 0])),
-    });
-  }
-  return ids;
-}
-
-/** `expected` absent (chat blocks carry no revision) -> no check; proposal staleness still guards confirms. */
-async function checkProfileRevision(tx: ProductExecutor, ownerId: string, expected: number | undefined): Promise<void> {
-  if (expected === undefined) return;
-  const actual = await getProfileRevision(tx, ownerId);
-  if (actual !== expected) throw revisionConflict(expected, actual);
-}
-
-const isPlainObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/** Attribute key (e.g. `budget_is_hard_limit`) -> its parent field key (`budget_tier`), from the catalog. */
-const ATTRIBUTE_PARENT = new Map(
-  defaultCatalog.fields.flatMap((f) => (f.attributes ?? []).map((a) => [a.key, f.key] as const)),
-);
-
-interface ValueGroup {
-  /** Present when the field's own key was submitted. */
-  value?: { raw: unknown };
-  /** Attribute keys submitted for this field (flat in `values`). */
-  attributes?: Record<string, unknown>;
-}
-
-/**
- * `values` is flat: field keys carry the value, attribute keys carry an attribute of their parent field
- * (`{budget_tier: "15_25m", budget_is_hard_limit: true}`). Groups them by parent field key. A key that is
- * neither a field nor an attribute -> 422 unknown profile field.
- */
-function groupValues(values: Record<string, unknown>): Map<string, ValueGroup> {
-  const out = new Map<string, ValueGroup>();
-  const group = (k: string) => out.get(k) ?? (out.set(k, {}), out.get(k)!);
-  for (const [key, raw] of Object.entries(values)) {
-    if (defaultCatalog.hasField(key)) group(key).value = { raw };
-    else {
-      const parent = ATTRIBUTE_PARENT.get(key);
-      if (!parent) throw invalidValue('unknown profile field', key);
-      const g = group(parent);
-      g.attributes = { ...(g.attributes ?? {}), [key]: raw };
-    }
-  }
-  return out;
-}
-
-/** Attributes for the write: submitted ones override the `base` ones (proposal or stored value). */
-const mergeAttributes = (base: unknown, submitted?: Record<string, unknown>) =>
-  submitted === undefined ? base : { ...(isPlainObject(base) ? base : {}), ...submitted };
-
-/** Student-editable field normalized; unknown or personality field -> 422 with its field_key. */
-function normalizeStudentField(key: string, value: unknown, attributes: unknown): NormalizedField {
-  describeField(key);
-  return normalizeField(key, value, { attributes });
-}
-
-const sameValue = (a: { value: unknown; attributes?: unknown }, b: { value: unknown; attributes?: unknown }) =>
-  canonicalJson({ v: a.value, a: a.attributes ?? {} }) === canonicalJson({ v: b.value, a: b.attributes ?? {} });
 
 // --- T024: proposals and forms -----------------------------------------------------
 
@@ -307,30 +142,6 @@ export interface CreateProposalInput {
   responseId?: string | null;
   targetStep?: string | null;
   fields: ProposalFieldInput[];
-}
-
-export interface ProposedFieldView {
-  field_key: string;
-  label: string;
-  value: unknown;
-  display: string;
-  attributes?: Record<string, unknown>;
-  input: ProfileInput;
-}
-
-export interface PendingProposalView {
-  proposal_id: string;
-  expires_at: string;
-  fields: ProposedFieldView[];
-}
-
-function proposedFieldView(f: ProposalField): ProposedFieldView {
-  const d = describeField(f.field_key);
-  const view: ProposedFieldView = {
-    field_key: f.field_key, label: d.label, value: f.value, display: displayValue(f.field_key, f.value), input: d.input,
-  };
-  if (f.attributes) view.attributes = f.attributes;
-  return view;
 }
 
 export type CreateProposalResult =
@@ -534,45 +345,6 @@ export const skipFields: ProfileInteractionHandler<SkipProfilePayload> = async (
   for (const k of payload.field_keys) await addSkipMarker(tx, ctx.ownerId, ctx.conversationId, k);
   return { action: 'skip_profile', fields_written: [], profile_revision: await getProfileRevision(tx, ctx.ownerId) };
 };
-
-/**
- * Writes flat `values` (field keys + attribute keys) as `student_form`: shared by `submit_profile_form` (chat) and the
- * profile screen PATCH. The caller holds the owner lock. Pending proposals on the written keys become `superseded`.
- */
-async function writeFormValues(
-  tx: ProductExecutor,
-  input: {
-    ownerId: string; actor: ProfileActor; conversationId: string | null;
-    values: Record<string, unknown>; clear?: string[];
-  },
-): Promise<ProfileWriteResult> {
-  const groups = groupValues(input.values);
-  const writes: FieldWrite[] = [];
-  for (const [key, g] of groups) {
-    if (g.value) {
-      // The form shows the field's attributes, so the submitted set replaces the stored one.
-      writes.push({ key, normalized: normalizeStudentField(key, g.value.raw, g.attributes), source: 'student_form' });
-      continue;
-    }
-    // Only attributes: they attach to the value already stored for the parent field.
-    const existing = await getFieldRow(tx, input.ownerId, key);
-    if (!existing) throw invalidValue('attribute_without_value', key);
-    writes.push({ key, normalized: normalizeStudentField(key, existing.value, mergeAttributes(existing.attributes, g.attributes)), source: 'student_form' });
-  }
-  const removals: { key: string; source: FieldSource }[] = [];
-  for (const key of input.clear ?? []) {
-    // Clearing a value that is not stored is a no-op, not an error: the end state is what the student asked for.
-    if (await getFieldRow(tx, input.ownerId, key)) removals.push({ key, source: 'student_form' });
-  }
-  if (writes.length === 0 && removals.length === 0) {
-    return { fields_written: [], profile_revision: await getProfileRevision(tx, input.ownerId) };
-  }
-  const result = await applyWrites(tx, {
-    ownerId: input.ownerId, actor: input.actor, conversationId: input.conversationId, writes, removals,
-  });
-  await supersedeKeys(tx, input.ownerId, [...writes.map((w) => w.key), ...removals.map((r) => r.key)], input.actor);
-  return result;
-}
 
 /**
  * `submit_profile_form`: the student typed the values (source `student_form`). Forms have no stored row; the
