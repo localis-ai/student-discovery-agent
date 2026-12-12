@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import { ProductError } from '@/http/errors';
 import type { RequestContext } from '@/http/types';
-import {
-  callRuntimeAsStudio, classifyRuntimeStatus, readEnvelope, RuntimeCallError, runtimeIssues,
-} from '@/infrastructure/runtime/internal-runtime';
+import { exchangeWithRuntime } from '@/infrastructure/runtime/exchange';
 import type { PublishReportInput } from '@/modules/experiences/experiences.reports';
 
 export const VALIDATE_TARGET = '/api/v1/internal/experience-validations:run';
@@ -93,41 +91,35 @@ async function callRuntime<T>(
     );
   }
 
-  let response: Response;
-  try {
-    response = await callRuntimeAsStudio({ method: 'POST', target, purpose, body, timeoutMs: TIMEOUT_MS, ctx });
-  } catch (error) {
-    if (!(error instanceof RuntimeCallError)) throw error;
-    if (error.kind === 'not_configured') throw unavailable('not_configured');
+  const reply = await exchangeWithRuntime({
+    method: 'POST', target, purpose, body, timeoutMs: TIMEOUT_MS, ctx, schema,
+  });
+  if (reply.type === 'data') return reply.data;
+
+  if (reply.type === 'unreachable') {
+    if (reply.kind === 'not_configured') throw unavailable('not_configured');
     console.error('[experience-runtime] request unreachable', {
       target,
       purpose,
-      error: error.causeName,
+      error: reply.causeName,
       requestId: ctx.requestId,
     });
-    throw unavailable(error.kind);
+    throw unavailable(reply.kind);
   }
 
-  const envelope = await readEnvelope(response);
-
-  if (response.ok && envelope?.success) {
-    const parsed = schema.safeParse(envelope.data);
-    if (parsed.success) {
-      return parsed.data;
-    }
+  if (reply.reason === 'bad_payload') {
     console.error('[experience-runtime] malformed payload from runtime', {
       target,
-      issues: parsed.error.issues,
+      issues: reply.payloadIssues,
       requestId: ctx.requestId,
     });
     throw unavailable('dependency_down', 'Malformed report received from runtime');
   }
 
-  const runtimeCode = envelope?.error?.code ?? null;
-  const issues = runtimeIssues(envelope);
+  const { runtimeCode, issues, envelope } = reply;
   console.error('[experience-runtime] request failed', {
     target,
-    status: response.status,
+    status: reply.status,
     runtimeCode,
     issues,
     // 'malformed_body' when the runtime answered with something that is not its JSON envelope.
@@ -135,15 +127,14 @@ async function callRuntime<T>(
     requestId: ctx.requestId,
   });
 
-  if (response.status === 409) {
+  if (reply.status === 409) {
     // The runtime exposes CONFLICT_IDEMPOTENCY_KEY on the wire (error_codes.py); the internal name is kept for older runtimes.
     const isCollision = runtimeCode === 'CONFLICT_IDEMPOTENCY_KEY' || runtimeCode === 'IDEMPOTENCY_KEY_COLLISION';
     const code = isCollision ? 'CONFLICT_IDEMPOTENCY_KEY' : 'REVISION_CONFLICT';
     throw new ProductError(409, code, envelope?.error?.message ?? 'Runtime reported conflict');
   }
-  const failure = classifyRuntimeStatus(response.status);
-  if (failure === 'misconfigured') throw unavailable('misconfigured');
-  if (failure === 'rejected') {
+  if (reply.verdict === 'misconfigured') throw unavailable('misconfigured');
+  if (reply.verdict === 'rejected') {
     // Studio sent a request the runtime refuses: contract drift between the two services, a dependency failure.
     throw new ProductError(502, 'SYS_UNAVAILABLE', 'Runtime rejected experience request', false, {
       kind: 'runtime_rejected',

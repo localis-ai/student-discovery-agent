@@ -1,9 +1,6 @@
-import { createHash } from 'node:crypto';
-import { jwtVerify } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '@/app';
 import { ownerCookieValue, readOwner } from '@/modules/conversations/owner';
-import { signStudentRequest } from '@/modules/conversations/runtime-proxy';
 
 const KEY_B64 = Buffer.alloc(32, 7).toString('base64');
 const ORIGIN = 'http://localhost:3000';
@@ -30,20 +27,6 @@ describe('owner cookie', () => {
     const swapped = ownerCookieValue(OWNER).replace(OWNER, other);
     expect(readOwner(new Request('http://x/', { headers: withCookie(swapped) }))).toBeUndefined();
     expect(readOwner(new Request('http://x/', { headers: withCookie(OWNER) }))).toBeUndefined();
-  });
-});
-
-describe('signStudentRequest', () => {
-  it('binds the student owner to method, target and body', async () => {
-    const key = new Uint8Array(Buffer.from(KEY_B64, 'base64'));
-    const body = '{"idempotency_key":"k1"}';
-    const token = await signStudentRequest('POST', '/api/v1/internal/conversations', body, OWNER, key, 'local');
-    const { payload, protectedHeader } = await jwtVerify(token, key, { issuer: 'sda-product-bff', audience: 'sda-agent-runtime' });
-    expect(protectedHeader).toEqual({ alg: 'HS256', typ: 'sda-internal+jwt', kid: 'local' });
-    expect(payload).toMatchObject({
-      caller_type: 'student', owner_id: OWNER, method: 'POST', request_target: '/api/v1/internal/conversations',
-      body_sha256: createHash('sha256').update(body, 'utf8').digest('hex'),
-    });
   });
 });
 

@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import { ProductError } from '@/http/errors';
 import type { RequestContext } from '@/http/types';
-import {
-  callRuntimeAsStudio, classifyRuntimeStatus, readEnvelope, RuntimeCallError,
-} from '@/infrastructure/runtime/internal-runtime';
+import { exchangeWithRuntime } from '@/infrastructure/runtime/exchange';
 
 export const VALIDATE_TARGET = '/api/v1/internal/agent-snapshots:validate';
 // A persona gate can run a few hundred stubbed turns, so validation gets more room than a lookup.
@@ -35,27 +33,21 @@ export async function validateWithRuntime(
   content: Record<string, unknown>, ctx: RequestContext, options: { personas?: boolean } = {},
 ): Promise<AgentValidation> {
   const body = JSON.stringify(options.personas === false ? { content, personas: false } : { content });
-  let response: Response;
-  try {
-    response = await callRuntimeAsStudio({
-      method: 'POST', target: VALIDATE_TARGET, purpose: 'agent.validate', body, timeoutMs: TIMEOUT_MS, ctx,
-    });
-  } catch (error) {
-    if (!(error instanceof RuntimeCallError)) throw error;
-    if (error.kind !== 'not_configured') {
-      console.error('[agent] runtime validation unreachable', { error: error.causeName, requestId: ctx.requestId });
-    }
-    throw unavailable(error.kind);
-  }
-  const envelope = await readEnvelope(response);
-  const parsed = response.ok && envelope?.success ? reportSchema.safeParse(envelope.data) : null;
-  if (parsed?.success) return parsed.data;
-  console.error('[agent] runtime validation failed', {
-    status: response.status, runtimeCode: envelope?.error?.code ?? null, requestId: ctx.requestId,
+  const reply = await exchangeWithRuntime({
+    method: 'POST', target: VALIDATE_TARGET, purpose: 'agent.validate', body, timeoutMs: TIMEOUT_MS, ctx, schema: reportSchema,
   });
-  const failure = classifyRuntimeStatus(response.status);
-  if (failure === 'misconfigured') throw unavailable('misconfigured');
-  if (failure === 'rejected') {
+  if (reply.type === 'data') return reply.data;
+  if (reply.type === 'unreachable') {
+    if (reply.kind !== 'not_configured') {
+      console.error('[agent] runtime validation unreachable', { error: reply.causeName, requestId: ctx.requestId });
+    }
+    throw unavailable(reply.kind);
+  }
+  console.error('[agent] runtime validation failed', {
+    status: reply.status, runtimeCode: reply.runtimeCode, requestId: ctx.requestId,
+  });
+  if (reply.verdict === 'misconfigured') throw unavailable('misconfigured');
+  if (reply.verdict === 'rejected') {
     throw new ProductError(500, 'SYS_INTERNAL_ERROR', 'Agent validation request was rejected', false, { kind: 'runtime_rejected' });
   }
   throw unavailable('dependency_down');
