@@ -1,0 +1,252 @@
+import { randomUUID } from 'node:crypto';
+import type { ProductExecutor } from '@/infrastructure/db/client';
+import type {
+  ConfirmProfilePayload,
+  ConfirmProfileReviewPayload,
+  ProfileInteractionContext,
+  ProfileInteractionHandler,
+  SkipProfilePayload,
+} from './interaction.schemas';
+import { catalog as defaultCatalog } from './catalog';
+import { describeField, proposedFieldView, type FieldDescription, type ProposedFieldView } from './presentation';
+import { invalidValue, proposalNotFound, staleProposal } from './profile-errors';
+import { groupValues, mergeAttributes, normalizeStudentField, sameValue, type ValueGroup } from './profile-values';
+import {
+  applyWrites, auditProposal, checkProfileRevision, supersedeKeys, writeFormValues,
+  type FieldWrite, type ProfileWriteResult,
+} from './profile-writes';
+import {
+  addSkipMarker,
+  getFieldRevisions,
+  getProfileRevision,
+  getProposal,
+  insertProposal,
+  listOwnerPendingProposals,
+  lockOwnerProfile,
+  resolveProposal,
+  type ProfileProposalRow as ProposalRow,
+  type ProposalField,
+} from './student-profile.repository';
+
+const PROPOSAL_TTL_MS = 24 * 60 * 60 * 1000;
+export const MAX_PROPOSAL_FIELDS = 2;
+
+// --- T024: proposals and forms -----------------------------------------------------
+
+export interface ProposalFieldInput {
+  field_key: string;
+  value?: unknown;
+  attributes?: unknown;
+  evidence_text?: string;
+}
+
+export interface CreateProposalInput {
+  ownerId: string;
+  conversationId: string;
+  /** Turn that proposed; empty string when the runtime has none (legacy accept path). */
+  responseId?: string | null;
+  targetStep?: string | null;
+  fields: ProposalFieldInput[];
+}
+
+export type CreateProposalResult =
+  | { proposal_id: string; fields: ProposedFieldView[] }
+  | { form_id: string; fields: FieldDescription[] };
+
+const hasValue = (f: ProposalFieldInput) => f.value !== undefined && f.value !== null;
+
+/**
+ * Turns values the model extracted into a pending proposal the student confirms (FR-005): 1..2 fields, each
+ * normalized against the catalog; the profile itself is not touched. Fields without a value ask for a form
+ * instead (`profile_form`): no row is stored, the later submit is validated by field key.
+ * Older pending proposals of the owner that contain any of the same keys become `superseded` (FR-006). A value
+ * already waiting in a pending proposal is not proposed again: the model re-reads earlier messages every turn, and
+ * re-proposing would supersede the proposal a profile_review card may be showing. When nothing is new, the
+ * pending proposal holding the first value is the answer.
+ */
+export async function createProposal(tx: ProductExecutor, input: CreateProposalInput): Promise<CreateProposalResult> {
+  const { fields } = input;
+  if (fields.length === 0) throw invalidValue('no_fields');
+  if (fields.length > MAX_PROPOSAL_FIELDS) throw invalidValue('too_many_fields');
+  const keys = fields.map((f) => f.field_key);
+  if (new Set(keys).size !== keys.length) throw invalidValue('duplicate_field');
+
+  const withValue = fields.filter(hasValue).length;
+  if (withValue === 0) {
+    return { form_id: `frm_${randomUUID().replace(/-/g, '')}`, fields: keys.map((k) => describeField(k)) };
+  }
+  if (withValue !== fields.length) throw invalidValue('mixed_values_and_form');
+
+  const normalized = fields.map((f) => ({ f, n: normalizeStudentField(f.field_key, f.value, f.attributes) }));
+
+  await lockOwnerProfile(tx, input.ownerId);
+  const pending = await listOwnerPendingProposals(tx, input.ownerId);
+  const waiting = ({ f, n }: (typeof normalized)[number]) => pending.find((p) => (p.fields as ProposalField[])
+    .some((q) => q.field_key === f.field_key && sameValue(n, { value: q.value, attributes: q.attributes })));
+  const fresh = normalized.filter((x) => !waiting(x));
+  if (fresh.length === 0) {
+    const existing = waiting(normalized[0]!)!;
+    return { proposal_id: existing.proposal_id, fields: (existing.fields as ProposalField[]).map(proposedFieldView) };
+  }
+  const freshKeys = fresh.map(({ f }) => f.field_key);
+  const baseFieldRevisions = await getFieldRevisions(tx, input.ownerId, freshKeys);
+  await supersedeKeys(tx, input.ownerId, freshKeys, 'runtime_service');
+  const stored: ProposalField[] = fresh.map(({ f, n }) => {
+    const entry: ProposalField = { field_key: f.field_key, value: n.value };
+    if (Object.keys(n.attributes).length) entry.attributes = n.attributes;
+    if (typeof f.evidence_text === 'string' && f.evidence_text) entry.evidence_text = f.evidence_text;
+    return entry;
+  });
+  const row = await insertProposal(tx, {
+    ownerId: input.ownerId,
+    conversationId: input.conversationId,
+    responseId: input.responseId ?? '',
+    targetStep: input.targetStep ?? null,
+    fields: stored,
+    baseFieldRevisions,
+    expiresAt: new Date(Date.now() + PROPOSAL_TTL_MS),
+  });
+
+  return {
+    proposal_id: row.proposal_id,
+    fields: stored.map(proposedFieldView),
+  };
+}
+
+// --- T025: chat interactions -----------------------------------------------------------
+
+interface CheckedProposal { proposal: ProposalRow; writes: FieldWrite[]; keys: string[] }
+
+/** Own, pending, unexpired and based on the current field revisions; else 404 / 409. Writes nothing unless `markExpired`. */
+async function loadPendingProposal(
+  tx: ProductExecutor, ctx: ProfileInteractionContext, proposalId: string, opts: { markExpired: boolean },
+): Promise<{ proposal: ProposalRow; keys: string[] }> {
+  const proposal = await getProposal(tx, ctx.ownerId, proposalId);
+  if (!proposal) throw proposalNotFound();
+  if (proposal.status !== 'pending') throw staleProposal(proposal.proposal_id, proposal.status);
+  if (proposal.expires_at.getTime() <= Date.now()) {
+    // Rolled back with the 409 when run inside the interaction transaction; reads already treat an expired
+    // pending proposal as not pending (listPendingProposals filters on expires_at). A review writes nothing
+    // before all its proposals are checked, so it does not mark.
+    if (opts.markExpired) await resolveProposal(tx, proposal.proposal_id, 'expired');
+    throw staleProposal(proposal.proposal_id, 'expired');
+  }
+  const keys = (proposal.fields as ProposalField[]).map((f) => f.field_key);
+  const base = proposal.base_field_revisions;
+  const current = await getFieldRevisions(tx, ctx.ownerId, keys);
+  if (keys.some((k) => (base[k] ?? 0) !== current[k])) throw staleProposal(proposal.proposal_id, 'field_changed');
+  return { proposal, keys };
+}
+
+/** `edits` holds only what the student changed; it may name fields of other proposals, which are ignored here. */
+function buildProposalWrites(proposal: ProposalRow, edits: Map<string, ValueGroup>): FieldWrite[] {
+  return (proposal.fields as ProposalField[]).map((p) => {
+    const edit = edits.get(p.field_key);
+    if (!edit) {
+      return { key: p.field_key, normalized: normalizeStudentField(p.field_key, p.value, p.attributes), source: 'student_confirmed' };
+    }
+    const raw = edit.value ? edit.value.raw : p.value;
+    const normalized = normalizeStudentField(p.field_key, raw, mergeAttributes(p.attributes, edit.attributes));
+    const unchanged = sameValue(normalized, { value: p.value, attributes: p.attributes });
+    return { key: p.field_key, normalized, source: unchanged ? 'student_confirmed' : 'student_form' };
+  });
+}
+
+async function commitProposal(tx: ProductExecutor, ctx: ProfileInteractionContext, c: CheckedProposal): Promise<ProfileWriteResult> {
+  const id = c.proposal.proposal_id;
+  if (!(await resolveProposal(tx, id, 'confirmed'))) throw staleProposal(id, 'resolved');
+  await auditProposal(tx, 'student', ctx.ownerId, id, 'confirmed');
+  const result = await applyWrites(tx, {
+    ownerId: ctx.ownerId, actor: 'student', conversationId: ctx.conversationId, proposalId: id, writes: c.writes,
+  });
+  // Any other pending proposal on these keys was based on the old revisions and can never be confirmed now.
+  await supersedeKeys(tx, ctx.ownerId, c.keys, 'student');
+  return result;
+}
+
+/**
+ * `confirm_profile`: the proposal must be the owner's (else 404), still pending, unexpired and based on the
+ * current field revisions (else 409 CONFLICT_STALE_PROFILE_PROPOSAL); `expected_profile_revision`, when sent,
+ * must match (else 409 CONFLICT_REVISION). A field keeps `student_confirmed` when its final value equals the proposal,
+ * `student_form` when the student edited it through `values`.
+ */
+export const confirmProposal: ProfileInteractionHandler<ConfirmProfilePayload> = async (tx, ctx, payload) => {
+  await lockOwnerProfile(tx, ctx.ownerId);
+  const { proposal, keys } = await loadPendingProposal(tx, ctx, payload.proposal_id, { markExpired: true });
+  await checkProfileRevision(tx, ctx.ownerId, payload.expected_profile_revision);
+
+  // `values` holds only what the student changed: a field value and/or attributes of a proposed field.
+  const edits = groupValues(payload.values ?? {});
+  for (const k of edits.keys()) if (!keys.includes(k)) throw invalidValue('not_in_proposal', k);
+
+  const result = await commitProposal(tx, ctx, { proposal, keys, writes: buildProposalWrites(proposal, edits) });
+  return { action: 'confirm_profile', ...result };
+};
+
+/**
+ * `confirm_profile_review`: confirms every listed proposal at once, all or nothing. Every proposal and every edit
+ * is checked before the first write, so a stale proposal rejects the whole review (409) with nothing written.
+ * An edit (`values`) must belong to one of the listed proposals (else 422 not_in_proposal).
+ * A proposal superseded after the card was shown (a newer value arrived in the same or a later turn) is skipped,
+ * not a conflict: its value is not written and the newer proposal stays pending. What the student typed for one of
+ * its fields is still written, as `student_form`.
+ */
+export const confirmProfileReview: ProfileInteractionHandler<ConfirmProfileReviewPayload> = async (tx, ctx, payload) => {
+  await lockOwnerProfile(tx, ctx.ownerId);
+  await checkProfileRevision(tx, ctx.ownerId, payload.expected_profile_revision);
+  const edits = groupValues(payload.values ?? {});
+  const checked: CheckedProposal[] = [];
+  const replaced = new Set<string>();
+  for (const id of payload.proposal_ids) {
+    const found = await getProposal(tx, ctx.ownerId, id);
+    if (found?.status === 'superseded') {
+      for (const f of found.fields as ProposalField[]) replaced.add(f.field_key);
+      continue;
+    }
+    const { proposal, keys } = await loadPendingProposal(tx, ctx, id, { markExpired: false });
+    checked.push({ proposal, keys, writes: buildProposalWrites(proposal, edits) });
+  }
+  const covered = new Set(checked.flatMap((c) => c.keys));
+  const typed: Record<string, unknown> = {};
+  for (const [k, g] of edits) {
+    if (covered.has(k)) continue;
+    if (!replaced.has(k)) throw invalidValue('not_in_proposal', k);
+    if (g.value) Object.assign(typed, { [k]: g.value.raw }, g.attributes ?? {});
+  }
+
+  const written: string[] = [];
+  let profile_revision: number | null = null;
+  for (const c of checked) {
+    const result = await commitProposal(tx, ctx, c);
+    written.push(...result.fields_written);
+    profile_revision = result.profile_revision;
+  }
+  if (Object.keys(typed).length) {
+    const result = await writeFormValues(tx, { ownerId: ctx.ownerId, actor: 'student', conversationId: ctx.conversationId, values: typed });
+    written.push(...result.fields_written);
+    profile_revision = result.profile_revision;
+  }
+  return {
+    action: 'confirm_profile_review', fields_written: written,
+    profile_revision: profile_revision ?? await getProfileRevision(tx, ctx.ownerId),
+  };
+};
+
+/**
+ * `skip_profile` ("Để sau"): records a skip marker per (owner, conversation, field) so the field is not asked
+ * again in this conversation (FR-013) and moves the named proposal, if still pending, to `skipped`.
+ * Never changes the profile, so it needs no revision check.
+ */
+export const skipFields: ProfileInteractionHandler<SkipProfilePayload> = async (tx, ctx, payload) => {
+  for (const k of payload.field_keys) if (!defaultCatalog.hasField(k)) throw invalidValue('unknown profile field', k);
+  await lockOwnerProfile(tx, ctx.ownerId);
+  if (payload.proposal_id !== undefined) {
+    const proposal = await getProposal(tx, ctx.ownerId, payload.proposal_id);
+    if (!proposal) throw proposalNotFound();
+    if (proposal.status === 'pending' && (await resolveProposal(tx, proposal.proposal_id, 'skipped'))) {
+      await auditProposal(tx, 'student', ctx.ownerId, proposal.proposal_id, 'skipped');
+    }
+  }
+  for (const k of payload.field_keys) await addSkipMarker(tx, ctx.ownerId, ctx.conversationId, k);
+  return { action: 'skip_profile', fields_written: [], profile_revision: await getProfileRevision(tx, ctx.ownerId) };
+};

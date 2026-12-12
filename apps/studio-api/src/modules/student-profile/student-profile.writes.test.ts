@@ -93,12 +93,10 @@ import {
   confirmProfileReview,
   confirmProposal,
   createProposal,
-  recordCareerGroups,
-  recordDisplayName,
-  recordPersonality,
   skipFields,
-  submitForm,
-} from './student-profile.service';
+} from './proposals';
+import { submitForm } from './profile-edits';
+import { recordCareerGroups, recordDisplayName, recordPersonality } from './runtime-projections';
 
 const tx = {} as ProductExecutor;
 const OWNER = 'own_a';

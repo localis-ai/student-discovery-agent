@@ -9,7 +9,7 @@ const repo = vi.hoisted(() => ({
 }));
 vi.mock('./student-profile.repository', () => repo);
 
-import { buildSnapshot } from './student-profile.service';
+import { buildSnapshot } from './snapshot';
 import { currentConsentPolicy } from './consent-policy';
 
 const CONSENT = {

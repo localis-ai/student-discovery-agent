@@ -7,14 +7,11 @@ import type { RequestContext } from '@/http/types';
 import { getProductDatabase, type ProductExecutor } from '@/infrastructure/db/client';
 import { verifyStudentProfileRequest } from '@/modules/agent/delivery-auth';
 import {
-  buildSnapshot,
   createProposal,
-  recordCareerGroups,
-  recordDisplayName,
-  recordPersonality,
-  type RuntimeCaller,
-} from './student-profile.service';
+} from './proposals';
+import { recordCareerGroups, recordDisplayName, recordPersonality, type RuntimeCaller } from './runtime-projections';
 import { claimInvitation } from './contact.service';
+import { buildSnapshot } from './snapshot';
 import { kickDispatcher } from './outbox-runner';
 
 /**
