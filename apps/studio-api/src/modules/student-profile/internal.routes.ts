@@ -8,11 +8,8 @@ import { getProductDatabase, type ProductExecutor } from '@/infrastructure/db/cl
 import { verifyStudentProfileRequest } from '@/modules/agent/delivery-auth';
 import {
   createProposal,
-  recordCareerGroups,
-  recordDisplayName,
-  recordPersonality,
-  type RuntimeCaller,
 } from './student-profile.service';
+import { recordCareerGroups, recordDisplayName, recordPersonality, type RuntimeCaller } from './runtime-projections';
 import { claimInvitation } from './contact.service';
 import { buildSnapshot } from './snapshot';
 import { kickDispatcher } from './outbox-runner';

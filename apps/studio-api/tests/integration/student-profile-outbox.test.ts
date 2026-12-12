@@ -10,7 +10,7 @@ import type { ProfileWebhookEnv } from '@/config/env';
 import { currentConsentPolicy } from '@/modules/student-profile/consent-policy';
 import { handleProfileInteraction, parseProfileInteraction } from '@/modules/student-profile/interactions';
 import { dispatch, enqueueConsentWithdrawn, type DispatchDeps } from '@/modules/student-profile/outbox';
-import { recordDisplayName } from '@/modules/student-profile/student-profile.service';
+import { recordDisplayName } from '@/modules/student-profile/runtime-projections';
 import { consentRecords } from '@/infrastructure/db/schema';
 
 // T059 (integration): outbox enqueue in the write transaction + dispatcher against a real Postgres and a local
