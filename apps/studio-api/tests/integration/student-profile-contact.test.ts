@@ -6,7 +6,8 @@ import { closeProductDatabase, getProductDatabase } from '@/infrastructure/db/cl
 import { handleProfileInteraction, parseProfileInteraction } from '@/modules/student-profile/interactions';
 import { claimInvitation } from '@/modules/student-profile/contact.service';
 import { currentConsentPolicy } from '@/modules/student-profile/consent-policy';
-import { buildSnapshot, recordPersonality } from '@/modules/student-profile/student-profile.service';
+import { recordPersonality } from '@/modules/student-profile/student-profile.service';
+import { buildSnapshot } from '@/modules/student-profile/snapshot';
 import { getProfile } from '@/modules/student-profile/student-profile.repository';
 
 // T042: US2 contact capture and invitation claims against a real Postgres (testcontainers).

@@ -4,7 +4,8 @@ import { startPostgres, type PostgresHandle } from '../helpers/postgres';
 import { migrateProduct } from '@/infrastructure/db/migrate';
 import { closeProductDatabase, getProductDatabase } from '@/infrastructure/db/client';
 import { handleProfileInteraction, parseProfileInteraction } from '@/modules/student-profile/interactions';
-import { buildSnapshot, createProposal, recordPersonality } from '@/modules/student-profile/student-profile.service';
+import { createProposal, recordPersonality } from '@/modules/student-profile/student-profile.service';
+import { buildSnapshot } from '@/modules/student-profile/snapshot';
 import { getProfile } from '@/modules/student-profile/student-profile.repository';
 
 // T028: US1 write path against a real Postgres (testcontainers), through the same idempotent interaction

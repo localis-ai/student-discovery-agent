@@ -7,7 +7,6 @@ import type { RequestContext } from '@/http/types';
 import { getProductDatabase, type ProductExecutor } from '@/infrastructure/db/client';
 import { verifyStudentProfileRequest } from '@/modules/agent/delivery-auth';
 import {
-  buildSnapshot,
   createProposal,
   recordCareerGroups,
   recordDisplayName,
@@ -15,6 +14,7 @@ import {
   type RuntimeCaller,
 } from './student-profile.service';
 import { claimInvitation } from './contact.service';
+import { buildSnapshot } from './snapshot';
 import { kickDispatcher } from './outbox-runner';
 
 /**
