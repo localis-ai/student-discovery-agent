@@ -16,7 +16,7 @@ from agent_runtime.sessions.schemas.common import JsonObject
 from agent_runtime.sessions.schemas.release import ValidatedRelease
 from agent_runtime.sessions.schemas.turn import SelectMajorsInteraction, SetNameInteraction, SupportedInteraction
 from agent_runtime.sessions.schemas.turn_execution import CompletionBundle, CompletionContext, TurnDraft, TurnSnapshot
-from agent_runtime.sessions.services.turn_input import validate_display_name
+from agent_runtime.sessions.services.turn_input import display_name_from_reply
 
 MAX_COUNTER = 9007199254740991
 _STATE = TypeAdapter(ActivityState)
@@ -105,7 +105,7 @@ class TurnHandler:
         if isinstance(request, SetNameInteraction):
             if state.status != "collecting_name":
                 raise RuntimeSessionError(422, "INVALID_ACTIVITY_TRANSITION")
-            name = validate_display_name(request.payload.display_name)
+            name = display_name_from_reply(request.payload.display_name)
             return self._advance(snapshot, name, (), self.engine.select(snapshot.release, (), activity.id))
         if state.status != "in_progress" or state.display_name is None or state.current_question is None:
             raise RuntimeSessionError(422, "INVALID_ACTIVITY_TRANSITION")

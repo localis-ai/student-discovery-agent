@@ -27,6 +27,7 @@ def test_greeting_addresses_the_saved_name(text, name, expected):
 
 @pytest.mark.parametrize(("profile", "expected"), [
     ({"display_name": "  Kim   Ngân "}, "Kim Ngân"), ({"display_name": "Ngân123"}, None),
+    ({"display_name": "Mình tên là Kim Ngân"}, "Kim Ngân"),  # saved before set_name dropped lead-ins
     ({"display_name": ""}, None), ({"display_name": 7}, None), ({}, None), (None, None)])
 def test_only_a_name_set_name_would_accept_is_known(profile, expected):
     assert known_display_name(profile) == expected

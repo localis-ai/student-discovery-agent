@@ -66,6 +66,12 @@ def test_set_name_uses_first_pinned_question(handler, valid_v2_doc):
     assert snapshot.activity.state.status == "collecting_name"  # snapshot is never mutated
 
 
+def test_set_name_keeps_only_the_name_of_a_sentence(handler, valid_v2_doc):
+    snapshot = make_turn_snapshot(valid_v2_doc)
+    reply = interaction(snapshot, "set_name", {"display_name": "MÌnh tên là Kim Ngân nha"})
+    assert handler.prepare(snapshot, parse_turn_input(reply)).next_state.display_name == "Kim Ngân"
+
+
 def test_option_extends_prefix_once(handler, valid_v2_doc):
     snapshot = _named(handler, valid_v2_doc)
     current = snapshot.activity.state.current_question
