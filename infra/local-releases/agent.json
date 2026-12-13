@@ -2833,9 +2833,7 @@
      {
       "id": "kp_next",
       "type": "answer",
-      "config": {
-       "text": "Ok, mình ghi lại rồi nha."
-      }
+      "config": {}
      },
      {
       "id": "kp_inv",
