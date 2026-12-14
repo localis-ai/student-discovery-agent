@@ -22,7 +22,7 @@ from agent_runtime.sessions.services.message_turns import (
     phase,
     plain_text,
 )
-from agent_runtime.sessions.services.turn_input import validate_display_name
+from agent_runtime.sessions.services.turn_input import display_name_from_reply
 from agent_runtime.sessions.services.turn_response import activity_block
 from agent_runtime.tools.kit import Call, Ref, RefPorts, Settle, Tool, ToolError
 
@@ -97,7 +97,7 @@ def _set_name(call: Call) -> dict[str, Any]:
     if current != "collecting_name":
         raise ToolError("not_collecting_name", phase=current)
     try:
-        return {"status": "saved", "display_name": validate_display_name(call.arguments.display_name)}
+        return {"status": "saved", "display_name": display_name_from_reply(call.arguments.display_name)}
     except RuntimeSessionError:
         raise ToolError("invalid_name", rule="1-50 chữ cái và khoảng trắng, không số/emoji/ký hiệu") from None
 

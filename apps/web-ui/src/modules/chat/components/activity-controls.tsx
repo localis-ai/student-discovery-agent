@@ -175,7 +175,7 @@ export function ActivityControls({
                 action: 'edit_answer',
                 payload: { question_id: questionId, option_id: optionId },
               },
-              `Sửa thành: ${label}`,
+              `Đổi thành: ${label}`,
             )
           }
         />
@@ -190,7 +190,7 @@ export function ActivityControls({
   );
 }
 
-/** Sửa đáp án: hai bước, luôn cảnh báo các câu sau sẽ phải trả lời lại (FR-UI-03, QT-08). */
+/** Thay đổi câu trả lời: hai bước, luôn cảnh báo các câu sau sẽ phải trả lời lại (FR-UI-03, QT-08). */
 function EditPanel({
   answers,
   disabled,
@@ -211,7 +211,7 @@ function EditPanel({
     <details className="group/edit rounded-xl border border-border bg-muted/40 text-sm dark:border-white/10 dark:bg-white/[0.02]">
       <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3.5 py-2.5 font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="flex-1">Sửa câu đã trả lời</span>
+        <span className="flex-1">Thay đổi câu trả lời</span>
         <ChevronDown
           className="h-4 w-4 transition-transform duration-200 group-open/edit:rotate-180"
           aria-hidden="true"
@@ -237,7 +237,7 @@ function EditPanel({
                     setTarget(null);
                   }}
                 >
-                  Sửa
+                  Thay đổi
                 </Button>
               </div>
               {isEditing && (
@@ -263,7 +263,7 @@ function EditPanel({
                     >
                       <p className="flex items-start gap-2 text-amber-900 dark:text-amber-200">
                         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                        Các câu sau câu {a.ordinal} sẽ phải trả lời lại. Bạn có chắc muốn sửa?
+                        Các câu sau câu {a.ordinal} sẽ phải trả lời lại. Bạn có chắc muốn thay đổi?
                       </p>
                       <div className="flex gap-2">
                         <Button
@@ -275,7 +275,7 @@ function EditPanel({
                             setEditing(null);
                           }}
                         >
-                          Xác nhận sửa
+                          Xác nhận thay đổi
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setTarget(null)}>
                           Hủy

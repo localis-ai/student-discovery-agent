@@ -5,10 +5,12 @@ from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.schemas.turn import ConversationTurnResult
 from agent_runtime.sessions.services.interaction_kinds import is_supported
 from agent_runtime.sessions.services.turn_input import (
+    display_name_from_reply,
     parse_message_input,
     parse_turn_input,
     turn_fingerprint,
     validate_display_name,
+    without_name_lead_ins,
 )
 from tests.helpers.turns import turn_examples
 
@@ -132,3 +134,23 @@ def test_select_majors_turn_input():
     _invalid_input(valid | {"payload": {"major_ids": ["x" * 65]}})
     # invalid: whitespace-only major_id
     _invalid_input(valid | {"payload": {"major_ids": ["  "]}})
+
+
+@pytest.mark.parametrize(("reply", "name"), [
+    ("Lan", "Lan"), ("MÌnh tên là A", "A"), ("mình tên Lan", "Lan"), ("Em tên là Nguyễn Văn Trung nha", "Nguyễn Văn Trung"),
+    ("tên mình là Lan Anh.", "Lan Anh"), ("Bảo Ngọc ạ", "Bảo Ngọc"), ("  Tôi  là   Minh  ", "Minh"),
+])
+def test_reply_reads_as_the_name_without_lead_ins(reply, name):
+    assert display_name_from_reply(reply) == name
+
+
+@pytest.mark.parametrize("reply", ["mình tên là", "Mình tên", "Tên", "tên là nha", "Mình tên là Lan 2"])
+def test_reply_with_no_name_after_the_lead_in_is_invalid(reply):
+    with pytest.raises(RuntimeSessionError) as error:
+        display_name_from_reply(reply)
+    assert (error.value.status, error.value.code) == (422, "INVALID_INPUT")
+
+
+def test_lead_ins_are_only_stripped_whole():
+    assert without_name_lead_ins("Tênh") == "Tênh"
+    assert without_name_lead_ins("Emily") == "Emily"

@@ -256,7 +256,7 @@
       "title": "Mời để lại liên hệ sau khi xác nhận hồ sơ",
       "config": {
        "trigger": "assessment_completed",
-       "benefit": "Tư vấn viên IHRD gửi bạn phân tích kết quả chi tiết và gợi ý trường hợp với nhóm của bạn"
+       "benefit": "Kết quả này được tính tự động từ câu trả lời của bạn nên chỉ mang tính tham khảo. Nếu bạn để lại số điện thoại, tư vấn viên IHRD sẽ liên hệ để cùng bạn xem kỹ kết quả và gợi ý ngành, trường phù hợp hơn."
       }
      },
      {
@@ -2833,9 +2833,7 @@
      {
       "id": "kp_next",
       "type": "answer",
-      "config": {
-       "text": "Ok, mình ghi lại rồi nha."
-      }
+      "config": {}
      },
      {
       "id": "kp_inv",
@@ -2843,7 +2841,7 @@
       "title": "Mời để lại liên hệ",
       "config": {
        "trigger": "assessment_completed",
-       "benefit": "Tư vấn viên IHRD gửi bạn phân tích kết quả chi tiết và gợi ý trường hợp với nhóm của bạn"
+       "benefit": "Kết quả này được tính tự động từ câu trả lời của bạn nên chỉ mang tính tham khảo. Nếu bạn để lại số điện thoại, tư vấn viên IHRD sẽ liên hệ để cùng bạn xem kỹ kết quả và gợi ý ngành, trường phù hợp hơn."
       }
      },
      {

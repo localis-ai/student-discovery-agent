@@ -35,7 +35,7 @@ interface Entry {
 
 const INTRO_HIGHLIGHTS = [
   { icon: ListChecks, text: 'Trắc nghiệm ngắn' },
-  { icon: Pencil, text: 'Có thể sửa đáp án' },
+  { icon: Pencil, text: 'Có thể thay đổi câu trả lời' },
   { icon: Sparkles, text: 'Nhận thẻ tính cách' },
 ];
 

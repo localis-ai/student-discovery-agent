@@ -284,7 +284,7 @@ describe('ChatShell với mock', () => {
     expect(screen.getByText(/Tiến độ 1\/6/)).toBeInTheDocument();
   });
 
-  it('sửa câu đã trả lời phải qua bước cảnh báo trước khi gửi', async () => {
+  it('thay đổi câu trả lời phải qua bước cảnh báo trước khi gửi', async () => {
     renderShell();
     fireEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }, TIMEOUT));
     fireEvent.change(await screen.findByLabelText('Mình gọi bạn là gì nhỉ?', {}, TIMEOUT), {
@@ -297,13 +297,13 @@ describe('ChatShell với mock', () => {
     );
     await screen.findByRole('group', { name: FIXTURE_QUESTIONS[1]!.title }, TIMEOUT);
 
-    fireEvent.click(await screen.findByText('Sửa câu đã trả lời', {}, TIMEOUT));
-    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }));
+    fireEvent.click(await screen.findByText('Thay đổi câu trả lời', {}, TIMEOUT));
+    fireEvent.click(screen.getByRole('button', { name: 'Thay đổi' }));
     fireEvent.click(screen.getByRole('button', { name: FIXTURE_QUESTIONS[0]!.options[1]!.label }));
 
     const warning = screen.getByRole('alert');
     expect(warning).toHaveTextContent('phải trả lời lại');
-    expect(within(warning).getByRole('button', { name: 'Xác nhận sửa' })).toBeInTheDocument();
+    expect(within(warning).getByRole('button', { name: 'Xác nhận thay đổi' })).toBeInTheDocument();
   });
 
   it(

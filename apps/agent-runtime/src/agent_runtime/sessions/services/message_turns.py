@@ -18,7 +18,7 @@ from agent_runtime.sessions.schemas.release import AgentSnapshotV1, ValidatedRel
 from agent_runtime.sessions.schemas.turn import ExplainResult
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
 from agent_runtime.sessions.services.interaction_kinds import summarize
-from agent_runtime.sessions.services.turn_input import validate_display_name
+from agent_runtime.sessions.services.turn_input import display_name_from_reply
 from agent_runtime.workflow.phones import redact_phones
 
 # The stored user turn of a profile event: what happened, never what was submitted (no values, no phone).
@@ -82,7 +82,7 @@ def known_display_name(profile: Mapping[str, Any] | None) -> str | None:
     if not isinstance(name, str):
         return None
     try:
-        return validate_display_name(name)
+        return display_name_from_reply(name)
     except RuntimeSessionError:
         return None
 

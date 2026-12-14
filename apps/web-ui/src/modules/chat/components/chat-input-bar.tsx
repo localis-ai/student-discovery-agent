@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
@@ -15,12 +15,19 @@ export const SEND_BUTTON_CLASS =
   'flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-[background-color,opacity,transform] duration-150 hover:bg-primary/90 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100';
 
 export interface ChatInputBarProps {
+  /** Chưa gửi được (bot đang trả lời): khóa gửi nhưng vẫn cho gõ, để ô nhập không mất focus. */
   disabled?: boolean;
   placeholder?: string;
   label?: string;
   onSend: (text: string) => void;
   className?: string;
 }
+
+/**
+ * Học sinh đang gõ ở ô chat: ô nhập mới (ô cũ bị thay khi trạng thái bài đổi) lấy lại focus. Tắt khi học sinh
+ * tự chuyển focus sang control khác, như nút đáp án.
+ */
+let typingInComposer = false;
 
 /**
  * Thanh nhập câu hỏi/trả lời (chỉ gồm ô nhập và nút gửi lên).
@@ -34,6 +41,13 @@ export function ChatInputBar({
 }: ChatInputBarProps) {
   const [text, setText] = useState('');
   const inputId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (typingInComposer && (!focused || focused === document.body))
+      inputRef.current?.focus({ preventScroll: true });
+  }, []);
   const trimmed = text.trim();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -52,14 +66,32 @@ export function ChatInputBar({
       </label>
       <input
         id={inputId}
+        ref={inputRef}
         type="text"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        disabled={disabled}
+        onFocus={() => {
+          typingInComposer = true;
+        }}
+        onBlur={(e) => {
+          // Ô bị gỡ khỏi trang (thay bằng ô mới) thì giữ cờ; còn trên trang tức học sinh tự rời ô.
+          const input = e.currentTarget;
+          if (e.relatedTarget) typingInComposer = false;
+          else
+            requestAnimationFrame(() => {
+              if (input.isConnected) typingInComposer = false;
+            });
+        }}
+        aria-describedby={disabled ? `${inputId}-busy` : undefined}
         placeholder={placeholder}
         autoComplete="off"
         className={COMPOSER_INPUT_CLASS}
       />
+      {disabled && (
+        <span id={`${inputId}-busy`} className="sr-only">
+          Đợi trợ lý trả lời xong rồi gửi nhé.
+        </span>
+      )}
       <button
         type="submit"
         disabled={disabled || !trimmed}

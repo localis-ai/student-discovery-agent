@@ -20,6 +20,13 @@ MAX_DISPLAY_NAME = 50
 _TURN_INPUT = TypeAdapter(ConversationTurnInput)
 # Unicode whitespace runs, excluding the C0 separators U+001C..U+001F that str.isspace() also accepts.
 _WHITESPACE = re.compile(r"[^\S\x1c-\x1f]+")
+# Lead-ins a student puts before the name, longest first so "mình tên là" wins over "mình tên".
+_NAME_PREFIXES = sorted((
+    "mình tên là", "mình tên", "tên mình là", "tên mình", "em tên là", "em tên", "tên em là", "tên em",
+    "tôi tên là", "tôi tên", "tên tôi là", "tên tôi", "tớ tên là", "tớ tên", "tên tớ là", "tên tớ",
+    "cứ gọi mình là", "gọi mình là", "mình là", "em là", "tôi là", "tớ là", "tên là", "tên",
+), key=len, reverse=True)
+_NAME_SUFFIXES = frozenset({"nha", "nhé", "nhe", "ạ", "á", "nè", "đó", "ha"})
 
 
 def parse_turn_input(value: JsonObject) -> ConversationTurnInput:
@@ -104,6 +111,30 @@ def validate_display_name(value: str) -> str:
             raise RuntimeSessionError(422, "INVALID_INPUT")
         previous = char
     return name
+
+
+def without_name_lead_ins(value: str) -> str:
+    """The reply to "what's your name" without the words around the name: "Mình tên là Lan nha" reads "Lan".
+
+    Normalized like a display name; empty when the reply is only a lead-in ("mình tên"). Validation is the
+    caller's: this decides nothing about whether the rest is a name.
+    """
+    text = normalize_display_name(value).rstrip(".!~ ")
+    lowered, led_in = text.casefold(), False
+    for prefix in _NAME_PREFIXES:
+        if lowered == prefix or lowered.startswith(prefix + " "):
+            text, led_in = text[len(prefix):].strip(), True
+            break
+    words = text.split(" ") if text else []
+    # A lone particle is kept as typed ("Á" may be a name); after a lead-in nothing of it is the name.
+    while words and (len(words) > 1 or led_in) and words[-1].casefold() in _NAME_SUFFIXES:
+        words.pop()
+    return " ".join(words)
+
+
+def display_name_from_reply(value: str) -> str:
+    """The display name a student's reply gives, without lead-ins; INVALID_INPUT when none is left."""
+    return validate_display_name(without_name_lead_ins(value))
 
 
 def turn_fingerprint(request: ConversationTurnInput) -> str:

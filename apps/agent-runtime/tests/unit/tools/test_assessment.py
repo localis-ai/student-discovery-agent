@@ -45,6 +45,8 @@ def test_set_name_only_while_collecting_and_only_a_valid_name():
     assert box("collecting_name").call("assessment.set_name", {"display_name": "M1nh"}).error["error"] == "invalid_name"
     outcome = box("collecting_name").call("assessment.set_name", {"display_name": "Minh"})
     assert outcome.handoff.result == {"status": "saved", "display_name": "Minh"}
+    sentence = box("collecting_name").call("assessment.set_name", {"display_name": "Mình tên là Minh"})
+    assert sentence.handoff.result == {"status": "saved", "display_name": "Minh"}
 
 
 def test_question_tools_need_a_current_question_and_a_known_option():

@@ -48,10 +48,58 @@ describe('ChatInputBar', () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
-  it('disables input and send button when disabled prop is true', () => {
-    render(<ChatInputBar onSend={vi.fn()} disabled={true} />);
+  it('while the bot replies: keeps the input typeable and focused, only sending is locked', () => {
+    const onSend = vi.fn();
+    const { rerender } = render(<ChatInputBar onSend={onSend} />);
+    const input = screen.getByPlaceholderText('Nhập vào');
+    input.focus();
 
-    expect(screen.getByPlaceholderText('Nhập vào')).toBeDisabled();
+    rerender(<ChatInputBar onSend={onSend} disabled={true} />);
+    expect(input).toBeEnabled();
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: 'câu tiếp theo' } });
     expect(screen.getByRole('button', { name: 'Gửi tin nhắn' })).toBeDisabled();
+    fireEvent.submit(input.closest('form')!);
+    expect(onSend).not.toHaveBeenCalled();
+    expect(input).toHaveValue('câu tiếp theo');
+  });
+
+  it('a composer that replaces the one the student typed in takes the focus back', () => {
+    const { unmount } = render(<ChatInputBar onSend={vi.fn()} />);
+    const input = screen.getByPlaceholderText('Nhập vào');
+    input.focus();
+    fireEvent.change(input, { target: { value: 'Xin chào' } });
+    fireEvent.submit(input.closest('form')!);
+    unmount();
+
+    render(<ChatInputBar onSend={vi.fn()} />);
+    expect(screen.getByPlaceholderText('Nhập vào')).toHaveFocus();
+  });
+
+  it('does not take the focus back once the student moved to another control', () => {
+    const { unmount } = render(
+      <>
+        <ChatInputBar onSend={vi.fn()} />
+        <button type="button">Đáp án A</button>
+      </>,
+    );
+    screen.getByPlaceholderText('Nhập vào').focus();
+    screen.getByRole('button', { name: 'Đáp án A' }).focus();
+    unmount();
+
+    render(<ChatInputBar onSend={vi.fn()} />);
+    expect(screen.getByPlaceholderText('Nhập vào')).not.toHaveFocus();
+  });
+
+  it('does not take the focus back once the student clicked away from the input', async () => {
+    const first = render(<ChatInputBar onSend={vi.fn()} />);
+    const input = screen.getByPlaceholderText('Nhập vào');
+    input.focus();
+    input.blur();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    first.unmount();
+
+    render(<ChatInputBar onSend={vi.fn()} />);
+    expect(screen.getByPlaceholderText('Nhập vào')).not.toHaveFocus();
   });
 });
