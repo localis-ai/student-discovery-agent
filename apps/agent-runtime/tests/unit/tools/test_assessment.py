@@ -1,8 +1,14 @@
 """Assessment tools through the Toolbox: phase checks the model sees as tool errors."""
 from types import SimpleNamespace
 
-from agent_runtime.tools.kit import Answered, HandedOff, Ref, Refused, TurnWorld
+import pytest
+
+from agent_runtime.sessions.schemas.activity import DEEP_DIVE_PROFILE
+from agent_runtime.sessions.schemas.release import AgentTemplates
+from agent_runtime.tools.assessment import TOOLS, StartAssessmentParams
+from agent_runtime.tools.kit import Answered, HandedOff, Ref, Refused, Settle, TurnWorld
 from agent_runtime.tools.toolbox import Toolbox, check
+from tests.unit.sessions.test_deep_dive_start import parent, release
 from tests.unit.workflow.helpers import agent as demo_agent
 
 CARD = {"house": {"house_id": "h1", "name": "Nhà Sáng Tạo"}, "strengths": ["sáng tạo"], "tendencies": ["tò mò"],
@@ -85,3 +91,40 @@ def test_start_reports_an_unconfigured_experience():
     index = [b.name for b in demo_agent().tools].index("assessment.start")
     assert Ref(f"tools[{index}].params.experiences[0].experience_id", "experience_not_configured",
                f"Bài khám phá '{offered_experience()}' chưa được cấu hình.") in issues
+
+
+def deep_dive_box(name="Lan", status="completed"):
+    content = demo_agent().model_dump(mode="json")
+    content["allowed_activity_profiles"] = [DEEP_DIVE_PROFILE]
+    binding = next(item for item in content["tools"] if item["name"] == "assessment.start")
+    binding["params"]["experiences"] = [{"experience_id": "exp_riasec_deep_house_r",
+        "algorithm_profile": DEEP_DIVE_PROFILE, "label": "Deep dive"}]
+    view = SimpleNamespace(agent=demo_agent(**content), parent=parent(name),
+        activity=activity(status) if status else None, result_card=CARD, profile_display_name="Other name")
+    return Toolbox(TurnWorld(view)), view
+
+
+@pytest.mark.parametrize("status", [None, "completed"])
+def test_deep_dive_start_settles_directly_to_question_with_preallocated_id(status):
+    toolbox, view = deep_dive_box(status=status)
+    outcome = toolbox.call("assessment.start", {"experience_id": "exp_riasec_deep_house_r"})
+    assert isinstance(outcome, HandedOff)
+    tool = next(item for item in TOOLS if item.name == "assessment.start")
+    params = StartAssessmentParams.model_validate(view.agent.tool("assessment.start").params)
+    pinned = release()
+    ports = SimpleNamespace(resolve_experience=lambda *args: pinned)
+    plan = tool.settle(Settle(outcome.handoff, params, view, (), None, None, ports))
+    assert plan.start.algorithm_profile == DEEP_DIVE_PROFILE and plan.start.activity_id
+    assert [block.type for block in plan.blocks] == ["text", "assessment_question"]
+    intro, question = plan.blocks
+    assert intro.content == "Chín câu về nhóm Người Kể Chuyện."
+    assert question.schema_version == 3 and question.activity_id == plan.start.activity_id
+    assert question.question_id == "q_deep_r_01"
+    assert question.progress.completed == 0 and question.progress.total == 9
+    assert all(getattr(block, "content", None) != AgentTemplates().ask_name for block in plan.blocks)
+
+
+def test_deep_dive_start_refuses_without_conversation_name_even_when_profile_name_is_known():
+    toolbox, _ = deep_dive_box(None)
+    assert toolbox.call("assessment.start", {"experience_id": "exp_riasec_deep_house_r"}) == Refused(
+        {"error": "name_required"})

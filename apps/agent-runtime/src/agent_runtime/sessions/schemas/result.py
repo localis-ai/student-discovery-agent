@@ -1,7 +1,7 @@
 ﻿"""Public result/card projections plus the internal scoring evidence stored beside them."""
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from agent_runtime.engine.schemas.scoring import AssessmentScoringResult
 
@@ -36,6 +36,40 @@ class ShareBranding(ContractModel):
     label: NonEmptyText
 
 
+class DeepDiveResultData(ContractModel):
+    kind: Literal["deep_dive"] = "deep_dive"
+    display_name: NonEmptyText
+    house_id: OpaqueId
+    house_name: NonEmptyText
+    rating_sum: int
+    item_count: int
+    mean: float
+    level: Literal["low", "medium", "high"]
+    message: Annotated[str, Field(min_length=1, max_length=4000)]
+    is_demo: bool
+
+
+class DeepDiveAnswer(ContractModel):
+    question_id: OpaqueId
+    option_id: OpaqueId
+    rating: Annotated[int, Field(strict=True, ge=1, le=5)]
+
+
+class DeepDiveEvidence(ContractModel):
+    projection_version: Literal["deep_dive.v1"] = "deep_dive.v1"
+    experience_release_id: OpaqueId
+    definition_hash: ContentHash
+    definition_id: NonEmptyText
+    definition_version: NonEmptyText
+    engine_version: NonEmptyText
+    algorithm_profile: NonEmptyText
+    answers: tuple[DeepDiveAnswer, ...]
+
+
+class NoShare(ContractModel):
+    """A stored empty projection for results without a share card."""
+
+
 class ShareCard(ContractModel):
     schema_version: Literal[1] = 1
     projection_version: Literal["summary.v1"] = "summary.v1"
@@ -66,10 +100,10 @@ class ResultView(CurrentResultRef):
     schema_version: Literal[1] = 1
     conversation_id: OpaqueId
     activity_id: OpaqueId
-    activity_type: Literal["personality_assessment", "personality_assessment_adaptive"]
+    activity_type: Literal["personality_assessment", "personality_assessment_adaptive", "personality_deep_dive"]
     experience_release_id: OpaqueId
     created_at: UtcDatetime
-    data: PersonalityCardData
+    data: PersonalityCardData | DeepDiveResultData
 
 
 class ResultEvidence(ContractModel):
@@ -98,23 +132,27 @@ class ResultSnapshotInput(ContractModel):
     result_revision: PositiveRevision
     source_activity_revision: PositiveRevision
     result_projection: ResultView
-    card_projection: PersonalityCardData
-    share_projection: ShareCard
-    evidence: ResultEvidence
+    card_projection: PersonalityCardData | DeepDiveResultData
+    share_projection: ShareCard | NoShare
+    evidence: ResultEvidence | DeepDiveEvidence
 
     @model_validator(mode="after")
     def consistent_generation(self) -> "ResultSnapshotInput":
-        for projection in (self.result_projection, self.share_projection):
+        projections = (self.result_projection,)
+        if isinstance(self.share_projection, ShareCard):
+            projections += (self.share_projection,)
+        for projection in projections:
             if (projection.result_id, projection.activity_id, projection.result_revision) != (
                 self.result_id, self.activity_id, self.result_revision
             ):
                 raise ValueError("result projection references a different generation")
         if self.result_projection.data != self.card_projection:
             raise ValueError("card and result projections disagree")
-        if (self.share_projection.display_name, self.share_projection.house, self.share_projection.is_demo) != (
-            self.card_projection.display_name, self.card_projection.house, self.card_projection.is_demo
-        ):
-            raise ValueError("share and card projections disagree")
+        if isinstance(self.card_projection, PersonalityCardData):
+            if not isinstance(self.share_projection, ShareCard) or (
+                self.share_projection.display_name, self.share_projection.house, self.share_projection.is_demo
+            ) != (self.card_projection.display_name, self.card_projection.house, self.card_projection.is_demo):
+                raise ValueError("share and card projections disagree")
         if self.evidence.experience_release_id != self.result_projection.experience_release_id:
             raise ValueError("evidence references a different release")
         return self

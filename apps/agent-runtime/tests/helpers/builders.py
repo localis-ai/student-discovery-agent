@@ -38,7 +38,8 @@ def experience_release(content, **changes):
                 content_hash=calculate_content_hash(content), delivery_schema_version="experience.snapshot.v1",
                 content=content, is_demo=True, definition_schema_version=content["schema_version"],
                 engine_version=content["engine_version"],
-                algorithm_profile="riasec.mean.bounds.v2" if content["schema_version"] == "2.0" else None)
+                algorithm_profile={"2.0": "riasec.mean.bounds.v2", "3.0": "riasec.deepdive.mean.v1"}.get(
+                    content["schema_version"]))
     return ReleaseDescriptor(**(data | changes))
 
 

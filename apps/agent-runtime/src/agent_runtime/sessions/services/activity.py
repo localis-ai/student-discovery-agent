@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from pydantic import TypeAdapter, ValidationError
 
+from agent_runtime.engine.services.deep_dive import ITEM_COUNT, next_question
 from agent_runtime.evaluations.services.validator import calculate_content_hash
 from agent_runtime.infrastructure.auth.caller import VerifiedCaller
 from agent_runtime.sessions.errors import RuntimeSessionError
@@ -16,9 +17,11 @@ from agent_runtime.sessions.repositories.results import ResultRepository
 from agent_runtime.sessions.repositories.snapshots import SnapshotRepository
 from agent_runtime.sessions.schemas.activity import (
     ADAPTIVE_PROFILE,
+    DEEP_DIVE_PROFILE,
     ActivityRecord,
     ActivityStateV1,
     ActivityStateV2,
+    ActivityStateV3,
     CommitPatch,
 )
 from agent_runtime.sessions.schemas.common import IdempotencyKey, ServiceResponse
@@ -26,8 +29,20 @@ from agent_runtime.sessions.schemas.conversation import ConversationRecord
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1, ValidatedRelease
 from agent_runtime.sessions.services.access import AccessPolicy
 from agent_runtime.sessions.services.blocks import DEGRADABLE_TYPES
+from agent_runtime.sessions.services.question_view import _view_question
 from agent_runtime.sessions.services.releases import validate_release
 from agent_runtime.sessions.trace import observed
+
+
+def initial_deep_dive_state(release: ValidatedRelease, display_name: str | None) -> ActivityStateV3:
+    """Start immediately using the conversation's existing name and the first fixed item."""
+    first = next_question(release.content, ())
+    if not display_name or first is None:
+        raise RuntimeSessionError(422, "INVALID_ACTIVITY_TRANSITION")
+    return ActivityStateV3(status="in_progress", display_name=display_name, current_question=_view_question(first),
+        clarification=None, answers=(), current_result_id=None, state_schema_version=3, schema_version=3,
+        type="personality_deep_dive", algorithm_profile=DEEP_DIVE_PROFILE,
+        house_id=release.content["house"]["house_id"], progress={"completed": 0, "total": ITEM_COUNT})
 
 
 def request_fingerprint(value: dict) -> str:
@@ -121,22 +136,25 @@ class ActivityPersistence:
         return release
 
     def insert_activity(self, session, caller: VerifiedCaller, parent: ConversationRecord, release: ValidatedRelease,
-                        experience_id: str, algorithm_profile: str | None
+                        experience_id: str, algorithm_profile: str | None, activity_id: str | None = None
                         ) -> tuple[ActivityRecord, ConversationRecord, datetime]:
-        """Pin and insert a collecting_name activity inside the caller's UoW, which holds the parent lock and has
+        """Pin and insert an initial activity inside the caller's UoW, which holds the parent lock and has
         applied replay/revision guards; saves no outcome. Returns the activity, the saved parent and the time."""
         self._permission(session, parent, algorithm_profile)
         pin = self.snapshots.store(session, release)
         now = self.access.check_open(session, caller, parent)
         state = dict(status="collecting_name", display_name=None, current_question=None, clarification=None,
                      answers=(), current_result_id=None)
-        initial = (ActivityStateV2(**state, state_schema_version=2, schema_version=2,
-                    type="personality_assessment_adaptive", algorithm_profile=ADAPTIVE_PROFILE,
-                    progress={"completed": 0, "total": None, "phase": "baseline"})
-                   if algorithm_profile == ADAPTIVE_PROFILE else
-                   ActivityStateV1(**state, state_schema_version=1, schema_version=1,
-                                   type="personality_assessment", progress={"completed": 0}))
-        activity = ActivityRecord(id=uuid4().hex, conversation_id=parent.id, experience_id=experience_id,
+        if algorithm_profile == DEEP_DIVE_PROFILE:
+            initial = initial_deep_dive_state(release, parent.display_name)
+        elif algorithm_profile == ADAPTIVE_PROFILE:
+            initial = ActivityStateV2(**state, state_schema_version=2, schema_version=2,
+                type="personality_assessment_adaptive", algorithm_profile=ADAPTIVE_PROFILE,
+                progress={"completed": 0, "total": None, "phase": "baseline"})
+        else:
+            initial = ActivityStateV1(**state, state_schema_version=1, schema_version=1,
+                                     type="personality_assessment", progress={"completed": 0})
+        activity = ActivityRecord(id=activity_id or uuid4().hex, conversation_id=parent.id, experience_id=experience_id,
             experience_snapshot=pin, engine_version=release.engine_version, revision=0, state=initial, created_at=now)
         self.activities.insert(session, activity)
         updated = parent.model_copy(update={"revision": parent.revision + 1, "active_activity_id": activity.id})

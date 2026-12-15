@@ -240,8 +240,9 @@ class TurnStore:
                 result = self.results.get(session, activity.id, activity.state.current_result_id)
                 if not is_current_result(parent, activity, result):
                     raise RuntimeSessionError(500, "INTERNAL_ERROR")
-                card = result.card_projection.model_dump(mode="json")
-                current = (result.result_id, result.result_revision)
+                if activity.state.type != "personality_deep_dive":
+                    card = result.card_projection.model_dump(mode="json")
+                    current = (result.result_id, result.result_revision)
         limit = agent.limits.history_messages
         history = tuple(self.messages.recent(session, parent.id, limit)) if limit else ()
         return MessageSnapshot(parent=parent, agent=agent, activity=activity, release=release, result_card=card,
@@ -290,7 +291,7 @@ class TurnStore:
                 if plan.start is not None and not event:
                     start = plan.start
                     _, parent, now = self.persistence.insert_activity(session, caller, parent, start.release,
-                                                                      start.experience_id, start.algorithm_profile)
+                        start.experience_id, start.algorithm_profile, activity_id=start.activity_id)
                 else:
                     now = self.access.check_open(session, caller, parent)
                     parent = parent.model_copy(update={"revision": parent.revision + 1})

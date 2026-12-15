@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from agent_runtime.evaluations.schemas.validation import ValidationStatus
 from agent_runtime.evaluations.services.validator import ExperienceValidator, calculate_content_hash
 from agent_runtime.sessions.errors import RuntimeSessionError
-from agent_runtime.sessions.schemas.activity import ADAPTIVE_PROFILE, CapabilitySnapshot
+from agent_runtime.sessions.schemas.activity import ADAPTIVE_PROFILE, DEEP_DIVE_PROFILE, CapabilitySnapshot
 from agent_runtime.sessions.schemas.release import ReleaseDescriptor, ValidatedRelease
 
 
@@ -29,7 +29,7 @@ def validate_snapshot_integrity(descriptor: ReleaseDescriptor) -> ValidatedRelea
             raise ValueError("unsupported environment or demo policy")
         if release.kind == "experience":
             doc = release.content
-            expected_profile = {"1.0": None, "2.0": ADAPTIVE_PROFILE}
+            expected_profile = {"1.0": None, "2.0": ADAPTIVE_PROFILE, "3.0": DEEP_DIVE_PROFILE}
             if (release.delivery_schema_version != "experience.snapshot.v1"
                     or release.definition_schema_version not in expected_profile
                     or release.definition_schema_version != doc.get("schema_version")
@@ -56,9 +56,9 @@ def validate_release(
     except (ValidationError, AttributeError):
         raise RuntimeSessionError(422, "INCOMPATIBLE_SCHEMA") from None
     if release.kind == "experience":
-        adaptive = release.algorithm_profile == ADAPTIVE_PROFILE
-        if ((adaptive and ADAPTIVE_PROFILE not in negotiated.accepted_activity_profiles)
-                or (not adaptive and not negotiated.legacy_enabled)):
+        profile = release.algorithm_profile
+        allowed = negotiated.legacy_enabled if profile is None else profile in negotiated.accepted_activity_profiles
+        if not allowed:
             raise RuntimeSessionError(422, "INCOMPATIBLE_SCHEMA")
         # Descriptor has no logical experience_id. This is only report context;
         # root definition_id retains the validator's own, broader ID semantics.

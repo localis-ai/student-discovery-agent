@@ -65,6 +65,7 @@ class StartPlan:
     release: ValidatedRelease
     experience_id: str
     algorithm_profile: str | None
+    activity_id: str | None = None
 
 
 @dataclass(frozen=True)

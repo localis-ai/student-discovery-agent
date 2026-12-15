@@ -8,27 +8,61 @@ from agent_runtime.infrastructure.auth.caller import VerifiedCaller
 from agent_runtime.infrastructure.db.tables import activities, conversations, result_snapshots
 from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.repositories.activities import ActivityRepository
+from agent_runtime.sessions.repositories.conversations import ConversationRepository
 from agent_runtime.sessions.repositories.messages import MessageRepository
 from agent_runtime.sessions.repositories.results import ResultRepository
-from agent_runtime.sessions.schemas.activity import NewMessage, PersonalityCardBlock
+from agent_runtime.sessions.repositories.snapshots import SnapshotRepository
+from agent_runtime.sessions.schemas.activity import ActivityRecord, NewMessage, PersonalityCardBlock
 from agent_runtime.sessions.schemas.result import ResultSnapshotInput
 from agent_runtime.sessions.services.history import HistoryCursorCodec, HistoryService
+from agent_runtime.sessions.services.releases import validate_snapshot_integrity
 from agent_runtime.sessions.services.results import ResultReadService
-from tests.helpers.builders import seed_activity, seed_conversation, seed_result
+from tests.helpers.builders import experience_release, seed_activity, seed_conversation, seed_result
+from tests.helpers.deep_dive import valid_deep_dive_doc
 from tests.integration.test_conversation_create import NOW
 from tests.integration.test_conversation_create import rig as create_rig
 from tests.integration.test_conversation_create import validator as create_validator
+from tests.integration.test_session_http import assert_error, call
+from tests.integration.test_session_http import http as session_http
 from tests.unit.conftest import valid_v1_doc as legacy_fixture
+from tests.unit.sessions.test_deep_dive_result import snapshot as deep_result_snapshot
+from tests.unit.sessions.test_deep_dive_schemas import PROFILE, capabilities, completed_state
 from tests.unit.sessions.test_history_cursor import KEY
 
 pytestmark = pytest.mark.integration
 rig = create_rig
 validator = create_validator
 valid_v1_doc = legacy_fixture
+http = session_http
 
 
 def reader(rig):
     return ResultReadService(rig[1], clock=rig[2])
+
+
+def test_deep_dive_result_is_readable_but_share_card_is_not_found(http, rig):
+    with rig[1].begin() as session:
+        parent = seed_conversation(session, created_at=NOW, capabilities=capabilities())
+        release = validate_snapshot_integrity(experience_release(valid_deep_dive_doc(), algorithm_profile=PROFILE))
+        pin = SnapshotRepository().store(session, release)
+        activity = ActivityRecord(id="a1", conversation_id=parent.id, experience_id="exp_riasec_deep_house_r",
+            experience_snapshot=pin, engine_version=release.engine_version, revision=9,
+            state=completed_state(), created_at=NOW)
+        ActivityRepository().insert(session, activity)
+        ConversationRepository().save(session, parent.model_copy(update={"active_activity_id": activity.id}))
+        value = deep_result_snapshot()
+        value["result_projection"].update(conversation_id=parent.id,
+            experience_release_id=release.release_id, created_at=NOW)
+        value["evidence"]["experience_release_id"] = release.release_id
+        ResultRepository().insert(session, ResultSnapshotInput.model_validate(value), NOW)
+    result = call(http, rig, "GET", f"/activities/{activity.id}/result")
+    assert result.status_code == 200
+    assert result.json()["data"]["data"]["kind"] == "deep_dive"
+    response = call(http, rig, "GET", "/results/result-1/share-card")
+    assert_error(response, 404, "RES_NOT_FOUND")
+    with pytest.raises(RuntimeSessionError) as error:
+        reader(rig).read_share_card(rig[3], "result-1")
+    assert (error.value.status, error.value.code) == (404, "RESOURCE_NOT_FOUND")
 
 
 def populate(rig, definition, *, completed=True):

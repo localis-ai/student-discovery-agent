@@ -4,6 +4,7 @@ from typing import Any
 
 from agent_runtime.agent.model import AssistantMessage
 from agent_runtime.agent.prompt import known_profile, pending_profile
+from agent_runtime.sessions.schemas.result import PersonalityCardData
 from agent_runtime.sessions.schemas.turn import MessageTurnInput, ProfileEventInteraction, SelectMajorsInteraction
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
 from agent_runtime.sessions.schemas.workflow import Workflow
@@ -153,9 +154,9 @@ def run_interaction_turn(chat: MessageSnapshot, request, draft: TurnDraft, *, mo
     post = post_handler(chat, draft)
     result = _result_of(chat)
     if draft.completion is not None:
-        result = {"house_id": draft.completion.card.house.house_id,
-                  "career_groups": list(draft.completion.card.career_groups),
-                  "revision": draft.completion.result_revision}
+        card = draft.completion.card
+        result = ({"house_id": card.house.house_id, "career_groups": list(card.career_groups),
+                   "revision": draft.completion.result_revision} if isinstance(card, PersonalityCardData) else None)
     # sys.query stays empty (the student typed nothing); the model's user turn is the code-owned summary.
     selected = request.payload.major_ids if isinstance(request, SelectMajorsInteraction) else None
     summary = interaction_summary(request.action, display_name=draft.next_state.display_name,

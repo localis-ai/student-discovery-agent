@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -22,7 +23,7 @@ class Bases:
 
 
 class Experiences:
-    def __init__(self, known=("exp_riasec",), error=None):
+    def __init__(self, known=("exp_riasec", *(f"exp_riasec_deep_house_{h}" for h in "riasec")), error=None):
         self.known, self.error = known, error
 
     def resolve_active_experience(self, environment, experience_id, algorithm_profile):
@@ -30,6 +31,7 @@ class Experiences:
             raise self.error
         if experience_id not in self.known:
             raise RuntimeSessionError(422, "EXPERIENCE_NOT_CONFIGURED")
+        return SimpleNamespace(definition_schema_version="3.0" if "deep" in experience_id else "2.0")
 
 
 def kb_of(content):
@@ -45,7 +47,7 @@ def start_experience(content):
 def validator(bases=None, experiences=None):
     fields = frozenset({"school", "major", "doc_type", *ADVISORY_FIELDS})
     return AgentSnapshotValidator(bases if bases is not None else Bases({kb_of(SEED): fields}),
-                                  experiences or Experiences((start_experience(SEED),)), "demo")
+                                  experiences or Experiences(), "demo")
 
 
 def test_seed_config_is_valid_and_hash_matches():

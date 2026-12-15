@@ -9,10 +9,11 @@ from pydantic_core import PydanticCustomError
 
 from agent_runtime.agent.placeholders import render_placeholders
 from agent_runtime.sessions.errors import RuntimeSessionError
-from agent_runtime.sessions.schemas.activity import SuggestionsBlock
+from agent_runtime.sessions.schemas.activity import DEEP_DIVE_PROFILE, SuggestionsBlock
 from agent_runtime.sessions.schemas.common import ContractModel, NonEmptyText, OpaqueId
 from agent_runtime.sessions.schemas.turn import SetNameInteraction
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft, TurnSnapshot
+from agent_runtime.sessions.services.activity import initial_deep_dive_state
 from agent_runtime.sessions.services.message_turns import (
     KNOWN_NAME_CHIP,
     KNOWN_NAME_TEXT,
@@ -23,7 +24,7 @@ from agent_runtime.sessions.services.message_turns import (
     plain_text,
 )
 from agent_runtime.sessions.services.turn_input import display_name_from_reply
-from agent_runtime.sessions.services.turn_response import activity_block
+from agent_runtime.sessions.services.turn_response import activity_block, activity_block_for_state
 from agent_runtime.tools.kit import Call, Ref, RefPorts, Settle, Tool, ToolError
 
 OPEN_STATES = {"collecting_name", "in_progress"}
@@ -65,6 +66,9 @@ def _start(call: Call) -> dict[str, Any]:
     current = phase(call.view)
     if current in OPEN_STATES:
         raise ToolError("assessment_in_progress", phase=current)
+    chosen = next(item for item in call.params.experiences if item.experience_id == call.arguments.experience_id)
+    if chosen.algorithm_profile == DEEP_DIVE_PROFILE and not call.view.parent.display_name:
+        raise ToolError("name_required")
     return {"status": "started"}
 
 
@@ -75,6 +79,12 @@ def _start_detail(params: StartAssessmentParams, state: Any) -> str:
 def _settle_start(s: Settle) -> MessagePlan:
     chosen = next(item for item in s.params.experiences if item.experience_id == s.handoff.arguments.experience_id)
     release = s.persistence.resolve_experience(s.snapshot.parent, chosen.experience_id, chosen.algorithm_profile)
+    if chosen.algorithm_profile == DEEP_DIVE_PROFILE:
+        activity_id = uuid4().hex
+        state = initial_deep_dive_state(release, s.snapshot.parent.display_name)
+        intro = release.content["templates"]["intro"].format(house_name=release.content["house"]["name"])
+        return MessagePlan((*s.blocks, plain_text(intro), activity_block_for_state(activity_id, state)),
+            start=StartPlan(release, chosen.experience_id, chosen.algorithm_profile, activity_id=activity_id))
     start = StartPlan(release, chosen.experience_id, chosen.algorithm_profile)
     name = getattr(s.snapshot, "profile_display_name", None)
     if name:  # FR-PRF-10: offer the saved name; the chip's reply goes through set_name like a typed name
