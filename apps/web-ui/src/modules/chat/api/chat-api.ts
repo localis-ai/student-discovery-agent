@@ -16,11 +16,11 @@ import {
 import type { ChatTransport } from './transport';
 
 /** Activity profile và block UI render được; runtime chọn release/định dạng theo đây (capability negotiation). */
-export const ACCEPTED_ACTIVITY_PROFILES = ['riasec.mean.bounds.v2'];
+export const ACCEPTED_ACTIVITY_PROFILES = ['riasec.mean.bounds.v2', 'riasec.deepdive.mean.v1'];
 export const SUPPORTED_BLOCKS = [
   { type: 'text', schema_versions: [1] },
   { type: 'markdown', schema_versions: [1] },
-  { type: 'assessment_question', schema_versions: [1, 2] },
+  { type: 'assessment_question', schema_versions: [1, 2, 3] },
   { type: 'assessment_clarification', schema_versions: [1, 2] },
   { type: 'personality_card', schema_versions: [1] },
   { type: 'profile_confirmation', schema_versions: [1] },
@@ -73,7 +73,11 @@ export type ChatTurnInput =
       action: 'confirm_profile';
       // expected_profile_revision tùy chọn: block không mang revision hồ sơ, client không tự biết;
       // studio-api phải chấp nhận thiếu (bỏ qua kiểm revision, vẫn kiểm proposal pending/stale).
-      payload: { proposal_id: string; values?: Record<string, unknown>; expected_profile_revision?: number };
+      payload: {
+        proposal_id: string;
+        values?: Record<string, unknown>;
+        expected_profile_revision?: number;
+      };
     })
   | (TurnBase & {
       type: 'interaction';
@@ -88,7 +92,11 @@ export type ChatTurnInput =
   | (TurnBase & {
       type: 'interaction';
       action: 'submit_profile_form';
-      payload: { form_id: string; values: Record<string, unknown>; expected_profile_revision?: number };
+      payload: {
+        form_id: string;
+        values: Record<string, unknown>;
+        expected_profile_revision?: number;
+      };
     })
   | (TurnBase & {
       type: 'interaction';
@@ -118,7 +126,11 @@ export interface ChatApi {
 function toMessageBody(input: ChatTurnInput) {
   const { expected_revision, idempotency_key } = input;
   if (input.type === 'message') {
-    return { expected_revision, idempotency_key, content: [{ type: 'text', text: input.content.text }] };
+    return {
+      expected_revision,
+      idempotency_key,
+      content: [{ type: 'text', text: input.content.text }],
+    };
   }
   const { action, payload } = input;
   // Interaction của hồ sơ/liên hệ không có activity_id: không gửi key này.

@@ -56,17 +56,20 @@ export type AssessmentProgress = z.infer<typeof assessmentProgressSchema>;
  * "Tiến độ 3/6" khi đã biết tổng. Khi engine còn đang quyết định số câu thì chỉ hiện số thứ tự
  * câu đang hỏi ("Câu 4"): dạng "13/12–15" dễ đọc thành vượt quá số câu.
  */
-export function progressLabel(progress: AssessmentProgress): string {
+export function progressLabel(progress: AssessmentProgress, type?: string): string {
   const { min_total: min, max_total: max } = progress;
   const total = progress.total ?? (min && min === max ? min : null);
+  if (type === 'personality_deep_dive' && total) {
+    return `Câu ${Math.min(progress.completed + 1, total)}/${total}`;
+  }
   if (total) return `Tiến độ ${progress.completed}/${total}`;
   return `Câu ${progress.completed + 1}`;
 }
 
-// Câu hỏi/làm rõ có v1 (6 câu) và v2 (adaptive); cùng field, khác progress.
+// Câu hỏi/làm rõ có v1 (6 câu), v2 (adaptive) và v3 (deep dive); cùng field, khác progress.
 const assessmentBlockBase = {
   block_id: idSchema,
-  schema_version: z.union([z.literal(1), z.literal(2)]),
+  schema_version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
 };
 
 export const assessmentQuestionBlockSchema = z
@@ -175,7 +178,9 @@ export const profileConfirmationBlockSchema = z
   })
   .passthrough();
 
-export const profileReviewItemSchema = profileConfirmationFieldSchema.extend({ proposal_id: idSchema });
+export const profileReviewItemSchema = profileConfirmationFieldSchema.extend({
+  proposal_id: idSchema,
+});
 
 export const profileReviewBlockSchema = z
   .object({
