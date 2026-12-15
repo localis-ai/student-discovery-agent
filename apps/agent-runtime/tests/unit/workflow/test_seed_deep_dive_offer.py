@@ -182,3 +182,22 @@ def test_all_deep_profiles_are_shipped_and_llm_is_told_not_to_start_them():
     assert "riasec.deepdive.mean.v1" in SEED["allowed_activity_profiles"]
     picker = next(n for f in SEED["workflow"]["flows"] for n in f["nodes"] if n["id"] == "agent_pick")
     assert "exp_riasec_deep_" in picker["config"]["instructions"]
+
+
+def test_confirming_the_review_while_the_offer_is_open_offers_the_deep_dive_again():
+    run = run_seed(event={"action": "confirm_profile_review"}, conv={"profile_reviewed_steps": ["career_explore"],
+                                                                      "deep_dive_pending": True})
+    assert run.status == "completed", run
+    assert "ev_rv_ok_offer" in run.path and "ev_rv_ok" not in run.path
+    assert "Làm thêm 9 câu" in labels(run) and "Để lúc khác" in labels(run)
+    assert not any(block.type == "contact_invite" for block in run.blocks)
+
+
+def test_a_deep_dive_that_failed_to_open_stops_blocking_the_contact_invite():
+    flow = next(f for f in SEED["workflow"]["flows"] if f["id"] == "bai_kham_pha")
+    nodes = {n["id"]: n for n in flow["nodes"]}
+    error_edge = next(e for e in flow["edges"] if e["source"] == "ks_open" and e["source_handle"] == "error")
+    cleared = nodes[error_edge["target"]]
+    assert cleared["type"] == "assign"
+    assert cleared["config"]["assignments"] == [{"variable": "conv.deep_dive_pending", "operation": "set", "value": False}]
+    assert any(e["source"] == cleared["id"] and e["target"] == "ks_open_err" for e in flow["edges"])

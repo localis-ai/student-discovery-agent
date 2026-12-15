@@ -225,7 +225,7 @@
       "id": "ks_e7",
       "source": "ks_open",
       "source_handle": "error",
-      "target": "ks_open_err"
+      "target": "ks_open_clear"
      },
      {
       "id": "ks_e8",
@@ -268,6 +268,12 @@
       "source": "ks_resolved",
       "source_handle": "next",
       "target": "ks_inv"
+     },
+     {
+      "id": "ks_e7b",
+      "source": "ks_open_clear",
+      "source_handle": "next",
+      "target": "ks_open_err"
      }
     ],
     "entry": "kp_start",
@@ -636,6 +642,19 @@
       "id": "kp_explain_handoff",
       "type": "answer",
       "config": {}
+     },
+     {
+      "id": "ks_open_clear",
+      "type": "assign",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.deep_dive_pending",
+         "operation": "set",
+         "value": false
+        }
+       ]
+      }
      }
     ],
     "title": "Bài khám phá",
@@ -949,6 +968,33 @@
         }
        ]
       }
+     },
+     {
+      "id": "ev_rv_pend",
+      "type": "if_else",
+      "title": "Còn lời mời làm thêm 9 câu?",
+      "config": {
+       "condition": {
+        "var": "conv.deep_dive_pending"
+       }
+      }
+     },
+     {
+      "id": "ev_rv_ok_offer",
+      "type": "answer",
+      "config": {
+       "text": "Xong rồi nè, mình lưu vào hồ sơ của bạn rồi ✓ Bạn muốn làm thêm 9 câu để hiểu kỹ hơn về nhóm tính cách của mình không?",
+       "blocks": [
+        {
+         "type": "suggestions",
+         "items": [
+          "Làm thêm 9 câu",
+          "Để lúc khác",
+          "Học phí các trường"
+         ]
+        }
+       ]
+      }
      }
     ],
     "edges": [
@@ -1015,6 +1061,18 @@
      {
       "id": "ev_rv_house_f",
       "source": "ev_rv_house",
+      "source_handle": "false",
+      "target": "ev_rv_pend"
+     },
+     {
+      "id": "ev_rv_pend_t",
+      "source": "ev_rv_pend",
+      "source_handle": "true",
+      "target": "ev_rv_ok_offer"
+     },
+     {
+      "id": "ev_rv_pend_f",
+      "source": "ev_rv_pend",
       "source_handle": "false",
       "target": "ev_rv_ok"
      }
