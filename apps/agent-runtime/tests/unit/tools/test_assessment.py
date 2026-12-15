@@ -124,6 +124,19 @@ def test_deep_dive_start_settles_directly_to_question_with_preallocated_id(statu
     assert all(getattr(block, "content", None) != AgentTemplates().ask_name for block in plan.blocks)
 
 
+def test_deep_dive_intro_tolerates_braces_and_placeholders():
+    toolbox, view = deep_dive_box(status="completed")
+    outcome = toolbox.call("assessment.start", {"experience_id": "exp_riasec_deep_house_r"})
+    tool = next(item for item in TOOLS if item.name == "assessment.start")
+    params = StartAssessmentParams.model_validate(view.agent.tool("assessment.start").params)
+    pinned = release()
+    pinned.content["templates"]["intro"] = "Chào {display_name}, {house_name} {x} {"
+    ports = SimpleNamespace(resolve_experience=lambda *args: pinned)
+    plan = tool.settle(Settle(outcome.handoff, params, view, (), None, None, ports))
+    assert plan.blocks[0].content.startswith("Chào ") and "Người Kể Chuyện" in plan.blocks[0].content
+    assert "{x} {" in plan.blocks[0].content
+
+
 def test_deep_dive_start_refuses_without_conversation_name_even_when_profile_name_is_known():
     toolbox, _ = deep_dive_box(None)
     assert toolbox.call("assessment.start", {"experience_id": "exp_riasec_deep_house_r"}) == Refused(

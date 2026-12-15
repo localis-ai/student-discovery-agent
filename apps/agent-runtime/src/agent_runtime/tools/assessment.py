@@ -82,7 +82,9 @@ def _settle_start(s: Settle) -> MessagePlan:
     if chosen.algorithm_profile == DEEP_DIVE_PROFILE:
         activity_id = uuid4().hex
         state = initial_deep_dive_state(release, s.snapshot.parent.display_name)
-        intro = release.content["templates"]["intro"].format(house_name=release.content["house"]["name"])
+        intro = (release.content["templates"]["intro"]
+                 .replace("{house_name}", release.content["house"]["name"])
+                 .replace("{display_name}", s.snapshot.parent.display_name))
         return MessagePlan((*s.blocks, plain_text(intro), activity_block_for_state(activity_id, state)),
             start=StartPlan(release, chosen.experience_id, chosen.algorithm_profile, activity_id=activity_id))
     start = StartPlan(release, chosen.experience_id, chosen.algorithm_profile)

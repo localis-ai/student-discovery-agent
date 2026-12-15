@@ -103,3 +103,32 @@ def test_counter_limit_still_precedes_deep_dive_dispatch(handler):
     with pytest.raises(RuntimeSessionError) as caught:
         handler.prepare(snapshot, answer(snapshot))
     assert (caught.value.status, caught.value.code) == (500, "INTERNAL_ERROR")
+
+
+def test_the_result_comes_before_the_chatflow_lead_in_blocks(handler):
+    """The graph's "what next" text, invite and chips must follow the result so the chips stay clickable."""
+    from datetime import datetime, timezone
+
+    from agent_runtime.sessions.services.turn_response import _BLOCK, finalize_turn
+
+    snapshot = answered_up_to(handler, 8)
+    last = answer(snapshot)
+    lead = _BLOCK.validate_python({"block_id": "b" * 32, "type": "text", "schema_version": 1, "content": "Tiếp theo nè"})
+    output = finalize_turn(snapshot, last, handler.prepare(snapshot, last),
+                           datetime(2026, 12, 15, tzinfo=timezone.utc), input_message_id="a" * 32, lead_blocks=(lead,))
+    _, assistant = output.patch.append_messages
+    assert [block.type for block in assistant.blocks] == ["markdown", "text"]
+
+
+def test_a_question_still_follows_its_chatflow_lead_in_blocks(handler):
+    from datetime import datetime, timezone
+
+    from agent_runtime.sessions.services.turn_response import _BLOCK, finalize_turn
+
+    snapshot = answered_up_to(handler, 3)
+    nxt = answer(snapshot)
+    lead = _BLOCK.validate_python({"block_id": "b" * 32, "type": "text", "schema_version": 1, "content": "Ghi nhận"})
+    output = finalize_turn(snapshot, nxt, handler.prepare(snapshot, nxt),
+                           datetime(2026, 12, 15, tzinfo=timezone.utc), input_message_id="a" * 32, lead_blocks=(lead,))
+    _, assistant = output.patch.append_messages
+    assert [block.type for block in assistant.blocks] == ["text", "assessment_question"]

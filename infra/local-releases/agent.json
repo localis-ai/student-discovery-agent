@@ -3550,7 +3550,7 @@
     "name": "deep_dive_pending",
     "type": "boolean",
     "default": false,
-    "description": "?ang ch? l?a ch?n ho?c ho?n t?t b?i chuy?n s?u; t?m d?ng l?i m?i li?n h? t? ??ng."
+    "description": "Đang chờ lựa chọn hoặc hoàn tất bài chuyên sâu; tạm dừng lời mời liên hệ tự động."
    }
   ]
  },

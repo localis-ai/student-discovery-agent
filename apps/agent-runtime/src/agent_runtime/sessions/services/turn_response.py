@@ -106,7 +106,14 @@ def finalize_turn(snapshot: TurnSnapshot, request: SupportedInteraction, draft: 
                 option_id=None if (is_name or is_select_majors) else payload.option_id,
                 major_ids=payload.major_ids if is_select_majors else None))
         # A major selection leaves the activity as it was, so it renders no activity block of its own.
-        assistant_blocks = lead_blocks if is_select_majors else (*lead_blocks, activity_block(activity, draft))
+        if is_select_majors:
+            assistant_blocks = lead_blocks
+        elif draft.completion is not None and isinstance(draft.completion.card, DeepDiveResultData):
+            # The deep-dive result goes first: the graph's follow-up text, invite and chips come after it,
+            # and chips are only clickable on the last block.
+            assistant_blocks = (activity_block(activity, draft), *lead_blocks)
+        else:
+            assistant_blocks = (*lead_blocks, activity_block(activity, draft))
         if not assistant_blocks:
             assistant_blocks = (_BLOCK.validate_python({
                 "block_id": uuid4().hex, "type": "text", "schema_version": 1,
