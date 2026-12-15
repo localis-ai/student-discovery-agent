@@ -29,7 +29,10 @@ export function BlockRenderer({ block, send }: { block: RenderableBlock; send?: 
       return (
         <div className="rounded-2xl border border-border bg-card p-4 shadow-sm dark:border-white/10 dark:bg-edge/40">
           <p className="break-words font-semibold leading-snug">{b.title}</p>
-          <ProgressBar progress={b.progress} />
+          <ProgressBar
+            progress={b.progress}
+            type={b.schema_version === 3 ? 'personality_deep_dive' : undefined}
+          />
         </div>
       );
 
@@ -73,9 +76,11 @@ function IncompatibleNote() {
 }
 
 /** Thanh tiến độ: tổng chưa chốt (adaptive) thì so với `max_total` để không vượt 100%. */
-function ProgressBar({ progress }: { progress: AssessmentProgress }) {
+function ProgressBar({ progress, type }: { progress: AssessmentProgress; type?: string }) {
   const denominator = progress.total ?? progress.max_total ?? null;
-  const percent = denominator ? Math.min(100, Math.round((progress.completed / denominator) * 100)) : null;
+  const percent = denominator
+    ? Math.min(100, Math.round((progress.completed / denominator) * 100))
+    : null;
 
   return (
     <div className="mt-3 flex items-center gap-3">
@@ -88,7 +93,7 @@ function ProgressBar({ progress }: { progress: AssessmentProgress }) {
         </div>
       )}
       <p className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
-        {progressLabel(progress)}
+        {progressLabel(progress, type)}
       </p>
     </div>
   );

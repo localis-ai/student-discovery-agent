@@ -15,6 +15,7 @@ from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.schemas.common import ServiceResponse
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1
 from agent_runtime.sessions.schemas.responses import TurnResponse
+from agent_runtime.sessions.schemas.result import PersonalityCardData
 from agent_runtime.sessions.schemas.turn import (
     ConversationTurnInput,
     SelectMajorsInteraction,
@@ -258,6 +259,8 @@ class TurnService:
         and Product's own reads stay the source of truth.
         """
         if profile is None or response.status != "completed":
+            return
+        if draft.completion is not None and not isinstance(draft.completion.card, PersonalityCardData):
             return
         if isinstance(request, SetNameInteraction) and draft.next_state.display_name:
             self._project("display name", lambda: profile.record_display_name(draft.next_state.display_name))

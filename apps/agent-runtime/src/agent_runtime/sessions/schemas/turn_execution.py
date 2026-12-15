@@ -5,7 +5,7 @@ from .activity import ActivityAnswer, ActivityRecord, ActivityState
 from .common import ContractModel, OpaqueId, PositiveRevision
 from .conversation import ConversationRecord
 from .release import ValidatedRelease
-from .result import PersonalityCardData, ResultEvidence, ShareCard
+from .result import DeepDiveEvidence, DeepDiveResultData, NoShare, PersonalityCardData, ResultEvidence, ShareCard
 
 
 class TurnSnapshot(ContractModel):
@@ -19,7 +19,7 @@ class TurnSnapshot(ContractModel):
 class CompletionContext(ContractModel):
     snapshot: TurnSnapshot
     answers: tuple[ActivityAnswer, ...]
-    selection: SelectionResult
+    selection: SelectionResult | None = None
     next_activity_revision: PositiveRevision
 
 
@@ -28,9 +28,9 @@ class CompletionBundle(ContractModel):
     result_id: OpaqueId
     result_revision: PositiveRevision
     source_activity_revision: PositiveRevision
-    card: PersonalityCardData
-    share: ShareCard
-    evidence: ResultEvidence
+    card: PersonalityCardData | DeepDiveResultData
+    share: ShareCard | NoShare
+    evidence: ResultEvidence | DeepDiveEvidence
 
 
 class TurnDraft(ContractModel):

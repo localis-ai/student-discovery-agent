@@ -104,6 +104,7 @@ components:
           enum:
             - personality_assessment
             - personality_assessment_adaptive
+            - personality_deep_dive
         result_revision:
           type: integer
           minimum: 1
@@ -121,7 +122,9 @@ components:
           format: date-time
           pattern: Z$
         data:
-          $ref: ../schemas/typed-blocks.yaml#/components/schemas/PersonalityCardData
+          oneOf:
+            - $ref: ../schemas/typed-blocks.yaml#/components/schemas/PersonalityCardData
+            - $ref: '#/components/schemas/DeepDiveResultData'
       required:
         - result_id
         - schema_version
@@ -137,8 +140,23 @@ components:
       description: |-
         Profile đề xuất: result snapshot immutable, mỗi lần tính lại có result_id mới; result_revision là số thế hệ tăng theo activity.
         ID cũ không bị ghi đè. Edit làm invalidated snapshot trước; public latest result/share không trả nó như valid.
-        Conversation revision đổi vì chat chung không tự làm result stale. Không trả internal scores/evidence/credentials ra public API.
+        General chat does not invalidate results. Deep-dive data exposes rating_sum/item_count/mean/level; internal scoring evidence and credentials remain private.
         Lựa chọn versioning này theo khuyến nghị proposal, vẫn là quyết định cần baseline trước implementation.
+    DeepDiveResultData:
+      type: object
+      properties:
+        kind: {type: string, enum: [deep_dive]}
+        display_name: {type: string, minLength: 1}
+        house_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        house_name: {type: string, minLength: 1}
+        rating_sum: {type: integer}
+        item_count: {type: integer}
+        mean: {type: number}
+        level: {type: string, enum: [low, medium, high]}
+        message: {type: string, minLength: 1, maxLength: 4000}
+        is_demo: {type: boolean}
+      required: [kind, display_name, house_id, house_name, rating_sum, item_count, mean, level, message, is_demo]
+      additionalProperties: true
     ActivityResultEnvelope:
       oneOf:
         - allOf:

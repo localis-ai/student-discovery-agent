@@ -770,12 +770,283 @@ components:
           required:
           - status
           additionalProperties: true
+    AssessmentProgressDeepDive:
+      type: object
+      properties:
+        completed: {type: integer, minimum: 0, maximum: 9}
+        total: {type: integer, enum: [9]}
+      required: [completed, total]
+      additionalProperties: true
+    ActivityAnswerDeepDive:
+      type: object
+      properties:
+        answer_id:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+        question_id:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+        option_id:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+        ordinal:
+          type: integer
+          minimum: 1
+          maximum: 9
+        accepted_activity_revision:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        source:
+          type: string
+          enum:
+          - option
+          - text_mapping
+          - text_confirmation
+          - edit_option
+        question:
+          $ref: '#/components/schemas/AssessmentQuestion'
+      required:
+      - answer_id
+      - question_id
+      - option_id
+      - ordinal
+      - accepted_activity_revision
+      - source
+      - question
+      additionalProperties: true
+    ActivityViewV3:
+      description: Fixed nine-question deep dive using the existing conversation name; never collects a name.
+      allOf:
+      - type: object
+        properties:
+          id:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+          conversation_id:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+          type:
+            type: string
+            enum:
+            - personality_deep_dive
+          schema_version:
+            type: integer
+            enum:
+            - 3
+          experience_id:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+          experience_release_id:
+            type: string
+            minLength: 1
+            pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+          definition_hash:
+            type: string
+            pattern: ^sha256:[a-f0-9]{64}$
+          status:
+            type: string
+            enum:
+            - in_progress
+            - completed
+            - ended
+            - expired
+          revision:
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          display_name:
+            type: string
+            minLength: 1
+            format: normalized-display-name
+            description: Tên đã chuẩn hóa NFC/khoảng trắng, không digit/emoji; giới hạn còn chờ policy.
+          progress:
+            $ref: '#/components/schemas/AssessmentProgressDeepDive'
+          current_question:
+            anyOf:
+            - $ref: '#/components/schemas/AssessmentQuestion'
+            - type: object
+              nullable: true
+              enum:
+              - null
+          clarification:
+            anyOf:
+            - $ref: '#/components/schemas/ActivityClarification'
+            - type: object
+              nullable: true
+              enum:
+              - null
+          answers:
+            type: array
+            items:
+              $ref: '#/components/schemas/ActivityAnswerDeepDive'
+            maxItems: 9
+          result:
+            anyOf:
+            - $ref: '#/components/schemas/ActivityResultRef'
+            - type: object
+              nullable: true
+              enum:
+              - null
+          is_demo:
+            type: boolean
+          created_at:
+            type: string
+            format: date-time
+            pattern: Z$
+          expires_at:
+            type: string
+            format: date-time
+            pattern: Z$
+            nullable: true
+          house_id:
+            type: string
+            pattern: ^house_[riasec]$
+          algorithm_profile:
+            type: string
+            enum:
+            - riasec.deepdive.mean.v1
+        required:
+        - id
+        - conversation_id
+        - type
+        - schema_version
+        - experience_id
+        - experience_release_id
+        - definition_hash
+        - status
+        - revision
+        - display_name
+        - progress
+        - current_question
+        - clarification
+        - answers
+        - result
+        - is_demo
+        - created_at
+        - expires_at
+        - algorithm_profile
+        - house_id
+        additionalProperties: true
+      - oneOf:
+        - type: object
+          properties:
+            status:
+              type: string
+              enum:
+              - in_progress
+            display_name:
+              type: string
+              minLength: 1
+              format: normalized-display-name
+              description: Tên đã chuẩn hóa NFC/khoảng trắng, không digit/emoji; giới hạn còn chờ policy.
+            current_question:
+              $ref: '#/components/schemas/AssessmentQuestion'
+            result:
+              type: object
+              nullable: true
+              enum:
+              - null
+            progress:
+              type: object
+              properties:
+                completed:
+                  type: integer
+                  minimum: 0
+                  maximum: 8
+              required:
+              - completed
+              additionalProperties: true
+          required:
+          - status
+          additionalProperties: true
+        - type: object
+          properties:
+            status:
+              type: string
+              enum:
+              - completed
+            display_name:
+              type: string
+              minLength: 1
+              format: normalized-display-name
+              description: Tên đã chuẩn hóa NFC/khoảng trắng, không digit/emoji; giới hạn còn chờ policy.
+            current_question:
+              type: object
+              nullable: true
+              enum:
+              - null
+            clarification:
+              type: object
+              nullable: true
+              enum:
+              - null
+            result:
+              $ref: '#/components/schemas/ActivityResultRef'
+            answers:
+              type: array
+              minItems: 9
+              maxItems: 9
+            progress:
+              type: object
+              properties:
+                completed:
+                  type: integer
+                  minimum: 9
+                  maximum: 9
+              required:
+              - completed
+              additionalProperties: true
+          required:
+          - status
+          additionalProperties: true
+        - type: object
+          properties:
+            status:
+              type: string
+              enum:
+              - ended
+              - expired
+            current_question:
+              type: object
+              nullable: true
+              enum:
+              - null
+            clarification:
+              type: object
+              nullable: true
+              enum:
+              - null
+          required:
+          - status
+          additionalProperties: true
+      - anyOf:
+        - type: object
+          properties:
+            result: {type: object, nullable: true, enum: [null]}
+        - type: object
+          properties:
+            result:
+              $ref: '#/components/schemas/ActivityResultRef'
+            progress:
+              type: object
+              properties:
+                completed: {type: integer, enum: [9]}
+            answers: {type: array, minItems: 9, maxItems: 9}
     ActivityView:
       oneOf:
       - $ref: '#/components/schemas/ActivityViewV1'
       - $ref: '#/components/schemas/ActivityViewV2'
+      - $ref: '#/components/schemas/ActivityViewV3'
       discriminator:
         propertyName: type
         mapping:
           personality_assessment: '#/components/schemas/ActivityViewV1'
           personality_assessment_adaptive: '#/components/schemas/ActivityViewV2'
+          personality_deep_dive: '#/components/schemas/ActivityViewV3'

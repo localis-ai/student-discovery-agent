@@ -21,6 +21,36 @@
       "label": "Bài khám phá tính cách",
       "experience_id": "exp_riasec",
       "algorithm_profile": "riasec.mean.bounds.v2"
+     },
+     {
+      "label": "Bài chuyên sâu nhóm Thực tế",
+      "experience_id": "exp_riasec_deep_house_r",
+      "algorithm_profile": "riasec.deepdive.mean.v1"
+     },
+     {
+      "label": "Bài chuyên sâu nhóm Nghiên cứu",
+      "experience_id": "exp_riasec_deep_house_i",
+      "algorithm_profile": "riasec.deepdive.mean.v1"
+     },
+     {
+      "label": "Bài chuyên sâu nhóm Nghệ thuật",
+      "experience_id": "exp_riasec_deep_house_a",
+      "algorithm_profile": "riasec.deepdive.mean.v1"
+     },
+     {
+      "label": "Bài chuyên sâu nhóm Xã hội",
+      "experience_id": "exp_riasec_deep_house_s",
+      "algorithm_profile": "riasec.deepdive.mean.v1"
+     },
+     {
+      "label": "Bài chuyên sâu nhóm Kinh doanh",
+      "experience_id": "exp_riasec_deep_house_e",
+      "algorithm_profile": "riasec.deepdive.mean.v1"
+     },
+     {
+      "label": "Bài chuyên sâu nhóm Nề nếp",
+      "experience_id": "exp_riasec_deep_house_c",
+      "algorithm_profile": "riasec.deepdive.mean.v1"
      }
     ]
    },
@@ -68,6 +98,667 @@
  },
  "workflow": {
   "flows": [
+   {
+    "id": "bai_kham_pha",
+    "edges": [
+     {
+      "id": "kp_e1",
+      "source": "kp_start",
+      "target": "ks_route",
+      "source_handle": "next"
+     },
+     {
+      "id": "kp_e2",
+      "source": "kp_is_result",
+      "target": "kp_explain",
+      "source_handle": "true"
+     },
+     {
+      "id": "kp_e3",
+      "source": "kp_explain",
+      "target": "kp_rv",
+      "source_handle": "success"
+     },
+     {
+      "id": "kp_e4",
+      "source": "kp_explain",
+      "target": "kp_explain_handoff",
+      "source_handle": "handoff"
+     },
+     {
+      "id": "kp_e5",
+      "source": "kp_explain",
+      "target": "kp_error",
+      "source_handle": "error"
+     },
+     {
+      "id": "kp_e7",
+      "source": "kp_set",
+      "target": "kp_next",
+      "source_handle": "next"
+     },
+     {
+      "id": "kp_e6",
+      "source": "kp_is_result",
+      "target": "kp_is_done",
+      "source_handle": "false"
+     },
+     {
+      "id": "kp_e8",
+      "source": "kp_is_done",
+      "target": "kp_done",
+      "source_handle": "true"
+     },
+     {
+      "id": "kp_e9",
+      "source": "kp_is_done",
+      "target": "kp_set",
+      "source_handle": "false"
+     },
+     {
+      "id": "kp_is_name_true",
+      "source": "kp_is_name",
+      "source_handle": "true",
+      "target": "kp_name"
+     },
+     {
+      "id": "kp_is_name_false",
+      "source": "kp_is_name",
+      "source_handle": "false",
+      "target": "kp_is_result"
+     },
+     {
+      "id": "kp_name_success",
+      "source": "kp_name",
+      "source_handle": "success",
+      "target": "kp_name_ok"
+     },
+     {
+      "id": "kp_name_error",
+      "source": "kp_name",
+      "source_handle": "error",
+      "target": "kp_name_err"
+     },
+     {
+      "id": "kp_rv_shown",
+      "source": "kp_rv",
+      "source_handle": "shown",
+      "target": "kp_pending"
+     },
+     {
+      "id": "kp_rv_none",
+      "source": "kp_rv",
+      "source_handle": "none",
+      "target": "kp_pending"
+     },
+     {
+      "id": "ks_e2",
+      "source": "ks_done",
+      "source_handle": "true",
+      "target": "ks_resolved"
+     },
+     {
+      "id": "ks_e3",
+      "source": "ks_done",
+      "source_handle": "false",
+      "target": "ks_yes"
+     },
+     {
+      "id": "ks_e4",
+      "source": "ks_yes",
+      "source_handle": "true",
+      "target": "ks_pending"
+     },
+     {
+      "id": "ks_e5",
+      "source": "ks_yes",
+      "source_handle": "false",
+      "target": "ks_resolved"
+     },
+     {
+      "id": "ks_e6",
+      "source": "ks_open",
+      "source_handle": "success",
+      "target": "ks_opened"
+     },
+     {
+      "id": "ks_e7",
+      "source": "ks_open",
+      "source_handle": "error",
+      "target": "ks_open_clear"
+     },
+     {
+      "id": "ks_e8",
+      "source": "ks_inv",
+      "source_handle": "shown",
+      "target": "ks_later"
+     },
+     {
+      "id": "ks_e9",
+      "source": "ks_inv",
+      "source_handle": "denied",
+      "target": "ks_later"
+     },
+     {
+      "id": "ks_route_yes",
+      "source": "ks_route",
+      "source_handle": "true",
+      "target": "ks_done"
+     },
+     {
+      "id": "ks_route_no",
+      "source": "ks_route",
+      "source_handle": "false",
+      "target": "kp_is_name"
+     },
+     {
+      "id": "kp_pending_next",
+      "source": "kp_pending",
+      "source_handle": "next",
+      "target": "kp_result_reply"
+     },
+     {
+      "id": "ks_pending_next",
+      "source": "ks_pending",
+      "source_handle": "next",
+      "target": "ks_open"
+     },
+     {
+      "id": "ks_resolved_next",
+      "source": "ks_resolved",
+      "source_handle": "next",
+      "target": "ks_inv"
+     },
+     {
+      "id": "ks_e7b",
+      "source": "ks_open_clear",
+      "source_handle": "next",
+      "target": "ks_open_err"
+     }
+    ],
+    "entry": "kp_start",
+    "nodes": [
+     {
+      "id": "kp_start",
+      "type": "start",
+      "config": {}
+     },
+     {
+      "id": "kp_is_name",
+      "type": "if_else",
+      "config": {
+       "condition": {
+        "and": [
+         {
+          "==": [
+           {
+            "var": "sys.activity_status"
+           },
+           "collecting_name"
+          ]
+         },
+         {
+          "missing": [
+           "sys.interaction"
+          ]
+         },
+         {
+          "!": [
+           {
+            "missing": [
+             "sys.typed_name"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "kp_name",
+      "type": "tool",
+      "config": {
+       "tool": "assessment.set_name",
+       "arguments": {
+        "display_name": "{{sys.typed_name}}"
+       }
+      }
+     },
+     {
+      "id": "kp_is_result",
+      "type": "if_else",
+      "config": {
+       "condition": {
+        "and": [
+         {
+          "==": [
+           {
+            "var": "sys.interaction_outcome"
+           },
+           "explain_requested"
+          ]
+         },
+         {
+          "!": {
+           "missing": [
+            "result.house_id"
+           ]
+          }
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "kp_explain",
+      "type": "agent",
+      "config": {
+       "tools": [
+        "result.explain",
+        "knowledge.search"
+       ],
+       "instructions": "Nhiệm vụ: giải thích kết quả bài khám phá cho bạn vừa làm xong. LÀM THEO ĐÚNG THỨ TỰ: Bước 1: gọi result.explain để đọc kết quả. Bước 2: gọi knowledge.search 1–2 lần (gộp các nhóm ngành của kết quả vào cùng một truy vấn) để tìm ngành và trường cụ thể ở bên mình. KHÔNG viết câu trả lời trước khi xong hai bước này. Bước 3: viết ngắn gọn, thân thiện, ĐÚNG theo result.explain, gọi tên bạn, theo thứ tự: (a) nhóm tính cách nổi bật theo mô hình Holland: nêu đúng tên nhóm trong kết quả kèm nhóm Holland tương ứng (Người Thực Hành = Realistic, Người Nghiên Cứu hay Người Giải Mã = Investigative, Người Sáng Tạo = Artistic; nhóm khác thì đối chiếu theo mô tả của kết quả, không chắc thì chỉ nêu tên nhóm) và một câu giải thích dễ hiểu; (b) điểm mạnh và đặc điểm của bạn; (c) xu hướng nghề phù hợp; (d) 2–3 ngành cụ thể kèm tên trường có trong kết quả tìm kiếm và lý do hợp với nhóm này. Không có ngành phù hợp trong dữ liệu thì nói rõ và gợi ý ngành gần nhất có trong dữ liệu. Cuối cùng hỏi một câu mở để đi tiếp (muốn xem học phí hay cơ hội việc làm của ngành nào).",
+       "max_tool_steps": 5
+      }
+     },
+     {
+      "id": "kp_result_reply",
+      "type": "answer",
+      "config": {
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Học phí các trường",
+          "Cơ hội việc làm",
+          "Làm thêm 9 câu",
+          "Để lúc khác"
+         ]
+        }
+       ],
+       "text": "Bài vừa rồi chỉ mang tính sơ bộ. Nếu bạn muốn tìm hiểu kỹ hơn về nhóm tính cách của mình, bạn có thể làm thêm 9 câu hoặc để lúc khác nhé."
+      }
+     },
+     {
+      "id": "kp_error",
+      "type": "answer",
+      "config": {
+       "text": "Mình chưa đọc được kết quả lúc này, bạn thử lại sau ít phút nha."
+      }
+     },
+     {
+      "id": "kp_is_done",
+      "type": "if_else",
+      "config": {
+       "condition": {
+        "==": [
+         {
+          "var": "sys.interaction_outcome"
+         },
+         "assessment_completed"
+        ]
+       }
+      }
+     },
+     {
+      "id": "kp_done",
+      "type": "answer",
+      "config": {
+       "text": "🎉 Xong rồi nè! Kết quả của bạn đây, để mình giải thích cho nghe nha."
+      }
+     },
+     {
+      "id": "kp_set",
+      "type": "assign",
+      "config": {
+       "assignments": [
+        {
+         "value": "assessment",
+         "variable": "conv.stage",
+         "operation": "set"
+        }
+       ]
+      }
+     },
+     {
+      "id": "kp_next",
+      "type": "answer",
+      "config": {}
+     },
+     {
+      "id": "kp_name_ok",
+      "type": "answer",
+      "config": {}
+     },
+     {
+      "id": "kp_name_err",
+      "type": "answer",
+      "config": {
+       "text": "Tên chỉ gồm chữ cái và khoảng trắng thôi nha, bạn gõ lại tên giúp mình nhé 😊"
+      }
+     },
+     {
+      "id": "kp_rv",
+      "type": "profile_review",
+      "title": "Xác nhận hồ sơ sau kết quả bài khám phá",
+      "config": {
+       "step": "career_explore",
+       "lead": "Để gợi ý ngành và trường sát với bạn hơn, bạn xem mình nhớ đúng chưa nha 👇"
+      }
+     },
+     {
+      "id": "ks_done",
+      "type": "if_else",
+      "config": {
+       "condition": {
+        "and": [
+         {
+          "==": [
+           {
+            "var": "sys.interaction_outcome"
+           },
+           "assessment_completed"
+          ]
+         },
+         {
+          "missing": [
+           "result.house_id"
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "ks_yes",
+      "type": "if_else",
+      "config": {
+       "condition": {
+        "==": [
+         {
+          "var": "sys.query"
+         },
+         "Làm thêm 9 câu"
+        ]
+       }
+      }
+     },
+     {
+      "id": "ks_open",
+      "type": "tool",
+      "config": {
+       "tool": "assessment.start",
+       "arguments": {
+        "experience_id": "exp_riasec_deep_{{result.house_id}}"
+       }
+      }
+     },
+     {
+      "id": "ks_opened",
+      "type": "answer",
+      "config": {}
+     },
+     {
+      "id": "ks_open_err",
+      "type": "answer",
+      "config": {
+       "text": "Mình chưa mở được phần này lúc này, bạn thử lại sau ít phút nha."
+      }
+     },
+     {
+      "id": "ks_inv",
+      "type": "contact_invite",
+      "title": "Mời để lại liên hệ",
+      "config": {
+       "trigger": "assessment_completed",
+       "benefit": "Kết quả này được tính tự động từ câu trả lời của bạn nên chỉ mang tính tham khảo. Nếu bạn để lại số điện thoại, tư vấn viên IHRD sẽ liên hệ để cùng bạn xem kỹ kết quả và gợi ý ngành, trường phù hợp hơn."
+      }
+     },
+     {
+      "id": "ks_later",
+      "type": "answer",
+      "config": {
+       "text": "Bạn muốn tìm hiểu gì tiếp nè?",
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Học phí các trường",
+          "Cơ hội việc làm",
+          "Chọn ngành phù hợp"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "ks_route",
+      "type": "if_else",
+      "config": {
+       "condition": {
+        "and": [
+         {
+          "==": [
+           {
+            "var": "sys.activity_status"
+           },
+           "completed"
+          ]
+         },
+         {
+          "or": [
+           {
+            "and": [
+             {
+              "==": [
+               {
+                "var": "sys.interaction_outcome"
+               },
+               "assessment_completed"
+              ]
+             },
+             {
+              "missing": [
+               "result.house_id"
+              ]
+             }
+            ]
+           },
+           {
+            "and": [
+             {
+              "!": {
+               "missing": [
+                "result.house_id"
+               ]
+              }
+             },
+             {
+              "in": [
+               {
+                "var": "sys.query"
+               },
+               [
+                "Làm thêm 9 câu",
+                "Để lúc khác"
+               ]
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "kp_pending",
+      "type": "assign",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.deep_dive_pending",
+         "operation": "set",
+         "value": true
+        }
+       ]
+      }
+     },
+     {
+      "id": "ks_pending",
+      "type": "assign",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.deep_dive_pending",
+         "operation": "set",
+         "value": true
+        }
+       ]
+      }
+     },
+     {
+      "id": "ks_resolved",
+      "type": "assign",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.deep_dive_pending",
+         "operation": "set",
+         "value": false
+        }
+       ]
+      }
+     },
+     {
+      "id": "kp_explain_handoff",
+      "type": "answer",
+      "config": {}
+     },
+     {
+      "id": "ks_open_clear",
+      "type": "assign",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.deep_dive_pending",
+         "operation": "set",
+         "value": false
+        }
+       ]
+      }
+     }
+    ],
+    "title": "Bài khám phá",
+    "trigger": {
+     "or": [
+      {
+       "and": [
+        {
+         "==": [
+          {
+           "var": "sys.activity_status"
+          },
+          "completed"
+         ]
+        },
+        {
+         "or": [
+          {
+           "and": [
+            {
+             "==": [
+              {
+               "var": "sys.interaction_outcome"
+              },
+              "assessment_completed"
+             ]
+            },
+            {
+             "missing": [
+              "result.house_id"
+             ]
+            }
+           ]
+          },
+          {
+           "and": [
+            {
+             "!": {
+              "missing": [
+               "result.house_id"
+              ]
+             }
+            },
+            {
+             "in": [
+              {
+               "var": "sys.query"
+              },
+              [
+               "Làm thêm 9 câu",
+               "Để lúc khác"
+              ]
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "or": [
+        {
+         "!=": [
+          {
+           "var": "sys.interaction_outcome"
+          },
+          "none"
+         ]
+        },
+        {
+         "and": [
+          {
+           "==": [
+            {
+             "var": "sys.activity_status"
+            },
+            "collecting_name"
+           ]
+          },
+          {
+           "missing": [
+            "sys.interaction"
+           ]
+          },
+          {
+           "!": [
+            {
+             "missing": [
+              "sys.typed_name"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "examples": [],
+    "routable": false,
+    "description": "Lượt học sinh bấm nút trong bài khám phá (nhập tên, chọn đáp án, xem kết quả) hoặc gõ đúng một cái tên khi bài đang chờ tên."
+   },
    {
     "id": "su_kien_ho_so",
     "entry": "ev_start",
@@ -236,43 +927,6 @@
       }
      },
      {
-      "id": "ev_rv_kp",
-      "type": "if_else",
-      "title": "Vừa xác nhận bảng sau bài khám phá?",
-      "config": {
-       "condition": {
-        "in": [
-         "career_explore",
-         {
-          "var": "conv.profile_reviewed_steps"
-         }
-        ]
-       }
-      }
-     },
-     {
-      "id": "ev_rv_inv",
-      "type": "contact_invite",
-      "title": "Mời để lại liên hệ sau khi xác nhận hồ sơ",
-      "config": {
-       "trigger": "assessment_completed",
-       "benefit": "Kết quả này được tính tự động từ câu trả lời của bạn nên chỉ mang tính tham khảo. Nếu bạn để lại số điện thoại, tư vấn viên IHRD sẽ liên hệ để cùng bạn xem kỹ kết quả và gợi ý ngành, trường phù hợp hơn."
-      }
-     },
-     {
-      "id": "ev_rv_ok_inv",
-      "type": "answer",
-      "title": "Đã lưu, mời liên hệ",
-      "config": {
-       "text": "Xong rồi nè, mình lưu vào hồ sơ của bạn rồi ✓ Muốn tư vấn viên IHRD gửi bạn phân tích kết quả chi tiết thì để lại liên hệ ngay dưới đây nha 😊",
-       "blocks": [
-        {
-         "type": "upstream"
-        }
-       ]
-      }
-     },
-     {
       "id": "ev_rv_house",
       "type": "if_else",
       "title": "Chưa làm bài khám phá?",
@@ -310,6 +964,33 @@
           "Làm bài khám phá",
           "Học phí các trường",
           "Gặp tư vấn viên"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "ev_rv_pend",
+      "type": "if_else",
+      "title": "Còn lời mời làm thêm 9 câu?",
+      "config": {
+       "condition": {
+        "var": "conv.deep_dive_pending"
+       }
+      }
+     },
+     {
+      "id": "ev_rv_ok_offer",
+      "type": "answer",
+      "config": {
+       "text": "Xong rồi nè, mình lưu vào hồ sơ của bạn rồi ✓ Bạn muốn làm thêm 9 câu để hiểu kỹ hơn về nhóm tính cách của mình không?",
+       "blocks": [
+        {
+         "type": "suggestions",
+         "items": [
+          "Làm thêm 9 câu",
+          "Để lúc khác",
+          "Học phí các trường"
          ]
         }
        ]
@@ -363,37 +1044,13 @@
       "id": "ev_rv_true",
       "source": "ev_rv",
       "source_handle": "true",
-      "target": "ev_rv_kp"
+      "target": "ev_rv_house"
      },
      {
       "id": "ev_rv_false",
       "source": "ev_rv",
       "source_handle": "false",
       "target": "ev_ok"
-     },
-     {
-      "id": "ev_rv_kp_t",
-      "source": "ev_rv_kp",
-      "source_handle": "true",
-      "target": "ev_rv_inv"
-     },
-     {
-      "id": "ev_rv_kp_f",
-      "source": "ev_rv_kp",
-      "source_handle": "false",
-      "target": "ev_rv_house"
-     },
-     {
-      "id": "ev_rv_inv_s",
-      "source": "ev_rv_inv",
-      "source_handle": "shown",
-      "target": "ev_rv_ok_inv"
-     },
-     {
-      "id": "ev_rv_inv_d",
-      "source": "ev_rv_inv",
-      "source_handle": "denied",
-      "target": "ev_rv_house"
      },
      {
       "id": "ev_rv_house_t",
@@ -404,6 +1061,18 @@
      {
       "id": "ev_rv_house_f",
       "source": "ev_rv_house",
+      "source_handle": "false",
+      "target": "ev_rv_pend"
+     },
+     {
+      "id": "ev_rv_pend_t",
+      "source": "ev_rv_pend",
+      "source_handle": "true",
+      "target": "ev_rv_ok_offer"
+     },
+     {
+      "id": "ev_rv_pend_f",
+      "source": "ev_rv_pend",
       "source_handle": "false",
       "target": "ev_rv_ok"
      }
@@ -874,11 +1543,20 @@
       "title": "Đủ 4 lượt mới mời để lại liên hệ",
       "config": {
        "condition": {
-        ">=": [
+        "and": [
          {
-          "var": "sys.turn_index"
+          ">=": [
+           {
+            "var": "sys.turn_index"
+           },
+           4
+          ]
          },
-         4
+         {
+          "!": {
+           "var": "conv.deep_dive_pending"
+          }
+         }
         ]
        }
       }
@@ -1320,11 +1998,20 @@
       "title": "Đủ 4 lượt mới mời để lại liên hệ",
       "config": {
        "condition": {
-        ">=": [
+        "and": [
          {
-          "var": "sys.turn_index"
+          ">=": [
+           {
+            "var": "sys.turn_index"
+           },
+           4
+          ]
          },
-         4
+         {
+          "!": {
+           "var": "conv.deep_dive_pending"
+          }
+         }
         ]
        }
       }
@@ -1740,11 +2427,20 @@
       "title": "Đủ 4 lượt mới mời để lại liên hệ",
       "config": {
        "condition": {
-        ">=": [
+        "and": [
          {
-          "var": "sys.turn_index"
+          ">=": [
+           {
+            "var": "sys.turn_index"
+           },
+           4
+          ]
          },
-         4
+         {
+          "!": {
+           "var": "conv.deep_dive_pending"
+          }
+         }
         ]
        }
       }
@@ -1964,7 +2660,7 @@
         "assessment.start",
         "knowledge.search"
        ],
-       "instructions": "Nhiệm vụ: giúp bạn chọn ngành. Nếu học sinh muốn làm bài khám phá, bấm 'Làm bài khám phá' hoặc 'Mình chưa biết nữa', hoặc chưa biết nên chọn ngành nào: viết 2–3 câu giới thiệu ngắn, vui, như đang rủ bạn làm trò chơi tìm bản thân: Holland (RIASEC) là mô hình định hướng nghề được dùng rộng rãi trên thế giới, chia sở thích và thế mạnh thành 6 nhóm; bài có khoảng 15 câu ngắn, không có đúng hay sai, cứ chọn điều giống mình nhất; làm xong bạn biết mình hợp nhóm ngành nào, không chấm điểm gì cả. Sau đó GỌI assessment.start ngay trong cùng lượt này, không hỏi lại 'bạn muốn bắt đầu chưa'. Hỏi về chính bài khám phá (có chính xác không, để làm gì): trả lời từ hiểu biết về mô hình Holland, nói thẳng đây là gợi ý để tham khảo chứ không phải kết luận tuyệt đối, không cần tra knowledge.search, rồi rủ làm tiếp. Nếu học sinh nói 'tiếp tục bài', 'làm tiếp': KHÔNG tra knowledge.search, KHÔNG giới thiệu lại, chỉ rủ một câu ngắn rồi gọi assessment.start để hiện lại câu đang làm dở. Nếu học sinh nêu một ngành cụ thể: tra knowledge.search để nói ngành đó học ở trường nào, học phí, thời gian học theo đối tượng của bạn, rồi rủ làm bài khám phá nếu bạn còn phân vân.",
+       "instructions": "Nhiệm vụ: giúp bạn chọn ngành. Nếu học sinh muốn làm bài khám phá, bấm 'Làm bài khám phá' hoặc 'Mình chưa biết nữa', hoặc chưa biết nên chọn ngành nào: viết 2–3 câu giới thiệu ngắn, vui, như đang rủ bạn làm trò chơi tìm bản thân: Holland (RIASEC) là mô hình định hướng nghề được dùng rộng rãi trên thế giới, chia sở thích và thế mạnh thành 6 nhóm; bài có khoảng 15 câu ngắn, không có đúng hay sai, cứ chọn điều giống mình nhất; làm xong bạn biết mình hợp nhóm ngành nào, không chấm điểm gì cả. Sau đó GỌI assessment.start ngay trong cùng lượt này, không hỏi lại 'bạn muốn bắt đầu chưa'. Hỏi về chính bài khám phá (có chính xác không, để làm gì): trả lời từ hiểu biết về mô hình Holland, nói thẳng đây là gợi ý để tham khảo chứ không phải kết luận tuyệt đối, không cần tra knowledge.search, rồi rủ làm tiếp. Nếu học sinh nói 'tiếp tục bài', 'làm tiếp': KHÔNG tra knowledge.search, KHÔNG giới thiệu lại, chỉ rủ một câu ngắn rồi gọi assessment.start để hiện lại câu đang làm dở. Nếu học sinh nêu một ngành cụ thể: tra knowledge.search để nói ngành đó học ở trường nào, học phí, thời gian học theo đối tượng của bạn, rồi rủ làm bài khám phá nếu bạn còn phân vân. Chỉ mở bài exp_riasec; các bài exp_riasec_deep_* do hệ thống tự mở sau bài khám phá, không tự mở.",
        "max_tool_steps": 3
       }
      },
@@ -2591,325 +3287,6 @@
     "description": "Học sinh chia sẻ mục tiêu, mong muốn, sở thích hoặc nỗi băn khoăn về việc học (ví dụ trả lời câu hỏi mong muốn khi học đại học); cần tư vấn, định hướng cá nhân."
    },
    {
-    "id": "bai_kham_pha",
-    "edges": [
-     {
-      "id": "kp_e1",
-      "source": "kp_start",
-      "target": "kp_is_name",
-      "source_handle": "next"
-     },
-     {
-      "id": "kp_e2",
-      "source": "kp_is_result",
-      "target": "kp_explain",
-      "source_handle": "true"
-     },
-     {
-      "id": "kp_e3",
-      "source": "kp_explain",
-      "target": "kp_rv",
-      "source_handle": "success"
-     },
-     {
-      "id": "kp_e4",
-      "source": "kp_explain",
-      "target": "kp_result_reply",
-      "source_handle": "handoff"
-     },
-     {
-      "id": "kp_e5",
-      "source": "kp_explain",
-      "target": "kp_error",
-      "source_handle": "error"
-     },
-     {
-      "id": "kp_e7",
-      "source": "kp_set",
-      "target": "kp_next",
-      "source_handle": "next"
-     },
-     {
-      "id": "kp_e6",
-      "source": "kp_is_result",
-      "target": "kp_is_done",
-      "source_handle": "false"
-     },
-     {
-      "id": "kp_e8",
-      "source": "kp_is_done",
-      "target": "kp_done",
-      "source_handle": "true"
-     },
-     {
-      "id": "kp_e9",
-      "source": "kp_is_done",
-      "target": "kp_set",
-      "source_handle": "false"
-     },
-     {
-      "id": "kp_inv_shown",
-      "source": "kp_inv",
-      "source_handle": "shown",
-      "target": "kp_result_reply"
-     },
-     {
-      "id": "kp_inv_denied",
-      "source": "kp_inv",
-      "source_handle": "denied",
-      "target": "kp_result_reply"
-     },
-     {
-      "id": "kp_is_name_true",
-      "source": "kp_is_name",
-      "source_handle": "true",
-      "target": "kp_name"
-     },
-     {
-      "id": "kp_is_name_false",
-      "source": "kp_is_name",
-      "source_handle": "false",
-      "target": "kp_is_result"
-     },
-     {
-      "id": "kp_name_success",
-      "source": "kp_name",
-      "source_handle": "success",
-      "target": "kp_name_ok"
-     },
-     {
-      "id": "kp_name_error",
-      "source": "kp_name",
-      "source_handle": "error",
-      "target": "kp_name_err"
-     },
-     {
-      "id": "kp_rv_shown",
-      "source": "kp_rv",
-      "source_handle": "shown",
-      "target": "kp_result_reply"
-     },
-     {
-      "id": "kp_rv_none",
-      "source": "kp_rv",
-      "source_handle": "none",
-      "target": "kp_inv"
-     }
-    ],
-    "entry": "kp_start",
-    "nodes": [
-     {
-      "id": "kp_start",
-      "type": "start",
-      "config": {}
-     },
-     {
-      "id": "kp_is_name",
-      "type": "if_else",
-      "config": {
-       "condition": {
-        "and": [
-         {
-          "==": [
-           {
-            "var": "sys.activity_status"
-           },
-           "collecting_name"
-          ]
-         },
-         {
-          "missing": [
-           "sys.interaction"
-          ]
-         },
-         {
-          "!": [
-           {
-            "missing": [
-             "sys.typed_name"
-            ]
-           }
-          ]
-         }
-        ]
-       }
-      }
-     },
-     {
-      "id": "kp_name",
-      "type": "tool",
-      "config": {
-       "tool": "assessment.set_name",
-       "arguments": {
-        "display_name": "{{sys.typed_name}}"
-       }
-      }
-     },
-     {
-      "id": "kp_is_result",
-      "type": "if_else",
-      "config": {
-       "condition": {
-        "==": [
-         {
-          "var": "sys.interaction_outcome"
-         },
-         "explain_requested"
-        ]
-       }
-      }
-     },
-     {
-      "id": "kp_explain",
-      "type": "agent",
-      "config": {
-       "tools": [
-        "result.explain",
-        "knowledge.search"
-       ],
-       "instructions": "Nhiệm vụ: giải thích kết quả bài khám phá cho bạn vừa làm xong. LÀM THEO ĐÚNG THỨ TỰ: Bước 1: gọi result.explain để đọc kết quả. Bước 2: gọi knowledge.search 1–2 lần (gộp các nhóm ngành của kết quả vào cùng một truy vấn) để tìm ngành và trường cụ thể ở bên mình. KHÔNG viết câu trả lời trước khi xong hai bước này. Bước 3: viết ngắn gọn, thân thiện, ĐÚNG theo result.explain, gọi tên bạn, theo thứ tự: (a) nhóm tính cách nổi bật theo mô hình Holland: nêu đúng tên nhóm trong kết quả kèm nhóm Holland tương ứng (Người Thực Hành = Realistic, Người Nghiên Cứu hay Người Giải Mã = Investigative, Người Sáng Tạo = Artistic; nhóm khác thì đối chiếu theo mô tả của kết quả, không chắc thì chỉ nêu tên nhóm) và một câu giải thích dễ hiểu; (b) điểm mạnh và đặc điểm của bạn; (c) xu hướng nghề phù hợp; (d) 2–3 ngành cụ thể kèm tên trường có trong kết quả tìm kiếm và lý do hợp với nhóm này. Không có ngành phù hợp trong dữ liệu thì nói rõ và gợi ý ngành gần nhất có trong dữ liệu. Cuối cùng hỏi một câu mở để đi tiếp (muốn xem học phí hay cơ hội việc làm của ngành nào).",
-       "max_tool_steps": 5
-      }
-     },
-     {
-      "id": "kp_result_reply",
-      "type": "answer",
-      "config": {
-       "blocks": [
-        {
-         "type": "upstream"
-        },
-        {
-         "type": "suggestions",
-         "items": [
-          "Học phí các trường",
-          "Cơ hội việc làm"
-         ]
-        }
-       ]
-      }
-     },
-     {
-      "id": "kp_error",
-      "type": "answer",
-      "config": {
-       "text": "Mình chưa đọc được kết quả lúc này, bạn thử lại sau ít phút nha."
-      }
-     },
-     {
-      "id": "kp_is_done",
-      "type": "if_else",
-      "config": {
-       "condition": {
-        "==": [
-         {
-          "var": "sys.interaction_outcome"
-         },
-         "assessment_completed"
-        ]
-       }
-      }
-     },
-     {
-      "id": "kp_done",
-      "type": "answer",
-      "config": {
-       "text": "🎉 Xong rồi nè! Kết quả của bạn đây, để mình giải thích cho nghe nha."
-      }
-     },
-     {
-      "id": "kp_set",
-      "type": "assign",
-      "config": {
-       "assignments": [
-        {
-         "value": "assessment",
-         "variable": "conv.stage",
-         "operation": "set"
-        }
-       ]
-      }
-     },
-     {
-      "id": "kp_next",
-      "type": "answer",
-      "config": {}
-     },
-     {
-      "id": "kp_inv",
-      "type": "contact_invite",
-      "title": "Mời để lại liên hệ",
-      "config": {
-       "trigger": "assessment_completed",
-       "benefit": "Kết quả này được tính tự động từ câu trả lời của bạn nên chỉ mang tính tham khảo. Nếu bạn để lại số điện thoại, tư vấn viên IHRD sẽ liên hệ để cùng bạn xem kỹ kết quả và gợi ý ngành, trường phù hợp hơn."
-      }
-     },
-     {
-      "id": "kp_name_ok",
-      "type": "answer",
-      "config": {}
-     },
-     {
-      "id": "kp_name_err",
-      "type": "answer",
-      "config": {
-       "text": "Tên chỉ gồm chữ cái và khoảng trắng thôi nha, bạn gõ lại tên giúp mình nhé 😊"
-      }
-     },
-     {
-      "id": "kp_rv",
-      "type": "profile_review",
-      "title": "Xác nhận hồ sơ sau kết quả bài khám phá",
-      "config": {
-       "step": "career_explore",
-       "lead": "Để gợi ý ngành và trường sát với bạn hơn, bạn xem mình nhớ đúng chưa nha 👇"
-      }
-     }
-    ],
-    "title": "Bài khám phá",
-    "trigger": {
-     "or": [
-      {
-       "!=": [
-        {
-         "var": "sys.interaction_outcome"
-        },
-        "none"
-       ]
-      },
-      {
-       "and": [
-        {
-         "==": [
-          {
-           "var": "sys.activity_status"
-          },
-          "collecting_name"
-         ]
-        },
-        {
-         "missing": [
-          "sys.interaction"
-         ]
-        },
-        {
-         "!": [
-          {
-           "missing": [
-            "sys.typed_name"
-           ]
-          }
-         ]
-        }
-       ]
-      }
-     ]
-    },
-    "examples": [],
-    "routable": false,
-    "description": "Lượt học sinh bấm nút trong bài khám phá (nhập tên, chọn đáp án, xem kết quả) hoặc gõ đúng một cái tên khi bài đang chờ tên."
-   },
-   {
     "id": "lien_he",
     "entry": "lh_start",
     "title": "Gặp tư vấn viên",
@@ -3226,6 +3603,12 @@
      "maximum": 1
     },
     "description": "Đã nhắc làm bài khám phá giữa cuộc trò chuyện chưa (chỉ nhắc 1 lần)."
+   },
+   {
+    "name": "deep_dive_pending",
+    "type": "boolean",
+    "default": false,
+    "description": "Đang chờ lựa chọn hoặc hoàn tất bài chuyên sâu; tạm dừng lời mời liên hệ tự động."
    }
   ]
  },
@@ -3364,7 +3747,8 @@
   "Làm bài khám phá"
  ],
  "allowed_activity_profiles": [
-  "riasec.mean.bounds.v2"
+  "riasec.mean.bounds.v2",
+  "riasec.deepdive.mean.v1"
  ],
  "profile": {
   "requirements": {

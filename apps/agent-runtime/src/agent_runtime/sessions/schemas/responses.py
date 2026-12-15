@@ -9,6 +9,7 @@ from .activity import (
     ActivityClarification,
     ActivityStatus,
     ActivityView,
+    AssessmentProgressDeepDive,
     AssessmentProgressV1,
     AssessmentProgressV2,
     AssessmentQuestion,
@@ -69,12 +70,12 @@ class MessageInput(ContractModel):
 class ActivitySummary(ContractModel):
     id: OpaqueId
     revision: JsonSafeInt
-    schema_version: Literal[1, 2]
+    schema_version: Literal[1, 2, 3]
     type: NonEmptyText
     algorithm_profile: NonEmptyText | None = None
     status: ActivityStatus
     display_name: NonEmptyText | None
-    progress: AssessmentProgressV1 | AssessmentProgressV2
+    progress: AssessmentProgressV1 | AssessmentProgressV2 | AssessmentProgressDeepDive
     current_question: AssessmentQuestion | None
     clarification: ActivityClarification | None
     result: CurrentResultRef | None

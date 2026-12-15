@@ -6,7 +6,7 @@ from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.repositories.activities import ActivityRepository
 from agent_runtime.sessions.repositories.results import ResultRepository
 from agent_runtime.sessions.schemas.common import PositiveRevision, ServiceResponse
-from agent_runtime.sessions.schemas.result import ResultView, ShareCard
+from agent_runtime.sessions.schemas.result import NoShare, ResultView, ShareCard
 from agent_runtime.sessions.services.access import AccessPolicy
 from agent_runtime.sessions.trace import observed
 
@@ -76,6 +76,8 @@ class ResultReadService:
             if activity.state.current_result_id != result_id:
                 raise RuntimeSessionError(409, "STALE_RESULT_REVISION")
             result = self._current(session, parent, activity, expected_result_revision)
+            if isinstance(result.share_projection, NoShare):
+                raise RuntimeSessionError(404, "RESOURCE_NOT_FOUND")
             projection = ShareCard.model_validate(result.share_projection.model_dump(mode="json"))
             response = ServiceResponse(status=200, data=projection.model_dump(mode="json"))
         return response

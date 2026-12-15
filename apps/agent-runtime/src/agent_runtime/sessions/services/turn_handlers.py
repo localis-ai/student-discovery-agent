@@ -6,16 +6,22 @@ from pydantic import TypeAdapter, ValidationError
 
 from agent_runtime.engine.exceptions import EngineError, UnsupportedDefinitionError
 from agent_runtime.engine.schemas.selector import SelectionResult, SelectionStatus
+from agent_runtime.engine.services.deep_dive import ITEM_COUNT as DEEP_DIVE_ITEMS
+from agent_runtime.engine.services.deep_dive import next_question, rating_of
+from agent_runtime.engine.services.deep_dive import score as deep_dive_score
 from agent_runtime.engine.services.selector import AdaptiveQuestionSelector
 from agent_runtime.evaluations.services.compatibility import DEFAULT_ENGINE_REGISTRY, EngineProfile
 from agent_runtime.infrastructure.diagnostics import log_unexpected
 from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.ports import AssessmentEngine, CompletionPort
-from agent_runtime.sessions.schemas.activity import ActivityAnswer, ActivityState, AssessmentQuestion
+from agent_runtime.sessions.schemas.activity import DEEP_DIVE_PROFILE, ActivityAnswer, ActivityState
 from agent_runtime.sessions.schemas.common import JsonObject
 from agent_runtime.sessions.schemas.release import ValidatedRelease
+from agent_runtime.sessions.schemas.result import DeepDiveEvidence, NoShare
 from agent_runtime.sessions.schemas.turn import SelectMajorsInteraction, SetNameInteraction, SupportedInteraction
 from agent_runtime.sessions.schemas.turn_execution import CompletionBundle, CompletionContext, TurnDraft, TurnSnapshot
+from agent_runtime.sessions.services.deep_dive_result import build_result
+from agent_runtime.sessions.services.question_view import _view_question as _view_question
 from agent_runtime.sessions.services.turn_input import display_name_from_reply
 
 MAX_COUNTER = 9007199254740991
@@ -81,15 +87,6 @@ def _definition_question(release: ValidatedRelease, question_id: str) -> JsonObj
     return next((q for q in release.content.get("questions", ()) if q.get("question_id") == question_id), None)
 
 
-def _view_question(question: JsonObject | None) -> AssessmentQuestion:
-    """Display content comes verbatim from the pinned definition: prompt -> title, choices -> options."""
-    try:
-        return AssessmentQuestion(question_id=question["question_id"], title=question["prompt"], options=tuple(
-            {"id": choice["option_id"], "label": choice["label"]} for choice in question["choices"]))
-    except (ValidationError, KeyError, TypeError):
-        raise _engine_failure() from None
-
-
 class TurnHandler:
     def __init__(self, engine: AssessmentEngine, completion: CompletionPort | None = None):
         self.engine = engine
@@ -99,6 +96,8 @@ class TurnHandler:
         parent, activity, state = snapshot.parent, snapshot.activity, snapshot.activity.state
         if parent.revision >= MAX_COUNTER or activity.revision >= MAX_COUNTER:
             raise RuntimeSessionError(500, "INTERNAL_ERROR")
+        if state.type == "personality_deep_dive":
+            return self._prepare_deep_dive(snapshot, request)
         if isinstance(request, SelectMajorsInteraction):
             # Pure: the choice is stored with the interaction message; the profile is written after the commit.
             return TurnDraft(next_state=state, completion=None)
@@ -124,6 +123,52 @@ class TurnHandler:
         answers = (*state.answers, answer)
         return self._advance(snapshot, state.display_name, answers,
                              self.engine.select(snapshot.release, answers, activity.id))
+
+    def _prepare_deep_dive(self, snapshot: TurnSnapshot, request: SupportedInteraction) -> TurnDraft:
+        activity, state, release = snapshot.activity, snapshot.activity.state, snapshot.release
+        if isinstance(request, SelectMajorsInteraction):
+            return TurnDraft(next_state=state, completion=None)
+        if isinstance(request, SetNameInteraction) or state.status != "in_progress" or state.current_question is None:
+            raise RuntimeSessionError(422, "INVALID_ACTIVITY_TRANSITION")
+        payload = request.payload
+        if payload.question_id != state.current_question.question_id:
+            raise RuntimeSessionError(422, "INVALID_QUESTION")
+        pinned = _definition_question(release, payload.question_id)
+        if pinned is None:
+            raise _engine_failure()
+        question = _view_question(pinned)
+        if payload.option_id not in {option.id for option in question.options}:
+            raise RuntimeSessionError(422, "INVALID_OPTION")
+        answer = ActivityAnswer(answer_id=uuid4().hex, question_id=question.question_id, option_id=payload.option_id,
+                                ordinal=len(state.answers) + 1, accepted_activity_revision=activity.revision + 1,
+                                source="option", question=question)
+        answers = (*state.answers, answer)
+        base = state.model_dump(mode="json") | {
+            "clarification": None, "answers": [a.model_dump(mode="json") for a in answers],
+            "progress": {"completed": len(answers), "total": DEEP_DIVE_ITEMS}}
+        following = next_question(release.content, {a.question_id for a in answers})
+        bundle = None
+        if following is not None:
+            base |= {"status": "in_progress", "current_question": _view_question(following).model_dump(mode="json")}
+        else:
+            pairs = [(a.question_id, a.option_id) for a in answers]
+            scored = deep_dive_score(release.content, pairs)
+            result = build_result(release, state.display_name, scored)
+            bundle = CompletionBundle(
+                result_id=uuid4().hex, result_revision=snapshot.next_result_revision,
+                source_activity_revision=activity.revision + 1, card=result, share=NoShare(),
+                evidence=DeepDiveEvidence(
+                    projection_version="deep_dive.v1", experience_release_id=release.release_id,
+                    definition_hash=release.content_hash, definition_id=release.content["definition_id"],
+                    definition_version=release.content["definition_version"], engine_version=release.engine_version,
+                    algorithm_profile=DEEP_DIVE_PROFILE,
+                    answers=tuple({"question_id": q, "option_id": o,
+                                   "rating": rating_of(_definition_question(release, q), o)} for q, o in pairs)))
+            base |= {"status": "completed", "current_question": None, "current_result_id": bundle.result_id}
+        try:
+            return TurnDraft(next_state=_STATE.validate_python(base), completion=bundle)
+        except ValidationError:
+            raise _engine_failure() from None
 
     def _progress(self, state, selection: SelectionResult, count: int) -> JsonObject:
         if selection.progress.completed != count:

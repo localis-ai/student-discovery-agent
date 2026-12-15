@@ -50,9 +50,14 @@ export const activityViewSchema = z
   .object({
     id: idSchema,
     conversation_id: idSchema,
-    // v1: 6 câu cố định; v2: adaptive (số câu do engine quyết định trong khoảng min/max).
-    type: z.enum(['personality_assessment', 'personality_assessment_adaptive']),
-    schema_version: z.union([z.literal(1), z.literal(2)]),
+    // v1: 6 câu cố định; v2: adaptive; v3: deep dive 9 câu cố định.
+    type: z.enum([
+      'personality_assessment',
+      'personality_assessment_adaptive',
+      'personality_deep_dive',
+    ]),
+    schema_version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    house_id: z.string().optional(),
     status: activityStatusSchema,
     revision: z.number().int().min(0),
     display_name: z.string().min(1).nullable(),

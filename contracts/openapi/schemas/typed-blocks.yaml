@@ -504,6 +504,7 @@ components:
       - $ref: '#/components/schemas/AssessmentClarificationBlock'
       - $ref: '#/components/schemas/PersonalityCardBlock'
       - $ref: '#/components/schemas/AssessmentQuestionBlockV2'
+      - $ref: '#/components/schemas/AssessmentQuestionBlockV3'
       - $ref: '#/components/schemas/AssessmentClarificationBlockV2'
       - $ref: '#/components/schemas/KnowledgeCardBlock'
       - $ref: '#/components/schemas/ProfileConfirmationBlock'
@@ -571,16 +572,61 @@ components:
       - options
       - progress
       additionalProperties: true
+    AssessmentQuestionBlockV3:
+      type: object
+      properties:
+        block_id:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+        type:
+          type: string
+          enum:
+          - assessment_question
+        schema_version:
+          type: integer
+          enum:
+          - 3
+        activity_id:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+        question_id:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
+        title:
+          type: string
+          minLength: 1
+        options:
+          type: array
+          items:
+            $ref: activity.yaml#/components/schemas/AssessmentOption
+          minItems: 2
+        progress:
+          $ref: activity.yaml#/components/schemas/AssessmentProgressDeepDive
+      required:
+      - block_id
+      - type
+      - schema_version
+      - activity_id
+      - question_id
+      - title
+      - options
+      - progress
+      additionalProperties: true
     AssessmentQuestionBlockVersions:
       type: object
       oneOf:
       - $ref: '#/components/schemas/AssessmentQuestionBlock'
       - $ref: '#/components/schemas/AssessmentQuestionBlockV2'
+      - $ref: '#/components/schemas/AssessmentQuestionBlockV3'
       discriminator:
         propertyName: schema_version
         mapping:
           '1': '#/components/schemas/AssessmentQuestionBlock'
           '2': '#/components/schemas/AssessmentQuestionBlockV2'
+          '3': '#/components/schemas/AssessmentQuestionBlockV3'
     AssessmentClarificationBlockV2:
       type: object
       properties:

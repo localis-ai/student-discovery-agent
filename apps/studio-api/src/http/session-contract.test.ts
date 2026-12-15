@@ -7,6 +7,7 @@ import { parse } from 'yaml';
 const root = resolve(__dirname, '../../../../contracts');
 const fixture = JSON.parse(readFileSync(join(root, 'fixtures/session-lifecycle.json'), 'utf8').replace(/^\uFEFF/, ''));
 const turns = JSON.parse(readFileSync(join(root, 'fixtures/session-turns.json'), 'utf8').replace(/^\uFEFF/, ''));
+const deepDive = JSON.parse(readFileSync(join(root, 'fixtures/deep-dive-view.json'), 'utf8'));
 function validUtcTimestamp(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/.exec(value);
   if (!match) return false;
@@ -59,6 +60,70 @@ describe('session lifecycle public and internal contracts', () => {
     expect(validate({ ...fixture.adaptive_view, progress: { ...fixture.adaptive_view.progress, total: 30 } })).toBe(false);
     const legacy = validator('schemas/activity.yaml', 'AssessmentProgress');
     expect(legacy({ completed: 7, total: 6 })).toBe(false);
+  });
+  it('registers deep-dive v3 with a required name, house, profile and fixed nine progress', () => {
+    const validate = validator('schemas/activity.yaml', 'ActivityView');
+    expect(validate(deepDive), JSON.stringify(validate.errors)).toBe(true);
+    for (const mutation of [
+      { type: 'personality_assessment' }, { schema_version: 2 },
+      { algorithm_profile: 'riasec.mean.bounds.v2' }, { house_id: 'house_x' }, { house_id: undefined },
+      { display_name: null }, { display_name: '' }, { display_name: undefined }, { status: 'collecting_name' },
+      { progress: { completed: 0, total: 30 } }, { progress: { completed: 10, total: 9 } },
+      { progress: { completed: 9, total: 9 } }, { status: 'completed' },
+    ]) expect(validate({ ...deepDive, ...mutation }), JSON.stringify(mutation)).toBe(false);
+    for (const status of ['ended', 'expired']) {
+      expect(validate({ ...deepDive, status, current_question: null }), JSON.stringify(validate.errors)).toBe(true);
+      expect(validate({ ...deepDive, status })).toBe(false);
+    }
+  });
+  it('keeps completed deep-dive results attached to nine answers after closure', () => {
+    const validate = validator('schemas/activity.yaml', 'ActivityView');
+    const answers = Array.from({ length: 9 }, (_, index) => ({ answer_id: `a${index + 1}`,
+      question_id: `q${index + 1}`, option_id: deepDive.current_question.options[3].id, ordinal: index + 1,
+      accepted_activity_revision: index + 1, source: 'option',
+      question: { question_id: `q${index + 1}`, title: 'Question', options: deepDive.current_question.options } }));
+    const completed = { ...deepDive, status: 'completed', current_question: null, answers,
+      revision: 9, progress: { completed: 9, total: 9 },
+      result: { result_id: 'res_deep', result_revision: 1, validity: 'valid' } };
+    for (const status of ['completed', 'ended', 'expired']) {
+      expect(validate({ ...completed, status }), JSON.stringify(validate.errors)).toBe(true);
+      expect(validate({ ...completed, status, progress: { completed: 8, total: 9 } })).toBe(false);
+      expect(validate({ ...completed, status, answers: answers.slice(0, 8) })).toBe(false);
+    }
+    expect(validate({ ...completed, result: null })).toBe(false);
+    expect(validate({ ...completed, answers: [...answers.slice(0, 8), { ...answers[8], ordinal: 10 }] })).toBe(false);
+  });
+  it('supports deep-dive question blocks v3 without widening v1 or v2 progress', () => {
+    const validate = validator('schemas/typed-blocks.yaml', 'TypedBlock');
+    const block = { block_id: 'b_deep', type: 'assessment_question', schema_version: 3,
+      activity_id: deepDive.id, ...deepDive.current_question, progress: deepDive.progress };
+    expect(validate(block), JSON.stringify(validate.errors)).toBe(true);
+    for (const schema_version of [1, 2, 4]) expect(validate({ ...block, schema_version })).toBe(false);
+    expect(validate({ ...block, progress: { completed: 0, total: 30 } })).toBe(false);
+    expect(validate({ ...block, progress: { completed: 10, total: 9 } })).toBe(false);
+  });
+  it('accepts public deep-dive results and rejects malformed result data', () => {
+    const validate = validator('public/activity-api.yaml', 'ResultView');
+    const data = { kind: 'deep_dive', display_name: 'Lan', house_id: 'house_r', house_name: 'House R',
+      rating_sum: 36, item_count: 9, mean: 4, level: 'high', message: 'Result message', is_demo: true };
+    const result = { result_id: 'res_deep', schema_version: 1, conversation_id: deepDive.conversation_id,
+      activity_id: deepDive.id, activity_type: deepDive.type, result_revision: 1,
+      experience_release_id: deepDive.experience_release_id, validity: 'valid', created_at: deepDive.created_at, data };
+    expect(validate(result), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate({ ...result, activity_type: 'unknown' })).toBe(false);
+    for (const mutation of [{ kind: 'unknown' }, { level: 'unknown' }, { message: '' },
+      { rating_sum: '36' }, { mean: '4' }, { item_count: undefined }, { house_name: undefined }]) {
+      expect(validate({ ...result, data: { ...data, ...mutation } })).toBe(false);
+    }
+  });
+  it('accepts compact deep-dive activity summaries with typed progress', () => {
+    const validate = validator('schemas/chat.yaml', 'ActivitySummary');
+    const summary = Object.fromEntries(['id', 'revision', 'schema_version', 'type', 'algorithm_profile', 'status',
+      'display_name', 'progress', 'current_question', 'clarification', 'result'].map(key => [key, deepDive[key]]));
+    expect(validate(summary), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate({ ...summary, schema_version: 4 })).toBe(false);
+    expect(validate({ ...summary, progress: { completed: 10, total: 9 } })).toBe(false);
+    expect(validate({ ...summary, progress: { completed: 0, total: 30 } })).toBe(false);
   });
   it.each(['collecting_name', 'in_progress'])('rejects completed progress before activity completion: %s', (status) => {
     const validate = validator('schemas/activity.yaml', 'ActivityView');

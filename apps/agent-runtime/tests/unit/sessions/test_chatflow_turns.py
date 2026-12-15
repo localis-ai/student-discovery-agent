@@ -5,6 +5,8 @@ from types import SimpleNamespace
 from agent_runtime.agent.model import FakeModel, ModelReply, ModelUnavailable
 from agent_runtime.knowledge.schemas import MetadataField, Record, RetrievalResult
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1
+from agent_runtime.sessions.schemas.result import PersonalityCardData
+from agent_runtime.sessions.schemas.turn_execution import TurnDraft
 from agent_runtime.sessions.services import chatflow_turns
 from agent_runtime.sessions.services.chatflow_turns import (
     interaction_outcome,
@@ -130,8 +132,9 @@ def test_the_graph_of_an_interaction_sees_the_post_handler_state_and_no_student_
 
 def test_a_completing_interaction_exposes_the_new_result_to_the_graph(monkeypatch):
     seen = captured_scope(monkeypatch)
-    completion = SimpleNamespace(card=SimpleNamespace(house=SimpleNamespace(house_id="h2"),
-                                                      career_groups=("Y tế",)), result_revision=1)
+    completion = SimpleNamespace(card=PersonalityCardData(
+        display_name="Ngân", house={"house_id": "h2", "name": "House", "theme_ref": "t", "mascot_ref": "m"},
+        strengths=("S",), tendencies=("T",), career_groups=("Y tế",), quote="Q", is_demo=True), result_revision=1)
     done = SimpleNamespace(status="completed", display_name="Ngân")
     run_interaction_turn(chat_snapshot(result_card=CARD, current_result=("r0", 4)), request("submit_answer"),
                          draft(completion=completion, next_state=done), model=None, toolbox=None,
@@ -140,6 +143,20 @@ def test_a_completing_interaction_exposes_the_new_result_to_the_graph(monkeypatc
     assert scope.get("sys.interaction_outcome") == "assessment_completed"
     assert (scope.get("result.house_id"), scope.get("result.career_groups"), scope.get("result.revision")) == (
         "h2", ["Y tế"], 1)
+
+
+def test_deep_dive_completion_runs_graph_without_a_primary_result(monkeypatch):
+    from tests.unit.sessions.test_deep_dive_result import bundle
+    from tests.unit.sessions.test_deep_dive_schemas import completed_state
+
+    seen = captured_scope(monkeypatch)
+    run_interaction_turn(chat_snapshot(result_card=CARD, current_result=("r0", 4)), request("submit_answer"),
+                         TurnDraft(completion=bundle(), next_state=completed_state()), model=None, toolbox=None,
+                         knowledge_port=None, clock=lambda: 0.0)
+    scope, _ = seen[0]
+    assert scope.get("sys.interaction_outcome") == "assessment_completed"
+    assert scope.get("sys.activity_status") == "completed"
+    assert scope.get("result.house_id") is None and scope.get("result.revision") is None
 
 
 def run_agent_mode(model):

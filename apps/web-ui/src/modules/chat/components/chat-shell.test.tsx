@@ -10,6 +10,7 @@ import { parseBlock } from '../schemas/blocks';
 import { getChatApi } from '../api';
 import { ApiError } from '@/lib/api/errors';
 import type { TurnResult } from '../schemas/conversation';
+import type { ActivityView } from '../schemas/activity';
 
 const GREETING_HEADING = splitGreeting(GREETING_TEXT).heading;
 
@@ -26,6 +27,109 @@ const TIMEOUT = { timeout: 4000 };
 describe('ChatShell với mock', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it.each(['Làm thêm 9 câu', 'Để lúc khác'])(
+    'gửi chip %s sau khi activity hoàn thành',
+    async (label) => {
+      const api = getChatApi();
+      const activity: ActivityView = {
+        id: 'act_offer',
+        conversation_id: 'conv_mock',
+        type: 'personality_assessment_adaptive',
+        schema_version: 2,
+        status: 'completed',
+        revision: 2,
+        display_name: 'An',
+        is_demo: false,
+        progress: { completed: 12, total: 12 },
+        current_question: null,
+        clarification: null,
+        answers: [],
+        result: null,
+      };
+      const result: TurnResult = {
+        conversationId: 'conv_mock',
+        revision: 1,
+        turnId: 'resp_offer',
+        messageId: 'msg_offer',
+        activity,
+        blocks: [
+          parseBlock({
+            block_id: 'b_offer',
+            type: 'text',
+            schema_version: 1,
+            content: 'Khám phá sâu hơn nhé.\n\nGợi ý: Làm thêm 9 câu · Để lúc khác',
+          }),
+        ],
+      };
+      const send = vi.spyOn(api, 'sendTurn').mockResolvedValue(result);
+      const read = api.readConversation.bind(api);
+      vi.spyOn(api, 'readConversation').mockImplementation(async (id) => ({
+        ...(await read(id)),
+        active_activity: send.mock.calls.length ? activity : null,
+      }));
+      renderShell();
+      fireEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }, TIMEOUT));
+      expect(await screen.findByRole('button', { name: 'Làm thêm 9 câu' }, TIMEOUT)).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Để lúc khác' })).toBeEnabled();
+      fireEvent.click(screen.getByRole('button', { name: label }));
+      await waitFor(() =>
+        expect(send).toHaveBeenLastCalledWith(
+          expect.any(String),
+          expect.objectContaining({
+            type: 'message',
+            content: { text: label },
+          }),
+        ),
+      );
+    },
+  );
+
+  it('giữ gợi ý dạng chữ khi activity đang làm', async () => {
+    const api = getChatApi();
+    const activity: ActivityView = {
+      id: 'act_offer',
+      conversation_id: 'conv_mock',
+      type: 'personality_assessment_adaptive',
+      schema_version: 2,
+      status: 'in_progress',
+      revision: 2,
+      display_name: 'An',
+      is_demo: false,
+      progress: { completed: 0, total: null, min_total: 12, max_total: 15 },
+      current_question: { ...FIXTURE_QUESTIONS[0]! },
+      clarification: null,
+      answers: [],
+      result: null,
+    };
+    const send = vi.spyOn(api, 'sendTurn').mockResolvedValueOnce({
+      conversationId: 'conv_mock',
+      revision: 1,
+      turnId: 'resp_offer',
+      messageId: 'msg_offer',
+      activity,
+      blocks: [
+        parseBlock({
+          block_id: 'b_offer',
+          type: 'text',
+          schema_version: 1,
+          content: 'Gợi ý: Làm thêm 9 câu · Để lúc khác',
+        }),
+      ],
+    });
+    const read = api.readConversation.bind(api);
+    vi.spyOn(api, 'readConversation').mockImplementation(async (id) => ({
+      ...(await read(id)),
+      active_activity: send.mock.calls.length ? activity : null,
+    }));
+    renderShell();
+    fireEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }, TIMEOUT));
+    expect(
+      await screen.findByText('Gợi ý: Làm thêm 9 câu · Để lúc khác', {}, TIMEOUT),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Làm thêm 9 câu' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Để lúc khác' })).not.toBeInTheDocument();
   });
 
   it('hiển thị lời chào và nút bắt đầu ở màn chào, không render composer nhập liệu', async () => {
@@ -136,7 +240,9 @@ describe('ChatShell với mock', () => {
     expect(
       await screen.findByText('Chào mừng bạn đến với tư vấn hướng nghiệp.', {}, TIMEOUT),
     ).toBeInTheDocument();
-    expect(await screen.findByLabelText('Nhập câu trả lời bằng chữ', {}, TIMEOUT)).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText('Nhập câu trả lời bằng chữ', {}, TIMEOUT),
+    ).toBeInTheDocument();
   });
 
   it('số avatar bot bằng số nhóm tin bot liên tiếp (isConsecutiveBot)', async () => {
@@ -339,6 +445,22 @@ describe('ChatShell với mock', () => {
 });
 
 describe('BlockRenderer', () => {
+  it.each([
+    [0, 'Câu 1/9'],
+    [8, 'Câu 9/9'],
+  ])('hiển thị tiến độ câu deep dive tại %i', (completed, label) => {
+    const block = parseBlock({
+      block_id: 'b_deep',
+      type: 'assessment_question',
+      schema_version: 3,
+      activity_id: 'act_deep',
+      ...FIXTURE_QUESTIONS[0]!,
+      progress: { completed, total: 9 },
+    });
+    render(<BlockRenderer block={block} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
+  });
+
   it('block không hỗ trợ hiển thị thông báo, không làm hỏng trang', () => {
     const block = parseBlock({ block_id: 'b1', type: 'chart', schema_version: 1 });
     render(<BlockRenderer block={block} />);

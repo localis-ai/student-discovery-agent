@@ -532,12 +532,16 @@ components:
           minLength: 1
           pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
         revision: {type: integer, minimum: 0}
-        schema_version: {type: integer, enum: [1, 2]}
+        schema_version: {type: integer, enum: [1, 2, 3]}
         type: {type: string}
         algorithm_profile: {type: string, nullable: true}
         status: {type: string, enum: [collecting_name, in_progress, completed, ended, expired]}
         display_name: {type: string, nullable: true}
-        progress: {type: object}
+        progress:
+          oneOf:
+            - $ref: activity.yaml#/components/schemas/AssessmentProgress
+            - $ref: activity.yaml#/components/schemas/AssessmentProgressV2
+            - $ref: activity.yaml#/components/schemas/AssessmentProgressDeepDive
         current_question: {type: object, nullable: true}
         clarification: {type: object, nullable: true}
         result: {type: object, nullable: true}

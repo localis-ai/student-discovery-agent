@@ -20,7 +20,7 @@ info:
 
     Conversation → Activities → Results; resource model rộng hơn MVP 6 câu/card trong SRS v0.3.
 
-    Legacy v1 personality_assessment; adaptive v2 personality_assessment_adaptive uses riasec.mean.bounds.v2; các loại
+    Legacy v1 personality_assessment; adaptive v2 personality_assessment_adaptive uses riasec.mean.bounds.v2; deep-dive v3 personality_deep_dive uses riasec.deepdive.mean.v1; các loại
     career_interest/skill/career_exploration là extension sau.
 
     Conversation pin Agent Release; activity pin Experience Release. Structured option interaction không bắt buộc gọi
@@ -321,6 +321,12 @@ components:
       $ref: ../schemas/activity.yaml#/components/schemas/ActivityViewV1
     ActivityViewV2:
       $ref: ../schemas/activity.yaml#/components/schemas/ActivityViewV2
+    ActivityViewV3:
+      $ref: ../schemas/activity.yaml#/components/schemas/ActivityViewV3
+    AssessmentProgressDeepDive:
+      $ref: ../schemas/activity.yaml#/components/schemas/AssessmentProgressDeepDive
+    AssessmentQuestionBlockV3:
+      $ref: ../schemas/typed-blocks.yaml#/components/schemas/AssessmentQuestionBlockV3
     AssessmentProgressV2:
       $ref: ../schemas/activity.yaml#/components/schemas/AssessmentProgressV2
     ActivityAnswerV2:

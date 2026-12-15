@@ -1,0 +1,343 @@
+{
+  "schema_version": "3.0",
+  "definition_id": "riasec_deep_house_e_vi",
+  "definition_version": "1.0.0",
+  "engine_version": "career-assessment-v1",
+  "is_demo": true,
+  "house": {
+    "house_id": "house_e",
+    "name": "Người Dẫn Đường",
+    "strengths": [
+      "Tự tin, quyết đoán",
+      "Có khả năng thuyết phục"
+    ],
+    "tendencies": [
+      "Thích dẫn dắt và tổ chức",
+      "Hướng tới mục tiêu lớn"
+    ],
+    "suggested_fields": [
+      "Quản trị kinh doanh",
+      "Marketing",
+      "Luật kinh tế",
+      "Kinh doanh quốc tế",
+      "Quản trị khách sạn"
+    ],
+    "quote": "Bạn biến tầm nhìn thành hành động."
+  },
+  "questions": [
+    {
+      "question_id": "q_deep_e_01",
+      "house_id": "house_e",
+      "item_order": 1,
+      "prompt": "Thử một điều mới, kể cả khi chưa chắc thành công, bạn có thấy hứng khởi không?",
+      "choices": [
+        {
+          "option_id": "q_deep_e_01_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_e_01_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_e_01_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_e_01_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_e_01_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_e_02",
+      "house_id": "house_e",
+      "item_order": 2,
+      "prompt": "Cần lựa chọn gấp, bạn có quyết nhanh và dứt khoát được không?",
+      "choices": [
+        {
+          "option_id": "q_deep_e_02_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_e_02_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_e_02_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_e_02_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_e_02_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_e_03",
+      "house_id": "house_e",
+      "item_order": 3,
+      "prompt": "Có việc cần bắt đầu, bạn có thường là người đứng ra làm trước không?",
+      "choices": [
+        {
+          "option_id": "q_deep_e_03_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_e_03_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_e_03_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_e_03_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_e_03_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_e_04",
+      "house_id": "house_e",
+      "item_order": 4,
+      "prompt": "Tranh luận và thuyết phục người khác tin ý kiến của mình có làm bạn hứng thú không?",
+      "choices": [
+        {
+          "option_id": "q_deep_e_04_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_e_04_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_e_04_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_e_04_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_e_04_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_e_05",
+      "house_id": "house_e",
+      "item_order": 5,
+      "prompt": "Quản lý, điều phối và đánh giá công việc của một nhóm có hấp dẫn bạn không?",
+      "choices": [
+        {
+          "option_id": "q_deep_e_05_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_e_05_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_e_05_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_e_05_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_e_05_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_e_06",
+      "house_id": "house_e",
+      "item_order": 6,
+      "prompt": "Đặt mục tiêu và lên kế hoạch cho cuộc sống của mình có phải việc bạn hay làm không?",
+      "choices": [
+        {
+          "option_id": "q_deep_e_06_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_e_06_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_e_06_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_e_06_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_e_06_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_e_07",
+      "house_id": "house_e",
+      "item_order": 7,
+      "prompt": "Tạo được ảnh hưởng để người khác làm theo ý tưởng của mình, bạn có thấy thích không?",
+      "choices": [
+        {
+          "option_id": "q_deep_e_07_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_e_07_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_e_07_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_e_07_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_e_07_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_e_08",
+      "house_id": "house_e",
+      "item_order": 8,
+      "prompt": "Cạnh tranh để mình giỏi hơn người khác có tạo thêm động lực cho bạn không?",
+      "choices": [
+        {
+          "option_id": "q_deep_e_08_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_e_08_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_e_08_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_e_08_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_e_08_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_e_09",
+      "house_id": "house_e",
+      "item_order": 9,
+      "prompt": "Được mọi người nể phục, kính trọng có quan trọng với bạn không?",
+      "choices": [
+        {
+          "option_id": "q_deep_e_09_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_e_09_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_e_09_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_e_09_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_e_09_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    }
+  ],
+  "scoring": {
+    "algorithm": "mean_rating",
+    "rating_scale": [
+      1,
+      5
+    ],
+    "level_thresholds": {
+      "medium_from": 2.5,
+      "high_from": 3.5
+    }
+  },
+  "templates": {
+    "intro": "Chín câu tiếp theo giúp bạn hiểu kỹ hơn về nhóm {house_name}. Bạn trả lời theo cảm nhận thật của mình nhé.",
+    "level_high": "{display_name} ơi, kết quả cho thấy bạn thật sự nổi trội ở nhóm {house_name}. Những điều này khớp với bạn:",
+    "level_medium": "{display_name} ơi, bạn có khá nhiều nét của nhóm {house_name}, dù chưa quá nổi bật. Những điều này có thể khớp với bạn:",
+    "level_low": "{display_name} ơi, lần này các câu trả lời chưa cho thấy rõ nét của nhóm {house_name}, nên kết quả sơ bộ lúc trước có thể chưa chắc chắn. Bạn có thể làm lại bài khám phá để xem lại nhé."
+  }
+}

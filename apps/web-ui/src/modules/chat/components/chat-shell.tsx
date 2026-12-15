@@ -202,7 +202,9 @@ export function ChatShell() {
       // Tiêu đề hội thoại lấy từ câu đầu của học sinh để phân biệt trong danh sách.
       setThreads((prev) =>
         prev.map((t) =>
-          t.id === turnConvId && t.title === DEFAULT_THREAD_TITLE ? { ...t, title: threadTitle(echo) } : t,
+          t.id === turnConvId && t.title === DEFAULT_THREAD_TITLE
+            ? { ...t, title: threadTitle(echo) }
+            : t,
         ),
       );
       const dropEcho = () => {
@@ -479,7 +481,10 @@ export function ChatShell() {
                         send={send}
                         className={staggerClass}
                         onSuggest={
-                          index === entries.length - 1 && !activity && !busy && view?.status === 'active'
+                          index === entries.length - 1 &&
+                          (!activity || activity.status === 'completed') &&
+                          !busy &&
+                          view?.status === 'active'
                             ? (label) => send({ type: 'message', content: { text: label } }, label)
                             : undefined
                         }

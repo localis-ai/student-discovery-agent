@@ -20,7 +20,9 @@ from .release import ReleaseKey
 from .result import CurrentResultRef, PersonalityCardData, ResultSnapshotInput
 
 ADAPTIVE_PROFILE = "riasec.mean.bounds.v2"
-_DEFINITION_PROFILES: dict[str, str | None] = {"1.0": None, "2.0": ADAPTIVE_PROFILE}
+DEEP_DIVE_PROFILE = "riasec.deepdive.mean.v1"
+DEEP_DIVE_ITEMS = 9
+_DEFINITION_PROFILES: dict[str, str | None] = {"1.0": None, "2.0": ADAPTIVE_PROFILE, "3.0": DEEP_DIVE_PROFILE}
 
 
 def profile_for_schema(definition_schema_version: str) -> str | None:
@@ -47,6 +49,8 @@ class SupportedBlock(BlockCapabilityInput):
     @model_validator(mode="after")
     def supported_version_set(self) -> "SupportedBlock":
         allowed = {1, 2} if self.type in {"assessment_question", "assessment_clarification"} else {1}
+        if self.type == "assessment_question":
+            allowed = {1, 2, 3}
         if not set(self.schema_versions) <= allowed:
             raise ValueError("unsupported block version")
         return self
@@ -59,7 +63,7 @@ def legacy_blocks() -> tuple[SupportedBlock, ...]:
 
 
 class CapabilitySnapshot(ContractModel):
-    accepted_activity_profiles: tuple[Literal["riasec.mean.bounds.v2"], ...] = ()
+    accepted_activity_profiles: tuple[Literal["riasec.mean.bounds.v2", "riasec.deepdive.mean.v1"], ...] = ()
     supported_blocks: tuple[SupportedBlock, ...] = Field(default_factory=legacy_blocks)
     legacy_enabled: bool = True
 
@@ -78,6 +82,8 @@ class CapabilitySnapshot(ContractModel):
                 raise PydanticCustomError(
                     "incompatible_schema", "adaptive requires ActivityView v2 and its full block manifest"
                 )
+        if DEEP_DIVE_PROFILE in self.accepted_activity_profiles and 3 not in blocks.get("assessment_question", set()):
+            raise PydanticCustomError("incompatible_schema", "deep dive requires assessment_question v3")
         return self
 
 
@@ -153,6 +159,11 @@ class AssessmentProgressV2(ContractModel):
         return self
 
 
+class AssessmentProgressDeepDive(ContractModel):
+    completed: Annotated[int, Field(strict=True, ge=0, le=DEEP_DIVE_ITEMS)]
+    total: Literal[9] = 9
+
+
 class _ActivityContent(ContractModel):
     status: ActivityStatus
     display_name: NonEmptyText | None
@@ -226,7 +237,27 @@ class ActivityStateV2(_ActivityContent):
         return self
 
 
-ActivityState = Annotated[ActivityStateV1 | ActivityStateV2, Field(discriminator="state_schema_version")]
+class ActivityStateV3(_ActivityContent):
+    state_schema_version: Literal[3]
+    schema_version: Literal[3]
+    type: Literal["personality_deep_dive"]
+    algorithm_profile: Literal["riasec.deepdive.mean.v1"]
+    house_id: Annotated[str, StringConstraints(pattern=r"^house_[riasec]$")]
+    display_name: NonEmptyText
+    progress: AssessmentProgressDeepDive
+    current_result_id: OpaqueId | None
+
+    @model_validator(mode="after")
+    def integrity(self) -> "ActivityStateV3":
+        if self.status == "collecting_name":
+            raise ValueError("a deep dive never collects a name")
+        self.validate_content(self.progress.completed, DEEP_DIVE_ITEMS, self.current_result_id is not None)
+        if (self.status == "completed" or self.current_result_id is not None) and self.progress.completed != DEEP_DIVE_ITEMS:
+            raise ValueError("deep dive completion requires exactly nine answers")
+        return self
+
+
+ActivityState = Annotated[ActivityStateV1 | ActivityStateV2 | ActivityStateV3, Field(discriminator="state_schema_version")]
 
 
 class _ActivityViewBase(_ActivityContent):
@@ -271,7 +302,25 @@ class ActivityViewV2(_ActivityViewBase):
         return self
 
 
-ActivityView = Annotated[ActivityViewV1 | ActivityViewV2, Field(discriminator="schema_version")]
+class ActivityViewV3(_ActivityViewBase):
+    schema_version: Literal[3]
+    type: Literal["personality_deep_dive"]
+    algorithm_profile: Literal["riasec.deepdive.mean.v1"]
+    house_id: Annotated[str, StringConstraints(pattern=r"^house_[riasec]$")]
+    display_name: NonEmptyText
+    progress: AssessmentProgressDeepDive
+
+    @model_validator(mode="after")
+    def integrity(self) -> "ActivityViewV3":
+        state_fields = set(ActivityStateV3.model_fields) - {"state_schema_version", "current_result_id"}
+        ActivityStateV3.model_validate({
+            **self.model_dump(include=state_fields), "state_schema_version": 3,
+            "current_result_id": self.result.result_id if self.result else None,
+        })
+        return self
+
+
+ActivityView = Annotated[ActivityViewV1 | ActivityViewV2 | ActivityViewV3, Field(discriminator="schema_version")]
 
 
 class ActivityRecord(ContractModel):
@@ -364,6 +413,11 @@ class AssessmentQuestionBlockV1(_QuestionBlock):
 class AssessmentQuestionBlockV2(_QuestionBlock):
     schema_version: Literal[2]
     progress: AssessmentProgressV2
+
+
+class AssessmentQuestionBlockV3(_QuestionBlock):
+    schema_version: Literal[3]
+    progress: AssessmentProgressDeepDive
 
 
 class _ClarificationBlock(ActivityClarification):
@@ -515,7 +569,7 @@ class ContactFormBlock(_OmitNoneOptionals):
 
 
 QuestionBlock = Annotated[
-    AssessmentQuestionBlockV1 | AssessmentQuestionBlockV2, Field(discriminator="schema_version")
+    AssessmentQuestionBlockV1 | AssessmentQuestionBlockV2 | AssessmentQuestionBlockV3, Field(discriminator="schema_version")
 ]
 ClarificationBlock = Annotated[
     AssessmentClarificationBlockV1 | AssessmentClarificationBlockV2, Field(discriminator="schema_version")

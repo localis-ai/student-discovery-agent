@@ -1,0 +1,342 @@
+{
+  "schema_version": "3.0",
+  "definition_id": "riasec_deep_house_c_vi",
+  "definition_version": "1.0.0",
+  "engine_version": "career-assessment-v1",
+  "is_demo": true,
+  "house": {
+    "house_id": "house_c",
+    "name": "Người Giữ Nhịp",
+    "strengths": [
+      "Cẩn thận, chính xác",
+      "Có kế hoạch rõ ràng"
+    ],
+    "tendencies": [
+      "Thích làm việc theo quy trình",
+      "Đáng tin cậy với chi tiết"
+    ],
+    "suggested_fields": [
+      "Kế toán",
+      "Tài chính – Ngân hàng",
+      "Logistics và quản lý chuỗi cung ứng",
+      "Quản lý thông tin"
+    ],
+    "quote": "Sự ngăn nắp của bạn giữ mọi thứ vận hành."
+  },
+  "questions": [
+    {
+      "question_id": "q_deep_c_01",
+      "house_id": "house_c",
+      "item_order": 1,
+      "prompt": "Mọi thứ được sắp xếp có thứ tự, có tổ chức có làm bạn thấy dễ chịu không?",
+      "choices": [
+        {
+          "option_id": "q_deep_c_01_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_c_01_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_c_01_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_c_01_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_c_01_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_c_02",
+      "house_id": "house_c",
+      "item_order": 2,
+      "prompt": "Trước khi nộp bài hay kết thúc một việc, bạn có hay kiểm tra kỹ lại không?",
+      "choices": [
+        {
+          "option_id": "q_deep_c_02_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_c_02_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_c_02_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_c_02_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_c_02_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_c_03",
+      "house_id": "house_c",
+      "item_order": 3,
+      "prompt": "Là người chu đáo, chính xác để người khác yên tâm giao việc, có đúng với bạn không?",
+      "choices": [
+        {
+          "option_id": "q_deep_c_03_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_c_03_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_c_03_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_c_03_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_c_03_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_c_04",
+      "house_id": "house_c",
+      "item_order": 4,
+      "prompt": "Tính toán, ghi sổ sách hay ghi chép tài liệu có làm bạn thấy thoải mái không?",
+      "choices": [
+        {
+          "option_id": "q_deep_c_04_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_c_04_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_c_04_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_c_04_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_c_04_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_c_05",
+      "house_id": "house_c",
+      "item_order": 5,
+      "prompt": "Lưu trữ, phân loại và cập nhật thông tin (đặt tên file, xếp thư mục, ghi danh sách), bạn có thấy vui không?",
+      "choices": [
+        {
+          "option_id": "q_deep_c_05_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_c_05_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_c_05_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_c_05_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_c_05_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_c_06",
+      "house_id": "house_c",
+      "item_order": 6,
+      "prompt": "Những việc văn phòng như nhập liệu, soạn văn bản, quản lý giấy tờ có hợp với bạn không?",
+      "choices": [
+        {
+          "option_id": "q_deep_c_06_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_c_06_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_c_06_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_c_06_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_c_06_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_c_07",
+      "house_id": "house_c",
+      "item_order": 7,
+      "prompt": "Dự tính các khoản thu, chi như tiền tiêu vặt hay quỹ lớp có phải việc bạn thích không?",
+      "choices": [
+        {
+          "option_id": "q_deep_c_07_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_c_07_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_c_07_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_c_07_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_c_07_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_c_08",
+      "house_id": "house_c",
+      "item_order": 8,
+      "prompt": "Lập thời khóa biểu, sắp xếp lịch làm việc cho mình có làm bạn hứng thú không?",
+      "choices": [
+        {
+          "option_id": "q_deep_c_08_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_c_08_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_c_08_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_c_08_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_c_08_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_c_09",
+      "house_id": "house_c",
+      "item_order": 9,
+      "prompt": "Làm việc với con số theo hướng dẫn và quy trình có sẵn, bạn thấy có hợp không?",
+      "choices": [
+        {
+          "option_id": "q_deep_c_09_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_c_09_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_c_09_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_c_09_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_c_09_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    }
+  ],
+  "scoring": {
+    "algorithm": "mean_rating",
+    "rating_scale": [
+      1,
+      5
+    ],
+    "level_thresholds": {
+      "medium_from": 2.5,
+      "high_from": 3.5
+    }
+  },
+  "templates": {
+    "intro": "Chín câu tiếp theo giúp bạn hiểu kỹ hơn về nhóm {house_name}. Bạn trả lời theo cảm nhận thật của mình nhé.",
+    "level_high": "{display_name} ơi, kết quả cho thấy bạn thật sự nổi trội ở nhóm {house_name}. Những điều này khớp với bạn:",
+    "level_medium": "{display_name} ơi, bạn có khá nhiều nét của nhóm {house_name}, dù chưa quá nổi bật. Những điều này có thể khớp với bạn:",
+    "level_low": "{display_name} ơi, lần này các câu trả lời chưa cho thấy rõ nét của nhóm {house_name}, nên kết quả sơ bộ lúc trước có thể chưa chắc chắn. Bạn có thể làm lại bài khám phá để xem lại nhé."
+  }
+}

@@ -491,7 +491,7 @@ components:
             pattern: \S
           uniqueItems: true
           default: []
-          description: Absent/empty means legacy-only (algorithm_profile null). Explicit adaptive implies ActivityView v2 and requires the full block manifest; no implicit legacy fallback or block expansion. Supported profile is riasec.mean.bounds.v2; unknown profiles negotiate to 422 VAL_INCOMPATIBLE_SCHEMA after owner/lifecycle/replay checks.
+          description: Absent/empty means legacy-only (algorithm_profile null). Explicit adaptive implies ActivityView v2 and requires the full block manifest; no implicit legacy fallback or block expansion. Supported profiles are riasec.mean.bounds.v2 and riasec.deepdive.mean.v1 (ActivityView v3; assessment_question v3 required); unknown profiles negotiate to 422 VAL_INCOMPATIBLE_SCHEMA after owner/lifecycle/replay checks.
       required:
         - idempotency_key
       additionalProperties: false

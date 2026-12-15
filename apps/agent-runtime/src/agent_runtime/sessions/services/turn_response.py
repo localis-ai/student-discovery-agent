@@ -8,6 +8,7 @@ from pydantic import TypeAdapter, ValidationError
 from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.schemas.activity import (
     ActivityRecord,
+    ActivityState,
     ActivityView,
     CommitPatch,
     NewMessage,
@@ -16,7 +17,7 @@ from agent_runtime.sessions.schemas.activity import (
 )
 from agent_runtime.sessions.schemas.conversation import ConversationRecord
 from agent_runtime.sessions.schemas.release import ValidatedRelease
-from agent_runtime.sessions.schemas.result import CurrentResultRef, ResultSnapshotInput
+from agent_runtime.sessions.schemas.result import CurrentResultRef, DeepDiveResultData, ResultSnapshotInput
 from agent_runtime.sessions.schemas.turn import (
     ConversationTurnResult,
     SelectMajorsInteraction,
@@ -48,16 +49,24 @@ def project_activity(parent: ConversationRecord, activity: ActivityRecord, relea
 
 
 def activity_block(activity: ActivityRecord, draft: TurnDraft):
-    """The server-rendered block for a state: the personality card on completion, else the current question."""
+    """Render the completion projection or the current question."""
     state = draft.next_state
     if draft.completion is not None:
         bundle = draft.completion
+        if isinstance(bundle.card, DeepDiveResultData):
+            return _BLOCK.validate_python({"block_id": uuid4().hex, "type": "markdown", "schema_version": 1,
+                                           "content": bundle.card.message})
         return _BLOCK.validate_python({"block_id": uuid4().hex, "type": "personality_card", "schema_version": 1,
             "activity_id": activity.id, "result_id": bundle.result_id, "result_revision": bundle.result_revision,
             "data": bundle.card.model_dump(mode="json")})
+    return activity_block_for_state(activity.id, state)
+
+
+def activity_block_for_state(activity_id: str, state: ActivityState):
+    """Render a question before or after persistence using its allocated activity identity."""
     question = state.current_question
     return _BLOCK.validate_python({"block_id": uuid4().hex, "type": "assessment_question",
-        "schema_version": state.schema_version, "activity_id": activity.id, "question_id": question.question_id,
+        "schema_version": state.schema_version, "activity_id": activity_id, "question_id": question.question_id,
         "title": question.title, "options": [option.model_dump(mode="json") for option in question.options],
         "progress": state.progress.model_dump(mode="json")})
 
@@ -97,7 +106,14 @@ def finalize_turn(snapshot: TurnSnapshot, request: SupportedInteraction, draft: 
                 option_id=None if (is_name or is_select_majors) else payload.option_id,
                 major_ids=payload.major_ids if is_select_majors else None))
         # A major selection leaves the activity as it was, so it renders no activity block of its own.
-        assistant_blocks = lead_blocks if is_select_majors else (*lead_blocks, activity_block(activity, draft))
+        if is_select_majors:
+            assistant_blocks = lead_blocks
+        elif draft.completion is not None and isinstance(draft.completion.card, DeepDiveResultData):
+            # The deep-dive result goes first: the graph's follow-up text, invite and chips come after it,
+            # and chips are only clickable on the last block.
+            assistant_blocks = (activity_block(activity, draft), *lead_blocks)
+        else:
+            assistant_blocks = (*lead_blocks, activity_block(activity, draft))
         if not assistant_blocks:
             assistant_blocks = (_BLOCK.validate_python({
                 "block_id": uuid4().hex, "type": "text", "schema_version": 1,

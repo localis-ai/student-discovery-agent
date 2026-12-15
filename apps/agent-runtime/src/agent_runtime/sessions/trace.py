@@ -50,7 +50,7 @@ class TraceEvent(ContractModel):
     environment: Literal["demo"] | None = None
     agent_release_id: Reference | None = None
     experience_release_id: Reference | None = None
-    algorithm_profile: Literal["riasec.mean.bounds.v2"] | None = None
+    algorithm_profile: Literal["riasec.mean.bounds.v2", "riasec.deepdive.mean.v1"] | None = None
     engine_version: Reference | None = None
     latency_ms: JsonSafeInt | None = None
     provider: Literal["gemini", "openai", "vllm", "openrouter"] | None = None

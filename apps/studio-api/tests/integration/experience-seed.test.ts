@@ -60,7 +60,7 @@ describe('seedExperience', () => {
     const db = getProductDatabase();
     await seedExperience(db, 'exp_seed_conflict', riasec);
     await expect(seedExperience(db, 'exp_seed_conflict', { ...riasec, is_demo: false })).rejects.toThrow(/different content/);
-    await expect(seedExperience(db, 'exp_seed_invalid', { ...riasec, schema_version: '3.0' })).rejects.toThrow();
+    await expect(seedExperience(db, 'exp_seed_invalid', { ...riasec, schema_version: '4.0' })).rejects.toThrow();
     expect(await findExperienceById(db, 'exp_seed_invalid')).toBeUndefined();
   });
 });

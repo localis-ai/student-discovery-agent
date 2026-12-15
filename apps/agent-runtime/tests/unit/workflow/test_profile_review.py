@@ -5,6 +5,7 @@ from pathlib import Path
 from agent_runtime.agent.model import FakeModel
 from agent_runtime.sessions.schemas.activity import ContactInviteBlock
 from agent_runtime.workflow.effects import AssignConv
+from agent_runtime.workflow.expressions import evaluate, parse
 from agent_runtime.workflow.nodes.base import RunState
 from tests.unit.workflow.helpers import run_node, scope_for, workflow
 
@@ -101,10 +102,8 @@ def test_seed_offers_the_counselor_after_a_confirmed_review():
     _, done = NODES["ev_rv_ok"]
     suggestions = next(b for b in done["config"]["blocks"] if b["type"] == "suggestions")
     assert "Gặp tư vấn viên" in suggestions["items"]
-    # confirming the review after the assessment result shows the invitation itself, below the thanks
-    _, thanks = NODES["ev_rv_ok_inv"]
-    assert {"type": "upstream"} in thanks["config"]["blocks"]
-    assert NODES["ev_rv_inv"][1]["type"] == "contact_invite"
+    # Contact invitations wait for the deep dive or its decline, even after a profile review.
+    assert "ev_rv_inv" not in NODES
 
 
 def test_seed_invites_to_leave_contact_only_from_the_fourth_turn():
@@ -112,7 +111,9 @@ def test_seed_invites_to_leave_contact_only_from_the_fourth_turn():
     for flow, prop, gate, invite in (("hoi_dap", "hd_prop", "hd_gate", "hd_inv"), ("hoc_phi", "fee_prop", "fee_gate", "fee_inv"),
                                      ("viec_lam", "job_prop", "job_gate", "job_inv")):
         _, node = NODES[gate]
-        assert node["config"]["condition"] == {">=": [{"var": "sys.turn_index"}, 4]}
+        for turn, pending, allowed in ((3, False, False), (4, False, True), (20, True, False)):
+            values = {"sys.turn_index": turn, "conv.deep_dive_pending": pending}
+            assert evaluate(parse(node["config"]["condition"]), values.get).matched is allowed
         edges = {(e["source"], e["source_handle"]): e["target"] for e in flows[flow]["edges"]}
         assert edges[(prop, "none")] == gate and edges[(prop, "error")] == gate
         assert edges[(gate, "true")] == invite

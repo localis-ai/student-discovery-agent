@@ -20,7 +20,7 @@ def infrastructure(database):
     return session.build_engine(database.url), session.RuntimeUnitOfWork
 
 
-def seed(session):
+def seed(session, *, view_schema_version=1, state_schema_version=1):
     session.execute(text("""
         INSERT INTO execution.release_snapshots
             (environment, kind, release_id, content_hash, content, delivery_schema_version, is_demo,
@@ -42,10 +42,11 @@ def seed(session):
                 (id, conversation_id, experience_id, type, view_schema_version, engine_version,
                  experience_environment, experience_kind, experience_release_id, status, revision,
                  state_schema_version, state, created_at)
-            VALUES (:id, :conversation, 'experience', 'personality_assessment', 1, 'engine-1',
-                    'demo', 'experience', 'experience-1', 'collecting_name', 0, 1, '{}',
+            VALUES (:id, :conversation, 'experience', 'personality_assessment', :view_version, 'engine-1',
+                    'demo', 'experience', 'experience-1', 'collecting_name', 0, :state_version, '{}',
                     '2026-10-20 00:00:00+00')
-        """), {"id": f"activity-{index}", "conversation": f"conversation-{index}"})
+        """), {"id": f"activity-{index}", "conversation": f"conversation-{index}",
+                 "view_version": view_schema_version, "state_version": state_schema_version})
 
 
 def seed_result(session, result_id="result-1", activity_id="activity-1"):
@@ -67,7 +68,7 @@ def test_migration_is_repeatable_and_isolated(test_database):
             assert connection.execute(text("SELECT value FROM product.sentinel")).scalar_one() == "preserve me"
             assert connection.execute(text("SELECT count(*) FROM execution.conversations")).scalar_one() == 2
             assert connection.execute(text("SELECT version_num FROM execution.alembic_version")).scalar_one() == (
-                "0001_session_persistence"
+                "0002_deep_dive_activities"
             )
             assert connection.execute(text("SELECT to_regclass('public.alembic_version')")).scalar_one() is None
     finally:
@@ -289,8 +290,27 @@ def test_migration_cli_requires_its_own_configuration(test_database):
         assert upgraded.returncode == 0, "explicit CLI migration failed"
         with engine.connect() as connection:
             assert connection.execute(text("SELECT version_num FROM execution.alembic_version")).scalar_one() == (
-                "0001_session_persistence"
+                "0002_deep_dive_activities"
             )
             assert connection.execute(text("SELECT value FROM product.sentinel")).scalar_one() == "preserve me"
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize("column", ["view_schema_version", "state_schema_version"])
+def test_deep_dive_versions_admit_three_and_reject_four(test_database, column):
+    engine, uow = infrastructure(test_database)
+    try:
+        with uow(engine).begin() as session:
+            seed(session, **{column: 3})
+            names = set(session.execute(text("""SELECT conname FROM pg_constraint
+                WHERE conrelid = 'execution.activities'::regclass AND contype = 'c'""")).scalars())
+            assert f"activities_{column}_check" in names
+        with engine.connect() as connection:
+            assert connection.execute(text(f"SELECT {column} FROM execution.activities WHERE id = 'activity-1'")).scalar_one() == 3
+        with pytest.raises(IntegrityError) as error:
+            with uow(engine).begin() as session:
+                session.execute(text(f"UPDATE execution.activities SET {column} = 4 WHERE id = 'activity-1'"))
+        assert error.value.orig.diag.constraint_name == f"activities_{column}_check"
     finally:
         engine.dispose()

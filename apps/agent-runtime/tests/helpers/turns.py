@@ -28,7 +28,7 @@ from agent_runtime.sessions.schemas.common import RuntimePolicy
 from agent_runtime.sessions.schemas.conversation import ConversationRecord, CreateConversationInput
 from agent_runtime.sessions.schemas.release import ReleaseKey
 from agent_runtime.sessions.schemas.turn_execution import CompletionBundle, TurnSnapshot
-from agent_runtime.sessions.services.activity import ActivityPersistence
+from agent_runtime.sessions.services.activity import ActivityPersistence, initial_deep_dive_state
 from agent_runtime.sessions.services.conversations import ConversationService
 from agent_runtime.sessions.services.history import HistoryCursorCodec, HistoryService
 from agent_runtime.sessions.services.releases import validate_snapshot_integrity
@@ -79,6 +79,16 @@ def make_turn_snapshot(definition: dict, *, capabilities=None) -> TurnSnapshot:
         experience_snapshot=ReleaseKey(environment="demo", kind="experience", release_id=release.release_id),
         engine_version=release.engine_version, revision=0, state=state, created_at=now)
     return TurnSnapshot(parent=parent, activity=activity, release=release, next_result_revision=1)
+
+
+def make_deep_dive_snapshot(definition: dict, *, display_name="Lan") -> TurnSnapshot:
+    """Fresh named deep dive over an integrity-checked schema 3.0 pin."""
+    snapshot = make_turn_snapshot(definition)
+    state = initial_deep_dive_state(snapshot.release, display_name)
+    return snapshot.model_copy(update={
+        "parent": snapshot.parent.model_copy(update={"display_name": display_name}),
+        "activity": snapshot.activity.model_copy(update={"state": state}),
+    })
 
 
 def advance(snapshot, draft):
