@@ -31,6 +31,7 @@ from agent_runtime.evaluations.schemas.validation import (
 from agent_runtime.evaluations.services.compatibility import (
     CompatibilityChecker,
 )
+from agent_runtime.evaluations.services.deep_dive_validator import validate_deep_dive_definition
 
 EXPECTED_HOUSES = {"house_r", "house_i", "house_a", "house_s", "house_e", "house_c"}
 ID_REGEX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
@@ -173,6 +174,13 @@ class ExperienceValidator:
         rep_schema_version = raw_schema_ver if (isinstance(raw_schema_ver, str) and raw_schema_ver.strip()) else "unknown"
         rep_engine_version = raw_engine_ver if (isinstance(raw_engine_ver, str) and raw_engine_ver.strip()) else "unknown"
 
+        if raw_schema_ver == "3.0":
+            issues.extend(validate_deep_dive_definition(doc))
+            return self._report(
+                issues, ValidationStatus.PASSED, rep_exp_id, rep_draft_revision,
+                content_hash, rep_schema_version, rep_engine_version,
+            )
+
         # 3. Check unexpected root fields (additionalProperties: false)
         for key in list(doc.keys()):
             if key not in ROOT_ALLOWED_KEYS:
@@ -237,6 +245,22 @@ class ExperienceValidator:
         # 7. Validate Evaluation Cases
         self._validate_evaluation_cases(doc.get("evaluation_cases"), doc, raw_schema_ver, issues)
 
+        return self._report(
+            issues, compat_status, rep_exp_id, rep_draft_revision,
+            content_hash, rep_schema_version, rep_engine_version,
+        )
+
+    def _report(
+        self,
+        issues: List[ValidationIssue],
+        compat_status: ValidationStatus,
+        rep_exp_id: str,
+        rep_draft_revision: int,
+        content_hash: str,
+        rep_schema_version: str,
+        rep_engine_version: str,
+    ) -> ValidationReport:
+        """Build a report for either legacy or deep-dive validation."""
         # 8. Determine Status
         if compat_status == ValidationStatus.UNSUPPORTED:
             status = ValidationStatus.UNSUPPORTED

@@ -13,10 +13,10 @@ import { resourceIdSchema } from '@/http/field-schemas';
 
 /**
  * Only the release metadata. The publish gate's structural schema accepts schema 1.0 alone, while the packaged
- * experiences are 2.0; the runtime validates the full definition when it resolves the release.
+ * experiences use 2.0 and 3.0; the runtime validates the full definition when it resolves the release.
  */
 export const seedDefinitionHeaderSchema = z.object({
-  schema_version: z.enum(['1.0', '2.0']),
+  schema_version: z.enum(['1.0', '2.0', '3.0']),
   definition_version: z.string().min(1),
   engine_version: z.string().min(1),
   is_demo: z.boolean(),

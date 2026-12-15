@@ -1,0 +1,343 @@
+{
+  "schema_version": "3.0",
+  "definition_id": "riasec_deep_house_r_vi",
+  "definition_version": "1.0.0",
+  "engine_version": "career-assessment-v1",
+  "is_demo": true,
+  "house": {
+    "house_id": "house_r",
+    "name": "Người Kể Chuyện",
+    "strengths": [
+      "Khéo tay, thực tế",
+      "Bền bỉ khi làm việc cụ thể"
+    ],
+    "tendencies": [
+      "Thích làm ra sản phẩm nhìn thấy được",
+      "Học tốt nhất qua thực hành"
+    ],
+    "suggested_fields": [
+      "Công nghệ kỹ thuật Ôtô",
+      "Công nghệ kỹ thuật Điện – Điện tử",
+      "Kỹ thuật xây dựng",
+      "Nông nghiệp công nghệ cao",
+      "Thú y"
+    ],
+    "quote": "Bàn tay khéo léo biến ý tưởng thành hiện thực."
+  },
+  "questions": [
+    {
+      "question_id": "q_deep_r_01",
+      "house_id": "house_r",
+      "item_order": 1,
+      "prompt": "Tự xoay xở một việc từ đầu đến cuối mà không cần ai giúp, bạn có thấy thoải mái không?",
+      "choices": [
+        {
+          "option_id": "q_deep_r_01_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_r_01_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_r_01_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_r_01_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_r_01_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_r_02",
+      "house_id": "house_r",
+      "item_order": 2,
+      "prompt": "Làm gì bạn cũng hay nghĩ trước đến cách dùng được ngay, thay vì chỉ bàn lý thuyết, đúng không?",
+      "choices": [
+        {
+          "option_id": "q_deep_r_02_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_r_02_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_r_02_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_r_02_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_r_02_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_r_03",
+      "house_id": "house_r",
+      "item_order": 3,
+      "prompt": "Làm quen với môi trường mới (lớp mới, nhóm mới, nơi ở mới) có dễ chịu với bạn không?",
+      "choices": [
+        {
+          "option_id": "q_deep_r_03_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_r_03_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_r_03_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_r_03_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_r_03_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_r_04",
+      "house_id": "house_r",
+      "item_order": 4,
+      "prompt": "Máy móc, thiết bị như xe, máy bơm, máy in 3D… để tự mình vận hành thì có hấp dẫn bạn không?",
+      "choices": [
+        {
+          "option_id": "q_deep_r_04_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_r_04_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_r_04_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_r_04_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_r_04_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_r_05",
+      "house_id": "house_r",
+      "item_order": 5,
+      "prompt": "Gấp giấy, cắt dán, đan móc… những việc thủ công kiểu này có làm bạn vui không?",
+      "choices": [
+        {
+          "option_id": "q_deep_r_05_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_r_05_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_r_05_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_r_05_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_r_05_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_r_06",
+      "house_id": "house_r",
+      "item_order": 6,
+      "prompt": "Ở gần thiên nhiên, chăm sóc cây cỏ hay động vật có phải điều bạn thích không?",
+      "choices": [
+        {
+          "option_id": "q_deep_r_06_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_r_06_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_r_06_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_r_06_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_r_06_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_r_07",
+      "house_id": "house_r",
+      "item_order": 7,
+      "prompt": "Nếu được chọn, bạn có muốn làm việc bằng tay chân hơn là ngồi suy nghĩ nhiều không?",
+      "choices": [
+        {
+          "option_id": "q_deep_r_07_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_r_07_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_r_07_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_r_07_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_r_07_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_r_08",
+      "house_id": "house_r",
+      "item_order": 8,
+      "prompt": "Những việc làm xong là thấy ngay kết quả có làm bạn hứng thú không?",
+      "choices": [
+        {
+          "option_id": "q_deep_r_08_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_r_08_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_r_08_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_r_08_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_r_08_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    },
+    {
+      "question_id": "q_deep_r_09",
+      "house_id": "house_r",
+      "item_order": 9,
+      "prompt": "Học hay làm việc ngoài trời có dễ chịu với bạn hơn ngồi trong lớp, văn phòng không?",
+      "choices": [
+        {
+          "option_id": "q_deep_r_09_opt_1",
+          "label": "Hoàn toàn không",
+          "rating": 1
+        },
+        {
+          "option_id": "q_deep_r_09_opt_2",
+          "label": "Không lắm",
+          "rating": 2
+        },
+        {
+          "option_id": "q_deep_r_09_opt_3",
+          "label": "Bình thường",
+          "rating": 3
+        },
+        {
+          "option_id": "q_deep_r_09_opt_4",
+          "label": "Khá thích",
+          "rating": 4
+        },
+        {
+          "option_id": "q_deep_r_09_opt_5",
+          "label": "Rất thích",
+          "rating": 5
+        }
+      ]
+    }
+  ],
+  "scoring": {
+    "algorithm": "mean_rating",
+    "rating_scale": [
+      1,
+      5
+    ],
+    "level_thresholds": {
+      "medium_from": 2.5,
+      "high_from": 3.5
+    }
+  },
+  "templates": {
+    "intro": "Chín câu tiếp theo giúp bạn hiểu kỹ hơn về nhóm {house_name}. Bạn trả lời theo cảm nhận thật của mình nhé.",
+    "level_high": "{display_name} ơi, kết quả cho thấy bạn thật sự nổi trội ở nhóm {house_name}. Những điều này khớp với bạn:",
+    "level_medium": "{display_name} ơi, bạn có khá nhiều nét của nhóm {house_name}, dù chưa quá nổi bật. Những điều này có thể khớp với bạn:",
+    "level_low": "{display_name} ơi, lần này các câu trả lời chưa cho thấy rõ nét của nhóm {house_name}, nên kết quả sơ bộ lúc trước có thể chưa chắc chắn. Bạn có thể làm lại bài khám phá để xem lại nhé."
+  }
+}
