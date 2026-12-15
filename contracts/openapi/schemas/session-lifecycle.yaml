@@ -249,7 +249,7 @@
             engine_version:
               type: string
               minLength: 1
-      description: Published immutable snapshot from Product port; runtime verifies canonical hash, demo environment, definition/profile/engine registry and client capability before pinning. Delivery version differs from definition version. Null algorithm_profile identifies legacy; adaptive uses riasec.mean.bounds.v2. Same identity with different hash or immutable metadata is rejected. No draft resolution, active-release fallback or student data.
+      description: Published immutable snapshot from Product port; runtime verifies canonical hash, demo environment, definition/profile/engine registry and client capability before pinning. Delivery version differs from definition version. Null algorithm_profile identifies legacy; adaptive uses riasec.mean.bounds.v2; deep dive uses riasec.deepdive.mean.v1 with definition 3.0 and state/view 3. Same identity with different hash or immutable metadata is rejected. No draft resolution, active-release fallback or student data.
   examples:
     MinimalEnd:
       value:

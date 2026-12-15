@@ -1,0 +1,50 @@
+{
+  "id": "act_deep",
+  "conversation_id": "conv_deep",
+  "type": "personality_deep_dive",
+  "schema_version": 3,
+  "experience_id": "exp_riasec_deep_house_r",
+  "experience_release_id": "rel_deep",
+  "definition_hash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "status": "in_progress",
+  "revision": 0,
+  "display_name": "Lan",
+  "algorithm_profile": "riasec.deepdive.mean.v1",
+  "house_id": "house_r",
+  "progress": {
+    "completed": 0,
+    "total": 9
+  },
+  "current_question": {
+    "question_id": "q_deep_r_01",
+    "title": "Question",
+    "options": [
+      {
+        "id": "q_deep_r_01_opt_1",
+        "label": "1"
+      },
+      {
+        "id": "q_deep_r_01_opt_2",
+        "label": "2"
+      },
+      {
+        "id": "q_deep_r_01_opt_3",
+        "label": "3"
+      },
+      {
+        "id": "q_deep_r_01_opt_4",
+        "label": "4"
+      },
+      {
+        "id": "q_deep_r_01_opt_5",
+        "label": "5"
+      }
+    ]
+  },
+  "clarification": null,
+  "answers": [],
+  "result": null,
+  "is_demo": true,
+  "created_at": "2026-12-14T00:00:00Z",
+  "expires_at": null
+}

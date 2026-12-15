@@ -217,6 +217,12 @@ assessment_question v2, assessment_clarification v2, personality_card v1. Không
 hoặc legacy fallback. Capability được pin, runtime từ chối profile/engine chưa đăng ký. Schema v1
 vẫn giữ sáu answers; v2 dùng progress min/max/phase và total null trước completed. Bộ selector/scoring không đổi.
 
+Profile `riasec.deepdive.mean.v1` uses ActivityView v3 (`personality_deep_dive`), definition 3.0,
+`house_id` matching `house_[riasec]`, the existing conversation name and nine fixed items (`total=9`).
+The manifest must include assessment_question v3; completion uses markdown v1 or text fallback.
+Deep dives never enter collecting_name or edit answers. ResultView remains v1, with `kind=deep_dive`
+data containing rating_sum, item_count, mean, level and message; no ShareCard or primary-house update.
+
 DTO Python dùng synchronous ports trong `agent_runtime.sessions`; policy demo không ngầm dùng production.
 Product release descriptor phân biệt delivery schema và definition schema, snapshot agent `agent.snapshot.v1`
 chứa greeting (`greeting_text`, `greeting_suggestions`), `allowed_activity_profiles` và cấu hình agent (persona, model, limits, tools, guardrails, links, templates); ví dụ đầy đủ ở `fixtures/agent-snapshot-demo.json`. Registry, canonical hash và metadata immutable được
@@ -226,7 +232,7 @@ Contract review: A/D cần đối chiếu manifest/view/block v2, Agent snapshot
 internal signing/request binding cần tích hợp Product trước khi xem là hỗ trợ thực tế. Generated TS DTO được tạo bằng `gen:api`; các lệnh xác minh và kết quả thực tế nằm trong [bằng chứng B-01](../docs/implementation/b01-acceptance-evidence.md).
 
 Agent `allowed_activity_profiles` là allowlist quyền: `personality_assessment` cho activity legacy
-(`algorithm_profile=null`), `riasec.mean.bounds.v2` cho adaptive. Danh sách rỗng chặn mọi activity;
+(`algorithm_profile=null`), `riasec.mean.bounds.v2` cho adaptive, `riasec.deepdive.mean.v1` cho deep dive. Danh sách rỗng chặn mọi activity;
 capability legacy mặc định của browser không tự cấp quyền Agent.
 
 Legacy definition 1.0 hiện luôn `UNSUPPORTED` bởi semantic validator thật; v1 storage/rehydration vẫn được giữ. Positive start B-01 dùng adaptive capability và pilot registry được inject rõ trong tests. Registry runtime mặc định rỗng; không có legacy import/start bypass. Sáu internal operations Python không xác nhận Product signer/cookie/proxy hay UI đã triển khai. Xem [runtime lifecycle](../apps/agent-runtime/docs/session-runtime.md) và [runbook demo](../docs/operations/session-runtime-demo.md).
