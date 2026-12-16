@@ -22,6 +22,7 @@ import { ChatHeader } from './chat-header';
 import { ChatMarkdown } from './chat-markdown';
 import { BotAvatar, ChatMessageItem } from './chat-message-item';
 import { ChatSidebar, type ChatThreadItem } from './chat-sidebar';
+import { answerEditEnabled } from '../answer-edit';
 import { splitGreeting } from './greeting';
 import { explainDraft } from './explain-result';
 import { ErrorPanel, LoadingPanel, NotConfiguredPanel } from './status-panels';
@@ -35,7 +36,7 @@ interface Entry {
 
 const INTRO_HIGHLIGHTS = [
   { icon: ListChecks, text: 'Trắc nghiệm ngắn' },
-  { icon: Pencil, text: 'Có thể thay đổi câu trả lời' },
+  { icon: Pencil, text: 'Có thể thay đổi câu trả lời', needsAnswerEdit: true },
   { icon: Sparkles, text: 'Nhận thẻ tính cách' },
 ];
 
@@ -451,7 +452,7 @@ export function ChatShell() {
               </div>
 
               <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground">
-                {INTRO_HIGHLIGHTS.map(({ icon: Icon, text }) => (
+                {INTRO_HIGHLIGHTS.filter((h) => !h.needsAnswerEdit || answerEditEnabled()).map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-center gap-1.5">
                     <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                     {text}

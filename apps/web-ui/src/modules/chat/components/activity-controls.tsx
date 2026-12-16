@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ArrowRight, ChevronDown, Pencil, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
+import { answerEditEnabled } from '../answer-edit';
 import type { ActivityView, ActivityAnswer } from '../schemas/activity';
 import type { ConversationView } from '../schemas/conversation';
 import type { TurnDraft } from '../hooks/use-chat';
@@ -163,7 +164,7 @@ export function ActivityControls({
         </fieldset>
       )}
 
-      {activity.answers.length > 0 && (
+      {answerEditEnabled() && activity.answers.length > 0 && (
         <EditPanel
           answers={activity.answers}
           disabled={disabled}

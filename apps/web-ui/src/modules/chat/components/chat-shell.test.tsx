@@ -27,6 +27,7 @@ const TIMEOUT = { timeout: 4000 };
 describe('ChatShell với mock', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it.each(['Làm thêm 9 câu', 'Để lúc khác'])(
@@ -390,7 +391,23 @@ describe('ChatShell với mock', () => {
     expect(screen.getByText(/Tiến độ 1\/6/)).toBeInTheDocument();
   });
 
+  it('mặc định không hiện thanh sửa đáp án và không quảng cáo tính năng này', async () => {
+    renderShell();
+    expect(screen.queryByText('Có thể thay đổi câu trả lời')).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }, TIMEOUT));
+    fireEvent.change(await screen.findByLabelText('Mình gọi bạn là gì nhỉ?', {}, TIMEOUT), {
+      target: { value: 'Ngân' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: FIXTURE_QUESTIONS[0]!.options[0]!.label }, TIMEOUT),
+    );
+    await screen.findByRole('group', { name: FIXTURE_QUESTIONS[1]!.title }, TIMEOUT);
+    expect(screen.queryByText('Thay đổi câu trả lời')).not.toBeInTheDocument();
+  });
+
   it('thay đổi câu trả lời phải qua bước cảnh báo trước khi gửi', async () => {
+    vi.stubEnv('NEXT_PUBLIC_CHAT_ANSWER_EDIT', 'true');
     renderShell();
     fireEvent.click(await screen.findByRole('button', { name: 'Bắt đầu' }, TIMEOUT));
     fireEvent.change(await screen.findByLabelText('Mình gọi bạn là gì nhỉ?', {}, TIMEOUT), {
