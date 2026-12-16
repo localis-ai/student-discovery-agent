@@ -146,7 +146,7 @@
      {
       "id": "kp_e8",
       "source": "kp_is_done",
-      "target": "kp_done",
+      "target": "kp_done_set",
       "source_handle": "true"
      },
      {
@@ -228,18 +228,6 @@
       "target": "ks_open_clear"
      },
      {
-      "id": "ks_e8",
-      "source": "ks_inv",
-      "source_handle": "shown",
-      "target": "ks_later"
-     },
-     {
-      "id": "ks_e9",
-      "source": "ks_inv",
-      "source_handle": "denied",
-      "target": "ks_later"
-     },
-     {
       "id": "ks_route_yes",
       "source": "ks_route",
       "source_handle": "true",
@@ -267,13 +255,37 @@
       "id": "ks_resolved_next",
       "source": "ks_resolved",
       "source_handle": "next",
-      "target": "ks_inv"
+      "target": "ks_school_missing"
      },
      {
       "id": "ks_e7b",
       "source": "ks_open_clear",
       "source_handle": "next",
       "target": "ks_open_err"
+     },
+     {
+      "id": "ks_sm_yes",
+      "source": "ks_school_missing",
+      "source_handle": "true",
+      "target": "ks_ask_set"
+     },
+     {
+      "id": "ks_sm_no",
+      "source": "ks_school_missing",
+      "source_handle": "false",
+      "target": "ks_later"
+     },
+     {
+      "id": "ks_ask_next",
+      "source": "ks_ask_set",
+      "source_handle": "next",
+      "target": "ks_ask_school"
+     },
+     {
+      "id": "kp_done_set_next",
+      "source": "kp_done_set",
+      "source_handle": "next",
+      "target": "kp_done"
      }
     ],
     "entry": "kp_start",
@@ -510,15 +522,6 @@
       }
      },
      {
-      "id": "ks_inv",
-      "type": "contact_invite",
-      "title": "Mời để lại liên hệ",
-      "config": {
-       "trigger": "assessment_completed",
-       "benefit": "Kết quả này được tính tự động từ câu trả lời của bạn nên chỉ mang tính tham khảo. Nếu bạn để lại số điện thoại, tư vấn viên IHRD sẽ liên hệ để cùng bạn xem kỹ kết quả và gợi ý ngành, trường phù hợp hơn."
-      }
-     },
-     {
       "id": "ks_later",
       "type": "answer",
       "config": {
@@ -532,7 +535,7 @@
          "items": [
           "Học phí các trường",
           "Cơ hội việc làm",
-          "Chọn ngành phù hợp"
+          "Gặp tư vấn viên"
          ]
         }
        ]
@@ -608,6 +611,11 @@
          "variable": "conv.deep_dive_pending",
          "operation": "set",
          "value": true
+        },
+        {
+         "variable": "conv.test_done",
+         "operation": "set",
+         "value": true
         }
        ]
       }
@@ -652,6 +660,82 @@
          "variable": "conv.deep_dive_pending",
          "operation": "set",
          "value": false
+        }
+       ]
+      }
+     },
+     {
+      "id": "ks_school_missing",
+      "type": "if_else",
+      "title": "Chưa biết trường đang học?",
+      "config": {
+       "condition": {
+        "!": [
+         {
+          "var": "profile.school_name"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "id": "ks_ask_set",
+      "type": "assign",
+      "title": "Chờ câu trả lời về trường",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.profile_pending_fields",
+         "operation": "set",
+         "value": [
+          "school_name",
+          "entry_level",
+          "home_province"
+         ]
+        },
+        {
+         "variable": "conv.need_turns",
+         "operation": "clear"
+        },
+        {
+         "variable": "conv.stage",
+         "operation": "set",
+         "value": "need"
+        }
+       ]
+      }
+     },
+     {
+      "id": "ks_ask_school",
+      "type": "answer",
+      "title": "Hỏi lớp, trường, tỉnh",
+      "config": {
+       "text": "Để gợi ý trường và ngành sát với bạn hơn, cho mình hỏi nhỏ nha: bạn đang học lớp mấy, ở trường nào và ở tỉnh/thành nào vậy?",
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Học phí các trường",
+          "Cơ hội việc làm",
+          "Gặp tư vấn viên"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "kp_done_set",
+      "type": "assign",
+      "title": "Đã làm xong bài khám phá",
+      "config": {
+       "assignments": [
+        {
+         "variable": "conv.test_done",
+         "operation": "set",
+         "value": true
         }
        ]
       }
@@ -1581,6 +1665,13 @@
             "var": "result.house_id"
            }
           ]
+         },
+         {
+          "!": [
+           {
+            "var": "conv.test_done"
+           }
+          ]
          }
         ]
        }
@@ -2036,6 +2127,13 @@
             "var": "result.house_id"
            }
           ]
+         },
+         {
+          "!": [
+           {
+            "var": "conv.test_done"
+           }
+          ]
          }
         ]
        }
@@ -2463,6 +2561,13 @@
           "!": [
            {
             "var": "result.house_id"
+           }
+          ]
+         },
+         {
+          "!": [
+           {
+            "var": "conv.test_done"
            }
           ]
          }
@@ -3050,11 +3155,22 @@
       "title": "Đã hỏi đủ 2 lượt?",
       "config": {
        "condition": {
-        ">=": [
+        "and": [
          {
-          "var": "conv.need_turns"
+          ">=": [
+           {
+            "var": "conv.need_turns"
+           },
+           1
+          ]
          },
-         1
+         {
+          "!": [
+           {
+            "var": "conv.test_done"
+           }
+          ]
+         }
         ]
        }
       }
@@ -3609,6 +3725,12 @@
     "type": "boolean",
     "default": false,
     "description": "Đang chờ lựa chọn hoặc hoàn tất bài chuyên sâu; tạm dừng lời mời liên hệ tự động."
+   },
+   {
+    "name": "test_done",
+    "type": "boolean",
+    "default": false,
+    "description": "Đã hoàn thành bài khám phá RIASEC trong hội thoại này; không mời hoặc gợi ý làm bài nữa."
    }
   ]
  },
