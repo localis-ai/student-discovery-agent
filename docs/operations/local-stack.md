@@ -126,6 +126,19 @@ $C exec db psql -U sda_local -d postgres -c "DROP DATABASE IF EXISTS sda_local W
 bash scripts/local-stack.sh up
 ```
 
+## Cập nhật agent trên database đã có sẵn
+
+Seed chỉ chạy khi chưa có release agent nào. Vì vậy database cũ (kể cả volume local và pilot) **vẫn giữ chatflow cũ** sau khi pull code và build lại: phải publish `agent.json` mới bằng tay. Làm đúng thứ tự:
+
+1. Build và khởi động code mới. Local: `bash scripts/local-stack.sh up` (không dùng `--no-build`); lệnh này cũng migrate runtime và seed experience mới.
+   Môi trường khác (pilot): chạy migration runtime, deploy runtime/API/web, rồi chạy `db:seed-experiences` (xem `infra/render/pilot.env.example`).
+2. Đăng nhập admin, mở `/admin/agent`. Copy toàn bộ nội dung tab **JSON** ra một file để giữ bản hiện tại.
+3. Trong tab **JSON**, thay toàn bộ nội dung bằng `infra/local-releases/agent.json`. Trước khi lưu, so lại với bản đã giữ ở bước 2 và chép lại những gì đã chỉnh riêng cho môi trường này, đặc biệt `model.ref` và `knowledge_base_id`.
+4. **Lưu nháp** → **Kiểm tra** → sửa lỗi nếu có → **Phát hành**. Lỗi `field_not_found` nghĩa là KB đang chọn thiếu field lọc (xem mục Knowledge Base ở trên).
+5. Kiểm tra bằng một **cuộc trò chuyện mới** (hội thoại cũ vẫn giữ release cũ): làm hết bài đánh giá và xem có lời mời "Làm thêm 9 câu" không.
+
+Muốn quay lại: restore release trước trong lịch sử phiên bản của trang agent.
+
 ## Test tự động qua gateway
 
 ```bash
