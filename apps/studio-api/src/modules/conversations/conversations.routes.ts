@@ -1,7 +1,9 @@
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
 import { honoHandler, withHandler } from '@/http/handler';
 import { ProductError } from '@/http/errors';
 import { requireSameOrigin } from '@/modules/auth/csrf';
+import { capturePeer } from '@/modules/auth/rate-limit';
+import { limitNewConversation, limitTurn } from '@/modules/conversations/chat-limit';
 import { newOwnerId, readOwner, setOwnerCookieOn } from '@/modules/conversations/owner';
 import { forwardToRuntime } from '@/modules/conversations/runtime-proxy';
 import { handleProfileInteraction, parseProfileInteraction } from '@/modules/student-profile/interactions';
@@ -36,6 +38,7 @@ async function readBody(req: Request): Promise<string> {
 /** Creates the owner on first use; a valid existing cookie keeps the student's conversations together. */
 export const handleCreateConversation = withHandler(async (req, ctx) => {
   requireSameOrigin(req);
+  await limitNewConversation(req);
   const existing = readOwner(req);
   const owner = existing ?? newOwnerId();
   const res = await forwardToRuntime('POST', '/conversations', await readBody(req), owner, ctx);
@@ -69,6 +72,7 @@ export const handleCreateMessage = withHandler<ConversationParams>(async (req, c
   const id = resourceId(route.params.conversation_id);
   const body = await readBody(req);
   const owner = requireOwner(req);
+  await limitTurn(req, owner);
   const interaction = parseProfileInteraction(body);
   if (interaction) await handleProfileInteraction(owner, id, interaction);
   return forwardToRuntime('POST', `/conversations/${id}/messages`, body, owner, ctx);
@@ -80,9 +84,14 @@ export const handleReadResponse = withHandler<ResponseParams>(async (req, ctx, r
 });
 
 export function registerConversationRoutes(app: Hono): void {
-  app.post('/api/v1/conversations', honoHandler(handleCreateConversation));
+  // Limited routes need the socket peer to tell callers apart.
+  const withPeer = (handle: ReturnType<typeof honoHandler>) => (ctx: Context) => {
+    capturePeer(ctx);
+    return handle(ctx, async () => {});
+  };
+  app.post('/api/v1/conversations', withPeer(honoHandler(handleCreateConversation)));
   app.get('/api/v1/conversations/:conversation_id', honoHandler(handleReadConversation));
   app.get('/api/v1/conversations/:conversation_id/messages', honoHandler(handleListMessages));
-  app.post('/api/v1/conversations/:conversation_id/messages', honoHandler(handleCreateMessage));
+  app.post('/api/v1/conversations/:conversation_id/messages', withPeer(honoHandler(handleCreateMessage)));
   app.get('/api/v1/responses/:response_id', honoHandler(handleReadResponse));
 }
