@@ -381,3 +381,38 @@ const login = dispatch;
 const refresh = dispatch;
 const logout = dispatch;
 const adminLogin = dispatch;
+
+describe('login throttling', () => {
+  const login = (path: string, body: unknown) => dispatch(new Request(`http://localhost/api/v1${path}`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  }));
+  const admin = (password: string) => login('/admin/auth/login', { username: 'root', password });
+  const user = (email: string, password: string) => login('/auth/login', { email, password });
+
+  it('locks admin login after 10 failures, even for the right password', async () => {
+    for (let i = 0; i < 10; i++) expect((await admin('wrong-password')).status).toBe(401);
+    const locked = await admin(ADMIN_PASSWORD);
+    expect(locked.status).toBe(429);
+    expect((await locked.json()).error.code).toBe('AUTH_RATE_LIMITED');
+  });
+
+  it('a successful login clears the failures of that account', async () => {
+    for (let i = 0; i < 9; i++) await admin('wrong-password');
+    expect((await admin(ADMIN_PASSWORD)).status).toBe(200);
+    for (let i = 0; i < 9; i++) expect((await admin('wrong-password')).status).toBe(401);
+    expect((await admin(ADMIN_PASSWORD)).status).toBe(200);
+  });
+
+  it('locks one user account without locking others', async () => {
+    for (let i = 0; i < 10; i++) expect((await user('a@example.com', 'wrong-password')).status).toBe(401);
+    expect((await user('A@example.com', 'wrong-password')).status).toBe(429);
+    expect((await user('b@example.com', 'wrong-password')).status).toBe(401);
+  });
+
+  it('caps one address across many accounts and stops storing counters once capped', async () => {
+    for (let i = 0; i < 100; i++) await user(`spray${i}@example.com`, 'wrong-password');
+    expect((await user('spray100@example.com', 'wrong-password')).status).toBe(429);
+    const rows = await getProductDatabase().execute(sql`SELECT count(*)::integer AS count FROM product.auth_registration_limits`);
+    expect(Number(rows.rows[0]?.count)).toBeLessThanOrEqual(201);
+  }, 120_000);
+});

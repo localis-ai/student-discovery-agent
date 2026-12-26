@@ -96,6 +96,19 @@ export function getConversationEnv(): ConversationEnv {
   return configured('conversation', () => parseConversationEnv(process.env));
 }
 
+// Chat abuse limits. Address limits are generous on purpose: a school or a hosting proxy shares one address.
+const limit = (fallback: number) => z.preprocess(blankToUndefined, z.coerce.number().int().min(1).default(fallback));
+const conversationLimitSchema = z.object({
+  CHAT_TURNS_PER_OWNER: limit(60),
+  CHAT_TURNS_PER_ADDRESS: limit(600),
+  CHAT_TURNS_PER_DAY: limit(5000),
+  CHAT_CONVERSATIONS_PER_ADDRESS: limit(100),
+});
+
+export function getConversationLimitEnv(): z.infer<typeof conversationLimitSchema> {
+  return conversationLimitSchema.parse(process.env);
+}
+
 // Agent delivery env: verify key for runtime -> studio-api calls; routes answer 503 while it is missing.
 const agentSchema = z.object({
   PRODUCT_DELIVERY_VERIFY_KEY: z.preprocess(blankToUndefined, z.string().optional()),

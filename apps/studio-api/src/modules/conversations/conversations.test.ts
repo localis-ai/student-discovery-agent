@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '@/app';
 import { ownerCookieValue, readOwner } from '@/modules/conversations/owner';
 
+// Limits need Postgres; tests/integration/chat-limits.test.ts covers them.
+vi.mock('@/modules/conversations/chat-limit', () => ({ limitTurn: vi.fn(), limitNewConversation: vi.fn() }));
+
 const KEY_B64 = Buffer.alloc(32, 7).toString('base64');
 const ORIGIN = 'http://localhost:3000';
 const OWNER = `own_${'a'.repeat(32)}`;

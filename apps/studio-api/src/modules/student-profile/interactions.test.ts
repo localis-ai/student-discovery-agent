@@ -152,6 +152,9 @@ describe('handleProfileInteraction', () => {
   });
 });
 
+// Limits need Postgres; tests/integration/chat-limits.test.ts covers them.
+vi.mock('@/modules/conversations/chat-limit', () => ({ limitTurn: vi.fn(), limitNewConversation: vi.fn() }));
+
 describe('POST /api/v1/conversations/:id/messages with a profile interaction', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
   beforeEach(() => {

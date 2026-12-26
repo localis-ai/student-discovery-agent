@@ -1,6 +1,5 @@
-import { getConnInfo } from '@hono/node-server/conninfo';
-import { setTrustedPeer } from './registration-limit';
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
+import { capturePeer } from './rate-limit';
 import { honoHandler } from '@/http/handler';
 import { handlePost as LoginPost } from './routes/login';
 import { handlePost as RegisterPost } from './routes/register';
@@ -11,16 +10,14 @@ import { handleGet as sessionGet } from './routes/session';
 
 export function registerAuthRoutes(app: Hono): void {
   app.get('/api/v1/auth/session', honoHandler(sessionGet));
-  app.post('/api/v1/auth/login', honoHandler(LoginPost));
-  app.post('/api/v1/auth/register', (ctx) => {
-    const bindings = ctx.env as { incoming?: unknown; server?: { incoming?: unknown } } | undefined;
-    if (bindings?.incoming || bindings?.server?.incoming) {
-      const address = getConnInfo(ctx).remote.address;
-      if (address) setTrustedPeer(ctx.req.raw, address);
-    }
-    return honoHandler(RegisterPost)(ctx, async () => {});
-  });
+  // Throttled routes need the socket peer to tell callers apart.
+  const withPeer = (handle: ReturnType<typeof honoHandler>) => (ctx: Context) => {
+    capturePeer(ctx);
+    return handle(ctx, async () => {});
+  };
+  app.post('/api/v1/auth/login', withPeer(honoHandler(LoginPost)));
+  app.post('/api/v1/auth/register', withPeer(honoHandler(RegisterPost)));
   app.post('/api/v1/auth/refresh', honoHandler(RefreshPost));
   app.post('/api/v1/auth/logout', honoHandler(LogoutPost));
-  app.post('/api/v1/admin/auth/login', honoHandler(AdminLoginPost));
+  app.post('/api/v1/admin/auth/login', withPeer(honoHandler(AdminLoginPost)));
 }
