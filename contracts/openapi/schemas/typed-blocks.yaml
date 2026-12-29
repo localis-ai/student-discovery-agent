@@ -340,6 +340,39 @@ components:
       additionalProperties: true
       description: Server dựng từ revision knowledge mà model đã thấy trong lượt; value là chuỗi đã định dạng. Server hạ về
         markdown v1 (rồi text v1) nếu client không khai báo knowledge_card trong supported_blocks.
+    MajorChoice:
+      type: object
+      additionalProperties: false
+      required: [major_id, name, summary, ihrd_offered, origin, document_id, revision]
+      properties:
+        major_id: {type: string, minLength: 1, maxLength: 64}
+        name: {type: string, minLength: 1, maxLength: 200}
+        summary: {type: string, maxLength: 300}
+        ihrd_offered: {type: boolean, description: false = IHRD chưa tuyển sinh ngành này}
+        origin: {type: string, enum: [house, more, by_name, related, chosen]}
+        document_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        revision: {type: integer, minimum: 1, maximum: 9007199254740991}
+    MajorChoicesBlock:
+      type: object
+      additionalProperties: false
+      required: [block_id, type, schema_version, title, items, min_select, max_select]
+      properties:
+        block_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        type: {type: string, enum: [major_choices]}
+        schema_version: {type: integer, enum: [1]}
+        title: {type: string, minLength: 1, maxLength: 300}
+        items:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items: {$ref: '#/components/schemas/MajorChoice'}
+        min_select: {type: integer, enum: [1]}
+        max_select: {type: integer, minimum: 1, maximum: 3}
+        selected_ids: {type: array, items: {type: string}, description: "Ngành đã lưu trong hồ sơ, tích sẵn."}
+        seen_ids: {type: array, maxItems: 500, items: {type: string}, description: Server dùng để không gợi ý lại.}
+        replaces: {type: array, items: {type: string}, description: Giá trị hồ sơ mà các mục trong danh sách đại diện.}
+      description: Danh sách ngành để học sinh tích chọn; gửi select_majors kèm block_id. Server hạ về text v1 nếu
+        client không khai báo major_choices trong supported_blocks.
     ProfileInput:
       type: object
       required: [kind]
@@ -507,6 +540,7 @@ components:
       - $ref: '#/components/schemas/AssessmentQuestionBlockV3'
       - $ref: '#/components/schemas/AssessmentClarificationBlockV2'
       - $ref: '#/components/schemas/KnowledgeCardBlock'
+      - $ref: '#/components/schemas/MajorChoicesBlock'
       - $ref: '#/components/schemas/ProfileConfirmationBlock'
       - $ref: '#/components/schemas/ProfileReviewBlock'
       - $ref: '#/components/schemas/ProfileFormBlock'
@@ -522,6 +556,7 @@ components:
           assessment_clarification: '#/components/schemas/AssessmentClarificationBlockVersions'
           personality_card: '#/components/schemas/PersonalityCardBlock'
           knowledge_card: '#/components/schemas/KnowledgeCardBlock'
+          major_choices: '#/components/schemas/MajorChoicesBlock'
           profile_confirmation: '#/components/schemas/ProfileConfirmationBlock'
           profile_review: '#/components/schemas/ProfileReviewBlock'
           profile_form: '#/components/schemas/ProfileFormBlock'

@@ -20,7 +20,6 @@ from agent_runtime.sessions.schemas.release import ValidatedRelease
 from agent_runtime.sessions.schemas.result import CurrentResultRef, DeepDiveResultData, ResultSnapshotInput
 from agent_runtime.sessions.schemas.turn import (
     ConversationTurnResult,
-    SelectMajorsInteraction,
     SetNameInteraction,
     SupportedInteraction,
 )
@@ -98,27 +97,17 @@ def finalize_turn(snapshot: TurnSnapshot, request: SupportedInteraction, draft: 
         turn_id = uuid4().hex
         payload = request.payload
         is_name = isinstance(request, SetNameInteraction)
-        is_select_majors = isinstance(request, SelectMajorsInteraction)
         user = NewMessage(message_id=input_message_id, turn_id=turn_id, role="user", blocks=(),
             text=draft.next_state.display_name if is_name else None,
             interaction=StoredInteraction(activity_id=activity.id, action=request.action,
-                question_id=None if (is_name or is_select_majors) else payload.question_id,
-                option_id=None if (is_name or is_select_majors) else payload.option_id,
-                major_ids=payload.major_ids if is_select_majors else None))
-        # A major selection leaves the activity as it was, so it renders no activity block of its own.
-        if is_select_majors:
-            assistant_blocks = lead_blocks
-        elif draft.completion is not None and isinstance(draft.completion.card, DeepDiveResultData):
+                question_id=None if is_name else payload.question_id,
+                option_id=None if is_name else payload.option_id))
+        if draft.completion is not None and isinstance(draft.completion.card, DeepDiveResultData):
             # The deep-dive result goes first: the graph's follow-up text, invite and chips come after it,
             # and chips are only clickable on the last block.
             assistant_blocks = (activity_block(activity, draft), *lead_blocks)
         else:
             assistant_blocks = (*lead_blocks, activity_block(activity, draft))
-        if not assistant_blocks:
-            assistant_blocks = (_BLOCK.validate_python({
-                "block_id": uuid4().hex, "type": "text", "schema_version": 1,
-                "content": "Lựa chọn ngành của bạn đã được ghi nhận.",
-            }),)
         assistant = NewMessage(message_id=uuid4().hex, turn_id=turn_id, role="assistant",
                                blocks=assistant_blocks)
         new_result = _new_result(snapshot, draft, committed_at)

@@ -104,6 +104,7 @@ def test_message_snapshot_hides_deep_dive_from_explanation_and_workflow():
     agent_release = SimpleNamespace(content={"greeting_text": "Hello", "allowed_activity_profiles": []},
                                     content_hash="sha256:" + "a" * 64)
     store = SimpleNamespace(
+        _latest_blocks=lambda session, conversation_id: {},
         snapshots=SimpleNamespace(get=lambda session, pin: agent_release),
         activities=SimpleNamespace(get=lambda *args: activity),
         results=SimpleNamespace(latest_revision=lambda *args: 1, get=lambda *args: stored),

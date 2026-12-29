@@ -429,7 +429,7 @@ describe('runtime projections', () => {
 
   it('records career groups in order as student_confirmed, max 5', async () => {
     await recordCareerGroups(tx, caller, ['it', 'design', 'it']);
-    expect(field('interested_career_groups')).toMatchObject({ value: ['it', 'design'], source: 'student_confirmed' });
+    expect(field('interested_career_groups')).toMatchObject({ value: ['it', 'design'], source: 'student_form' });
     await expect(recordCareerGroups(tx, caller, ['a', 'b', 'c', 'd', 'e', 'f'])).rejects.toMatchObject({ status: 422 });
   });
 

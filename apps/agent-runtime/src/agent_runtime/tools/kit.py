@@ -81,9 +81,10 @@ class ToolView(Protocol):
 @dataclass(frozen=True)
 class TurnWorld:
     view: ToolView
-    knowledge: Any = None  # tools.knowledge.KnowledgePort; only the knowledge group reads it
+    knowledge: Any = None  # tools.knowledge.KnowledgePort; the knowledge and career groups read it
     # Metadata fields per knowledge base, read once per turn outside any transaction.
     knowledge_fields: Mapping[str, tuple[MetadataField, ...]] = field(default_factory=dict)
+    profile: Any = None  # workflow.ports.ProfilePort; only the career group reads it (its snapshot is cached)
 
 
 @dataclass(frozen=True)

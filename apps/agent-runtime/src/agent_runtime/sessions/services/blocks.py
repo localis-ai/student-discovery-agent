@@ -9,6 +9,7 @@ from agent_runtime.sessions.schemas.activity import (
     ContactFormBlock,
     ContactInviteBlock,
     KnowledgeCardBlock,
+    MajorChoicesBlock,
     MarkdownBlock,
     ProfileConfirmationBlock,
     ProfileFormBlock,
@@ -74,6 +75,14 @@ def _degrade_knowledge_card(block: KnowledgeCardBlock) -> TypedBlock:
         return _text(block.block_id, markdown_to_text(content))
 
 
+def _degrade_major_choices(block: MajorChoicesBlock) -> TextBlock:
+    lines = [block.title]
+    for item in block.items:
+        note = "" if item.ihrd_offered else " (IHRD chưa tuyển sinh)"
+        lines.append(f"• {item.name}{note}" + (f": {item.summary}" if item.summary else ""))
+    return _text(block.block_id, "\n".join(lines))
+
+
 def _degrade_profile_confirmation(block: ProfileConfirmationBlock) -> TypedBlock:
     parts = []
     for item in block.fields:
@@ -106,6 +115,7 @@ _DEGRADE: dict[str, Callable[[TypedBlock], TypedBlock]] = {
     "markdown": _degrade_markdown,
     "suggestions": _degrade_suggestions,
     "knowledge_card": _degrade_knowledge_card,
+    "major_choices": _degrade_major_choices,
     "profile_confirmation": _degrade_profile_confirmation,
     "profile_review": _degrade_profile_review,
     "profile_form": _degrade_profile_form,

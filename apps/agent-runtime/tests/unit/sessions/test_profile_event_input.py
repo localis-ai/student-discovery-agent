@@ -54,7 +54,6 @@ def test_a_malformed_echo_is_ignored_not_rejected(bad):
 
 @pytest.mark.parametrize("part", [
     {"type": "interaction", "action": "set_name", "payload": {"display_name": "An"}},
-    {"type": "interaction", "action": "select_majors", "payload": {"major_ids": ["cntt"]}},
     {"type": "interaction", "action": "confirm_profile", "activity_id": None, "payload": {}},
     {"type": "interaction", "action": "confirm_profile", "payload": []},
 ])

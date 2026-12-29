@@ -7,6 +7,7 @@ so the model never authors assessment content. Model failures fall back to the s
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import chain
 from typing import TYPE_CHECKING, Literal
 from uuid import uuid4
 
@@ -25,7 +26,6 @@ from agent_runtime.agent.model import (
 from agent_runtime.agent.output import sanitize_markdown
 from agent_runtime.agent.prompt import AgentContext, system_messages
 from agent_runtime.sessions.schemas.activity import (
-    KnowledgeCardBlock,
     MarkdownBlock,
     SuggestionsBlock,
     TextBlock,
@@ -66,7 +66,7 @@ class AgentTurn:
     steps: int = 0
     usage: ModelUsage = ModelUsage()
     cancelled: bool = False
-    cards: tuple[KnowledgeCardBlock, ...] = ()  # the last knowledge.show of this turn; placed by the caller
+    cards: tuple[TypedBlock, ...] = ()  # blocks tools rendered (each tool's last call); placed by the caller
 
 
 def text_block(block_id: str, text: str, allowed_domains: tuple[str, ...]) -> TypedBlock | None:
@@ -127,7 +127,7 @@ def run_agent_turn(snapshot: AgentSnapshotV1, model: ModelPort, toolbox: "Toolbo
                                    UserMessage(user_text[:limits.max_input_chars])]
     definitions = list(toolbox.offer(names))
     suggestions: SuggestRepliesArguments | None = None
-    cards: tuple[KnowledgeCardBlock, ...] = ()
+    rendered: dict[str, tuple[TypedBlock, ...]] = {}  # per tool, in first-render order
     lead_in = ""  # the last text written alongside tool calls; used when the finishing reply has none
     for step in range(1, limits.max_tool_steps + 1):
         if stop():
@@ -153,7 +153,7 @@ def run_agent_turn(snapshot: AgentSnapshotV1, model: ModelPort, toolbox: "Toolbo
                 result = {"shown": True}
             elif isinstance(outcome, Answered):
                 if outcome.blocks is not None:  # a call that rendered nothing leaves the turn's cards alone
-                    cards = outcome.blocks
+                    rendered[call.name] = outcome.blocks
                 # outcome.effects are not applied yet: no tool emits one; wiring comes with the effect-commit work
                 result = dict(outcome.result)
             else:  # Refused: a rejected call is an ordinary tool error; the model sees it and may recover
@@ -161,7 +161,7 @@ def run_agent_turn(snapshot: AgentSnapshotV1, model: ModelPort, toolbox: "Toolbo
             results.append(ToolResultMessage(call.id, call.name, result))
         if handoff is not None or not reply.tool_calls:
             return _finish(snapshot, reply.text if reply.text.strip() else lead_in, suggestions, handoff, new_id,
-                           step, usage, domains, cards)
+                           step, usage, domains, tuple(chain.from_iterable(rendered.values())))
         if reply.text.strip():
             lead_in = reply.text
         messages += [AssistantMessage(reply.text or None, reply.tool_calls), *results]
@@ -170,7 +170,7 @@ def run_agent_turn(snapshot: AgentSnapshotV1, model: ModelPort, toolbox: "Toolbo
 
 def _finish(snapshot: AgentSnapshotV1, text: str, suggestions: SuggestRepliesArguments | None,
             handoff: Handoff | None, new_id: Callable[[], str], steps: int, usage: ModelUsage,
-            domains: tuple[str, ...], cards: tuple[KnowledgeCardBlock, ...] = ()) -> AgentTurn:
+            domains: tuple[str, ...], cards: tuple[TypedBlock, ...] = ()) -> AgentTurn:
     blocks: list[TypedBlock] = []
     if (block := text_block(new_id(), text, domains)) is not None:
         blocks.append(block)

@@ -107,9 +107,10 @@ paths:
       operationId: internalRecordStudentCareerGroups
       summary: Record the career groups the student selected (select_majors)
       description: |
-        Stored in the given order (duplicates dropped) as interested_career_groups with source student_confirmed.
-        There is no career-group catalog yet: ids are opaque non-empty strings of at most 64 chars. More than 5
-        distinct ids -> 422 VAL_INVALID_PROFILE_VALUE. The same ordered list as stored is a no-op.
+        The student's chosen major names, stored in the given order (duplicates dropped) as interested_career_groups
+        with source student_form. Ids are opaque non-empty strings of at most 64 chars here; the runtime matches
+        them to its catalog before calling. More than 5 distinct values -> 422 VAL_INVALID_PROFILE_VALUE. The same
+        ordered list as stored is a no-op.
       requestBody:
         required: true
         content:

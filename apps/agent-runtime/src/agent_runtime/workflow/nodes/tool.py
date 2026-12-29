@@ -34,7 +34,7 @@ def run(ctx: NodeContext, config: ToolConfig) -> NodeResult:
         return NodeResult("success", dict(outcome.handoff.result), effects=(ActivityChange(outcome.handoff),),
                           reason={"tool": config.tool})
     assert isinstance(outcome, Answered)  # a reply tool is refused for via="node"
-    return NodeResult("success", dict(outcome.result), reason={"tool": config.tool})
+    return NodeResult("success", dict(outcome.result), blocks=outcome.blocks or (), reason={"tool": config.tool})
 
 
 register(NodeSpec("tool", ToolConfig, lambda config: ("success", "error"),

@@ -35,7 +35,7 @@ class TextPart(ContractModel):
 
 class InteractionPart(ContractModel):
     type: Literal["interaction"]
-    # Required for every activity action; profile events (PROFILE_EVENT_ACTIONS) carry none.
+    # Required for every activity action; profile events (PROFILE_EVENT_ACTIONS) and select_majors carry none.
     activity_id: OpaqueId | None = None
     expected_activity_revision: JsonSafeInt | None = None
     action: Literal["set_name", "submit_answer", "confirm_answer", "edit_answer", "explain_result", "select_majors",
@@ -52,7 +52,7 @@ class InteractionPart(ContractModel):
 
     @model_validator(mode="after")
     def activity_actions_name_their_activity(self):
-        if self.action not in PROFILE_EVENT_ACTIONS and self.activity_id is None:
+        if self.action not in PROFILE_EVENT_ACTIONS | {"select_majors"} and self.activity_id is None:
             raise ValueError(f"{self.action} needs activity_id")
         return self
 

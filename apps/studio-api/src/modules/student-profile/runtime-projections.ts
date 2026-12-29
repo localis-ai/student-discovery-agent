@@ -30,11 +30,11 @@ export async function recordDisplayName(tx: ProductExecutor, caller: RuntimeCall
 }
 
 /**
- * Career groups the student picked in `select_majors`: stored in the given order as `interested_career_groups`
- * (max 5, source `student_confirmed`). There is no career-group catalog yet, so ids are opaque non-empty strings.
+ * Majors the student picked in `select_majors`: their names, stored in the given order as
+ * `interested_career_groups` (max 5, source `student_form`). The runtime matches them to its catalog first.
  */
 export async function recordCareerGroups(tx: ProductExecutor, caller: RuntimeCaller, majorIds: string[]): Promise<ProfileWriteResult> {
-  return writeIfChanged(tx, caller, 'interested_career_groups', normalizeField('interested_career_groups', majorIds), 'student_confirmed');
+  return writeIfChanged(tx, caller, 'interested_career_groups', normalizeField('interested_career_groups', majorIds), 'student_form');
 }
 
 export interface PersonalityEvent {

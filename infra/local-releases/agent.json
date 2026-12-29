@@ -83,6 +83,13 @@
     "knowledge_base_id": "mastertuyensinh"
    },
    "version": 1
+  },
+  {
+   "name": "career.suggest_majors",
+   "version": 1,
+   "params": {
+    "catalog_knowledge_base_id": "catalog-nganh-nghe"
+   }
   }
  ],
  "limits": {
@@ -116,7 +123,7 @@
      {
       "id": "kp_e3",
       "source": "kp_explain",
-      "target": "kp_rv",
+      "target": "kp_majors",
       "source_handle": "success"
      },
      {
@@ -286,6 +293,18 @@
       "source": "kp_done_set",
       "source_handle": "next",
       "target": "kp_done"
+     },
+     {
+      "id": "kp_majors_success",
+      "source": "kp_majors",
+      "source_handle": "success",
+      "target": "kp_rv"
+     },
+     {
+      "id": "kp_majors_error",
+      "source": "kp_majors",
+      "source_handle": "error",
+      "target": "kp_rv"
      }
     ],
     "entry": "kp_start",
@@ -739,76 +758,34 @@
         }
        ]
       }
+     },
+     {
+      "id": "kp_majors",
+      "type": "tool",
+      "title": "Danh sách ngành theo kết quả",
+      "config": {
+       "tool": "career.suggest_majors",
+       "arguments": {
+        "mode": "from_result"
+       }
+      }
      }
     ],
     "title": "Bài khám phá",
     "trigger": {
-     "or": [
+     "and": [
       {
-       "and": [
-        {
-         "==": [
-          {
-           "var": "sys.activity_status"
-          },
-          "completed"
-         ]
-        },
-        {
-         "or": [
-          {
-           "and": [
-            {
-             "==": [
-              {
-               "var": "sys.interaction_outcome"
-              },
-              "assessment_completed"
-             ]
-            },
-            {
-             "missing": [
-              "result.house_id"
-             ]
-            }
-           ]
-          },
-          {
-           "and": [
-            {
-             "!": {
-              "missing": [
-               "result.house_id"
-              ]
-             }
-            },
-            {
-             "in": [
-              {
-               "var": "sys.query"
-              },
-              [
-               "Làm thêm 9 câu",
-               "Để lúc khác"
-              ]
-             ]
-            }
-           ]
-          }
-         ]
-        }
-       ]
+       "!": {
+        "==": [
+         {
+          "var": "sys.interaction"
+         },
+         "select_majors"
+        ]
+       }
       },
       {
        "or": [
-        {
-         "!=": [
-          {
-           "var": "sys.interaction_outcome"
-          },
-          "none"
-         ]
-        },
         {
          "and": [
           {
@@ -816,19 +793,86 @@
             {
              "var": "sys.activity_status"
             },
-            "collecting_name"
+            "completed"
            ]
           },
           {
-           "missing": [
-            "sys.interaction"
+           "or": [
+            {
+             "and": [
+              {
+               "==": [
+                {
+                 "var": "sys.interaction_outcome"
+                },
+                "assessment_completed"
+               ]
+              },
+              {
+               "missing": [
+                "result.house_id"
+               ]
+              }
+             ]
+            },
+            {
+             "and": [
+              {
+               "!": {
+                "missing": [
+                 "result.house_id"
+                ]
+               }
+              },
+              {
+               "in": [
+                {
+                 "var": "sys.query"
+                },
+                [
+                 "Làm thêm 9 câu",
+                 "Để lúc khác"
+                ]
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "or": [
+          {
+           "!=": [
+            {
+             "var": "sys.interaction_outcome"
+            },
+            "none"
            ]
           },
           {
-           "!": [
+           "and": [
+            {
+             "==": [
+              {
+               "var": "sys.activity_status"
+              },
+              "collecting_name"
+             ]
+            },
             {
              "missing": [
-              "sys.typed_name"
+              "sys.interaction"
+             ]
+            },
+            {
+             "!": [
+              {
+               "missing": [
+                "sys.typed_name"
+               ]
+              }
              ]
             }
            ]
@@ -2672,7 +2716,7 @@
      {
       "id": "e1",
       "source": "pick_start",
-      "target": "pick_pg",
+      "target": "pick_sel",
       "source_handle": "next"
      },
      {
@@ -2728,6 +2772,18 @@
       "source": "pick_prop",
       "source_handle": "error",
       "target": "agent_pick"
+     },
+     {
+      "id": "pick_sel_t",
+      "source": "pick_sel",
+      "source_handle": "true",
+      "target": "pick_saved"
+     },
+     {
+      "id": "pick_sel_f",
+      "source": "pick_sel",
+      "source_handle": "false",
+      "target": "pick_pg"
      }
     ],
     "entry": "pick_start",
@@ -2763,10 +2819,11 @@
       "config": {
        "tools": [
         "assessment.start",
-        "knowledge.search"
+        "knowledge.search",
+        "career.suggest_majors"
        ],
-       "instructions": "Nhiệm vụ: giúp bạn chọn ngành. Nếu học sinh muốn làm bài khám phá, bấm 'Làm bài khám phá' hoặc 'Mình chưa biết nữa', hoặc chưa biết nên chọn ngành nào: viết 2–3 câu giới thiệu ngắn, vui, như đang rủ bạn làm trò chơi tìm bản thân: Holland (RIASEC) là mô hình định hướng nghề được dùng rộng rãi trên thế giới, chia sở thích và thế mạnh thành 6 nhóm; bài có khoảng 15 câu ngắn, không có đúng hay sai, cứ chọn điều giống mình nhất; làm xong bạn biết mình hợp nhóm ngành nào, không chấm điểm gì cả. Sau đó GỌI assessment.start ngay trong cùng lượt này, không hỏi lại 'bạn muốn bắt đầu chưa'. Hỏi về chính bài khám phá (có chính xác không, để làm gì): trả lời từ hiểu biết về mô hình Holland, nói thẳng đây là gợi ý để tham khảo chứ không phải kết luận tuyệt đối, không cần tra knowledge.search, rồi rủ làm tiếp. Nếu học sinh nói 'tiếp tục bài', 'làm tiếp': KHÔNG tra knowledge.search, KHÔNG giới thiệu lại, chỉ rủ một câu ngắn rồi gọi assessment.start để hiện lại câu đang làm dở. Nếu học sinh nêu một ngành cụ thể: tra knowledge.search để nói ngành đó học ở trường nào, học phí, thời gian học theo đối tượng của bạn, rồi rủ làm bài khám phá nếu bạn còn phân vân. Chỉ mở bài exp_riasec; các bài exp_riasec_deep_* do hệ thống tự mở sau bài khám phá, không tự mở.",
-       "max_tool_steps": 3
+       "instructions": "Nhiệm vụ: giúp bạn chọn ngành. Nếu học sinh muốn làm bài khám phá, bấm 'Làm bài khám phá' hoặc 'Mình chưa biết nữa', hoặc chưa biết nên chọn ngành nào: viết 2–3 câu giới thiệu ngắn, vui, như đang rủ bạn làm trò chơi tìm bản thân: Holland (RIASEC) là mô hình định hướng nghề được dùng rộng rãi trên thế giới, chia sở thích và thế mạnh thành 6 nhóm; bài có khoảng 15 câu ngắn, không có đúng hay sai, cứ chọn điều giống mình nhất; làm xong bạn biết mình hợp nhóm ngành nào, không chấm điểm gì cả. Sau đó GỌI assessment.start ngay trong cùng lượt này, không hỏi lại 'bạn muốn bắt đầu chưa'. Hỏi về chính bài khám phá (có chính xác không, để làm gì): trả lời từ hiểu biết về mô hình Holland, nói thẳng đây là gợi ý để tham khảo chứ không phải kết luận tuyệt đối, không cần tra knowledge.search, rồi rủ làm tiếp. Nếu học sinh nói 'tiếp tục bài', 'làm tiếp': KHÔNG tra knowledge.search, KHÔNG giới thiệu lại, chỉ rủ một câu ngắn rồi gọi assessment.start để hiện lại câu đang làm dở. Nếu học sinh nêu một ngành cụ thể: tra knowledge.search để nói ngành đó học ở trường nào, học phí, thời gian học theo đối tượng của bạn, rồi rủ làm bài khám phá nếu bạn còn phân vân. Chỉ mở bài exp_riasec; các bài exp_riasec_deep_* do hệ thống tự mở sau bài khám phá, không tự mở. DANH SÁCH NGÀNH: kết quả bài khám phá của học sinh: [{{profile.house}}{{result.house_id}}]; ngành đã lưu: [{{profile.interested_career_groups}}]. Ưu tiên phần này hơn phần mời làm bài ở trên khi học sinh KHÔNG đòi làm (lại) bài khám phá: ngoặc kết quả có giá trị và học sinh hỏi ngành nào hợp hoặc bấm 'Chọn ngành phù hợp' thì gọi career.suggest_majors mode=from_result; muốn xem ngành khác hoặc chưa ưng thì mode=more (kèm exclude_major_ids cho ngành bạn chê); nêu một ngành muốn chọn hay quan tâm thì mode=by_name với query là tên ngành, kể cả khi chưa làm bài. Không tự kể tên ngành gợi ý ngoài danh sách công cụ trả về. Sau khi gọi, viết đúng một câu dẫn, không chép lại danh sách; ngành có ihrd_offered=false thì nói rõ IHRD chưa tuyển sinh ngành đó.",
+       "max_tool_steps": 4
       }
      },
      {
@@ -2826,19 +2883,64 @@
        "context": "{{sys.last_reply}}",
        "silent": true
       }
+     },
+     {
+      "id": "pick_sel",
+      "type": "if_else",
+      "title": "Vừa chọn ngành?",
+      "config": {
+       "condition": {
+        "==": [
+         {
+          "var": "sys.interaction"
+         },
+         "select_majors"
+        ]
+       }
+      }
+     },
+     {
+      "id": "pick_saved",
+      "type": "answer",
+      "title": "Xác nhận ngành đã lưu",
+      "config": {
+       "text": "Mình lưu rồi nha. Ngành bạn đang quan tâm: {{profile.interested_career_groups}} 🎯",
+       "blocks": [
+        {
+         "type": "suggestions",
+         "items": [
+          "Chọn ngành phù hợp",
+          "Học phí các trường",
+          "Gặp tư vấn viên"
+         ]
+        }
+       ]
+      }
      }
     ],
     "title": "Chọn ngành",
     "trigger": {
-     "in": [
+     "or": [
       {
-       "var": "sys.query"
+       "==": [
+        {
+         "var": "sys.interaction"
+        },
+        "select_majors"
+       ]
       },
-      [
-       "Làm bài khám phá",
-       "Mình chưa biết nữa",
-       "Chọn ngành phù hợp"
-      ]
+      {
+       "in": [
+        {
+         "var": "sys.query"
+        },
+        [
+         "Làm bài khám phá",
+         "Mình chưa biết nữa",
+         "Chọn ngành phù hợp"
+        ]
+       ]
+      }
      ]
     },
     "examples": [
@@ -2848,7 +2950,7 @@
      "Làm bài khám phá",
      "mình chưa biết học ngành gì"
     ],
-    "description": "Học sinh CHƯA biết nên chọn ngành nào, hỏi ngành nào hợp với mình, hoặc muốn làm bài khám phá/trắc nghiệm tính cách. Không dùng khi học sinh đã nêu tên một ngành cụ thể."
+    "description": "Học sinh CHƯA biết nên chọn ngành nào, hỏi ngành nào hợp với mình, hoặc muốn làm bài khám phá/trắc nghiệm tính cách, hoặc muốn xem, chọn, đổi ngành trong danh sách gợi ý (xem thêm ngành khác, chọn một ngành vào danh sách quan tâm). Không dùng khi học sinh đã nêu tên một ngành cụ thể."
    },
    {
     "id": "tu_van_nhu_cau",

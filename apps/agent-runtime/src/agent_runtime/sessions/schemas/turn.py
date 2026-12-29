@@ -100,13 +100,15 @@ MAX_SELECTED_MAJORS = 3  # DEC-26: the student ranks their top three majors
 
 
 class SelectMajorsPayload(ContractModel):
-    # Ordered by the student's ranking. The runtime has no major catalogue yet, so ids are only bounded, not matched.
+    # Ordered by the student's ranking. Ids are matched against the major_choices block named by block_id.
     major_ids: Annotated[tuple[Annotated[NonEmptyText, Field(max_length=64)], ...],
                          Field(min_length=1, max_length=MAX_SELECTED_MAJORS)]
-    block_id: OpaqueId | None = None  # echoes the UI block the choice came from; correlation only
+    block_id: OpaqueId  # the major_choices block the choice was made in
 
 
-class SelectMajorsInteraction(_InteractionBase):
+class SelectMajorsInteraction(_TurnBase):
+    """A pick from a major_choices block. It saves to the profile and belongs to no activity."""
+    type: Literal["interaction"]
     action: Literal["select_majors"]
     payload: SelectMajorsPayload
 
@@ -159,7 +161,7 @@ InteractionTurnInput = Annotated[
 ]
 ConversationTurnInput = Annotated[MessageTurnInput | InteractionTurnInput, Field(discriminator="type")]
 # B-02 executes only these shapes; SubmitAnswerInteraction must carry an option payload.
-SupportedInteraction = SetNameInteraction | SubmitAnswerInteraction | SelectMajorsInteraction
+SupportedInteraction = SetNameInteraction | SubmitAnswerInteraction
 
 
 class ConversationTurnResult(ContractModel):

@@ -1,5 +1,4 @@
-"""What each interaction kind is, in one place: which shapes B-02 executes, whether the kind needs an open activity,
-and how the model's history words the button press. Pure: no DB, no IDs.
+"""What each interaction kind is, in one place: which shapes B-02 executes on an activity, and how the model's history words the button press. Pure: no DB, no IDs.
 
 A kind declared here without a runner (``confirm_answer``, ``edit_answer``) is rejected like any unsupported shape;
 declaring it keeps the grammar and this table in step (see ``test_interaction_kinds``).
@@ -22,8 +21,7 @@ class InteractionFacts:
 class InteractionKind:
     action: str
     summary: Callable[[InteractionFacts], str]
-    runs: Callable[[ConversationTurnInput], bool]  # the shapes of this action that B-02 executes
-    needs_open_activity: bool = True
+    runs: Callable[[ConversationTurnInput], bool]  # the shapes of this action that B-02 executes on an activity
 
 
 def _always(_request: ConversationTurnInput) -> bool:
@@ -58,8 +56,8 @@ _KINDS = (
     # Declared, not executable yet (B-04, B-05); their history wording must not change when they become so.
     InteractionKind("confirm_answer", _chose_option, _never),
     InteractionKind("edit_answer", _chose_option, _never),
-    # A major selection is a profile choice, not an assessment step: it is also valid once the activity is done.
-    InteractionKind("select_majors", _chose_majors, _always, needs_open_activity=False),
+    # A profile choice, not an activity step (it takes the message path); declared for its history wording.
+    InteractionKind("select_majors", _chose_majors, _never),
 )
 INTERACTION_KINDS: Mapping[str, InteractionKind] = {kind.action: kind for kind in _KINDS}
 
@@ -71,11 +69,6 @@ def _kind_of(request: ConversationTurnInput) -> InteractionKind | None:
 def is_supported(request: ConversationTurnInput) -> bool:
     kind = _kind_of(request)
     return kind is not None and kind.runs(request)
-
-
-def needs_open_activity(request: ConversationTurnInput) -> bool:
-    kind = _kind_of(request)
-    return kind is None or kind.needs_open_activity
 
 
 def summarize(action: str, *, display_name: str | None = None, option_id: str | None = None,

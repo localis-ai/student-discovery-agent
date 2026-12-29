@@ -19,6 +19,7 @@ from agent_runtime.knowledge.filters import FilterError
 from agent_runtime.knowledge.schemas import (
     OPERATORS,
     FieldName,
+    KnowledgeDocument,
     KnowledgeUnavailable,
     MetadataCondition,
     MetadataField,
@@ -87,6 +88,8 @@ class KnowledgePort(Protocol):
                  ) -> RetrievalResult | KnowledgeUnavailable: ...
 
     def fields(self, kb_ids: Sequence[str]) -> Mapping[str, tuple[MetadataField, ...]]: ...
+
+    def documents(self, kb_id: str) -> tuple[KnowledgeDocument, ...] | KnowledgeUnavailable: ...
 
 
 @dataclass(frozen=True)

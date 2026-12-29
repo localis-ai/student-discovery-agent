@@ -18,7 +18,7 @@ from agent_runtime.sessions.schemas.activity import DEEP_DIVE_PROFILE, ActivityA
 from agent_runtime.sessions.schemas.common import JsonObject
 from agent_runtime.sessions.schemas.release import ValidatedRelease
 from agent_runtime.sessions.schemas.result import DeepDiveEvidence, NoShare
-from agent_runtime.sessions.schemas.turn import SelectMajorsInteraction, SetNameInteraction, SupportedInteraction
+from agent_runtime.sessions.schemas.turn import SetNameInteraction, SupportedInteraction
 from agent_runtime.sessions.schemas.turn_execution import CompletionBundle, CompletionContext, TurnDraft, TurnSnapshot
 from agent_runtime.sessions.services.deep_dive_result import build_result
 from agent_runtime.sessions.services.question_view import _view_question as _view_question
@@ -98,9 +98,6 @@ class TurnHandler:
             raise RuntimeSessionError(500, "INTERNAL_ERROR")
         if state.type == "personality_deep_dive":
             return self._prepare_deep_dive(snapshot, request)
-        if isinstance(request, SelectMajorsInteraction):
-            # Pure: the choice is stored with the interaction message; the profile is written after the commit.
-            return TurnDraft(next_state=state, completion=None)
         if isinstance(request, SetNameInteraction):
             if state.status != "collecting_name":
                 raise RuntimeSessionError(422, "INVALID_ACTIVITY_TRANSITION")
@@ -126,8 +123,6 @@ class TurnHandler:
 
     def _prepare_deep_dive(self, snapshot: TurnSnapshot, request: SupportedInteraction) -> TurnDraft:
         activity, state, release = snapshot.activity, snapshot.activity.state, snapshot.release
-        if isinstance(request, SelectMajorsInteraction):
-            return TurnDraft(next_state=state, completion=None)
         if isinstance(request, SetNameInteraction) or state.status != "in_progress" or state.current_question is None:
             raise RuntimeSessionError(422, "INVALID_ACTIVITY_TRANSITION")
         payload = request.payload

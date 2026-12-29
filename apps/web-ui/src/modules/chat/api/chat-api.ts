@@ -28,6 +28,7 @@ export const SUPPORTED_BLOCKS = [
   { type: 'profile_form', schema_versions: [1] },
   { type: 'contact_invite', schema_versions: [1] },
   { type: 'contact_form', schema_versions: [1] },
+  { type: 'major_choices', schema_versions: [1] },
 ];
 
 const POLL_DEADLINE_MS = 90_000;
@@ -113,6 +114,12 @@ export type ChatTurnInput =
       type: 'interaction';
       action: 'dismiss_contact_invite';
       payload: { invitation_id: string };
+    })
+  | (TurnBase & {
+      type: 'interaction';
+      action: 'select_majors';
+      // block_id: danh sách major_choices mới nhất mà học sinh chọn trong đó.
+      payload: { major_ids: string[]; block_id: string };
     });
 
 /** Lỗi nghiệp vụ được ném dưới dạng ApiError; xem error-map.ts cho mã và thông điệp. */

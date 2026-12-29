@@ -4,11 +4,13 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
+from functools import partial
 from time import monotonic_ns
 from typing import Literal
 
 from agent_runtime.agent.loop import TextDelta, ToolCallStarted
 from agent_runtime.agent.model import ModelPort, UnconfiguredModel
+from agent_runtime.career.catalog import profile_after_selection
 from agent_runtime.infrastructure.auth.caller import VerifiedCaller
 from agent_runtime.infrastructure.diagnostics import log_unexpected
 from agent_runtime.sessions.errors import RuntimeSessionError
@@ -18,6 +20,7 @@ from agent_runtime.sessions.schemas.responses import TurnResponse
 from agent_runtime.sessions.schemas.result import PersonalityCardData
 from agent_runtime.sessions.schemas.turn import (
     ConversationTurnInput,
+    MessageTurnInput,
     SelectMajorsInteraction,
     SetNameInteraction,
 )
@@ -30,8 +33,15 @@ from agent_runtime.sessions.services.chatflow_turns import (
     run_event_turn,
     run_interaction_turn,
     run_message_turn,
+    run_selection_turn,
 )
-from agent_runtime.sessions.services.message_turns import MessageSnapshot, known_display_name
+from agent_runtime.sessions.services.message_turns import (
+    SELECTION_ACK_TEXT,
+    MessagePlan,
+    MessageSnapshot,
+    known_display_name,
+    plain_text,
+)
 from agent_runtime.sessions.services.responses import ResponseService
 from agent_runtime.sessions.services.turn_handlers import TurnHandler
 from agent_runtime.sessions.services.turn_input import is_profile_event, runs_as_message
@@ -216,9 +226,13 @@ class TurnService:
                 response = self.store.commit(caller, begun, draft)
             else:
                 response = self._run_interaction(caller, begun, draft, on_event, observed, profile)
-            self._record_selection(request, profile)
             self._record_projections(begun, request, draft, response, profile)
             return response
+        selected = None
+        if isinstance(request, SelectMajorsInteraction):
+            selected = self._save_selection(request, snapshot, profile)
+            if snapshot.agent.mode == "agent":  # a button press never calls the model
+                return self.store.commit_message(caller, begun, MessagePlan((plain_text(SELECTION_ACK_TEXT),)))
         if profile is not None:  # the cached per-turn read; an assessment start offers the saved name (FR-PRF-10)
             snapshot = replace(snapshot, profile_display_name=known_display_name(profile.snapshot()))
         agent = snapshot.agent
@@ -227,29 +241,35 @@ class TurnService:
         model = self.models(agent.model.provider) if agent.model else UnconfiguredModel()
         deadline = self._clock() + agent.limits.turn_timeout_ms / 1000  # field reads count against the turn budget
         fields = self._fields(agent)
-        toolbox = open_turn(TurnWorld(snapshot, self.knowledge, fields))
+        toolbox = open_turn(TurnWorld(snapshot, self.knowledge, fields, profile))
         # A profile event (Product already wrote the profile) runs like a message: no activity, sys.event set.
         run_turn = run_event_turn if is_profile_event(request) else run_message_turn
+        if selected is not None:
+            run_turn = partial(run_selection_turn, majors=selected)
         run, used, workflow = run_turn(
             snapshot, request, model=model, toolbox=toolbox, knowledge_port=self.knowledge, knowledge_fields=fields,
             profile=profile, emit=self._emitter(on_event),
             should_stop=self._should_stop(caller, begun.response.id), deadline=deadline, clock=self._clock)
         self._observe(observed, run, used, workflow, snapshot, begun.response.id, toolbox,
-                      activity_conflict=is_profile_event(request) and run.handoff is not None)
+                      activity_conflict=not isinstance(request, MessageTurnInput) and run.handoff is not None)
         if run.status == "cancelled":
             raise TurnCancelled()
         plan = plan_from_run(snapshot, run, request, handler=self.handler, persistence=self.store.persistence)
         return self.store.commit_message(caller, begun, plan)
 
-    def _record_selection(self, request, profile: ProfilePort | None) -> None:
-        """Project a committed major selection into the profile. The choice is already durable on the interaction
-        message, so a projection failure is logged and never fails the committed turn."""
-        if profile is None or not isinstance(request, SelectMajorsInteraction):
-            return
-        try:
-            profile.record_career_groups(request.payload.major_ids)
-        except Exception as error:
-            logger.warning("profile projection of selected majors failed: %s", type(error).__name__)
+    @staticmethod
+    def _save_selection(request: SelectMajorsInteraction, snapshot: MessageSnapshot,
+                        profile: ProfilePort | None) -> list[str]:
+        """Write the pick to the profile before anything answers it; a pick the profile refused fails the turn.
+
+        Without a configured profile there is nothing to write: the pick is still recorded on the message.
+        """
+        current = profile.snapshot().get("interested_career_groups") if profile else None
+        majors = profile_after_selection(snapshot.latest_blocks["major_choices"], request.payload.major_ids,
+                                         current or ())
+        if profile is not None and not profile.record_career_groups(majors):
+            raise RuntimeSessionError(503, "SERVICE_UNAVAILABLE")
+        return majors
 
     def _record_projections(self, begun: Begun, request, draft: TurnDraft, response: TurnResponse,
                             profile: ProfilePort | None) -> None:
@@ -300,7 +320,7 @@ class TurnService:
         model = self.models(agent.model.provider) if agent.model else UnconfiguredModel()
         deadline = self._clock() + agent.limits.turn_timeout_ms / 1000
         fields = self._fields(agent)
-        toolbox = open_turn(TurnWorld(post_handler(chat, draft), self.knowledge, fields))
+        toolbox = open_turn(TurnWorld(post_handler(chat, draft), self.knowledge, fields, profile))
         run, used, workflow = run_interaction_turn(
             chat, begun.request, draft, model=model, toolbox=toolbox, knowledge_port=self.knowledge,
             profile=profile, emit=self._emitter(on_event),

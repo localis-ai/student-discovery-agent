@@ -260,6 +260,38 @@
         ],
         "type": "object"
       }
+    },
+    {
+      "name": "career.suggest_majors",
+      "version": 1,
+      "kind": "query",
+      "label": "Gợi ý ngành",
+      "summary": "Danh sách ngành từ catalog để học sinh tích chọn.",
+      "has_params": true,
+      "editor": "json",
+      "params_schema": {
+        "properties": {
+          "catalog_knowledge_base_id": {
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "type": "string"
+          },
+          "max_items": {
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_selected": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "catalog_knowledge_base_id"
+        ],
+        "type": "object"
+      }
     }
   ]
 }

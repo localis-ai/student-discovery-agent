@@ -3,7 +3,7 @@
 Pure; no DB access. Tools live in agent_runtime.tools; a handoff's plan comes from tools.toolbox.settle.
 """
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 from uuid import uuid4
@@ -15,7 +15,7 @@ from agent_runtime.sessions.schemas.activity import ActivityRecord, TextBlock, T
 from agent_runtime.sessions.schemas.conversation import ConversationRecord
 from agent_runtime.sessions.schemas.history import MessageView
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1, ValidatedRelease
-from agent_runtime.sessions.schemas.turn import ExplainResult
+from agent_runtime.sessions.schemas.turn import ExplainResult, SelectMajorsInteraction
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
 from agent_runtime.sessions.services.interaction_kinds import summarize
 from agent_runtime.sessions.services.turn_input import display_name_from_reply
@@ -30,6 +30,7 @@ PROFILE_EVENT_TEXTS: dict[str, str] = {
     "submit_contact": "[Học sinh đã gửi thông tin liên hệ]",
     "dismiss_contact_invite": "[Học sinh đã từ chối lời mời liên hệ]",
 }
+SELECTION_ACK_TEXT = "Mình đã ghi lại ngành bạn chọn."
 PROFILE_EVENT_ACK_TEXT = "Mình ghi nhận rồi nhé!"  # only when an event's graph ended in a handoff with no reply
 # FR-PRF-10: a returning student is offered the saved name when an assessment asks for it; the chip sends the name
 # as the student's reply, which the assessment then takes through set_name as usual.
@@ -58,6 +59,8 @@ class MessageSnapshot:
     agent_content_hash: str | None = None  # content hash of the agent release this turn runs
     user_turns: int = 0  # committed student messages, counted in storage (the history window may be shorter)
     profile_display_name: str | None = None  # the Student Profile's saved name, valid as a set_name (FR-PRF-10)
+    # The newest stored block of a type, however old (the history window is short and a deep dive hides the card).
+    latest_blocks: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -113,6 +116,8 @@ def _block_text(block) -> str | None:
         return "[Hệ thống hỏi lại để xác nhận đáp án]"
     if block.type == "personality_card":
         return f"[Hệ thống hiển thị thẻ kết quả: {block.data.house.name}]"
+    if block.type == "major_choices":
+        return f"[Hệ thống hiển thị danh sách ngành để chọn: {', '.join(item.name for item in block.items)}]"
     if block.type == "knowledge_card":
         return f"[Hệ thống hiển thị: {block.title}]"
     return None  # suggestions are UI affordances, not conversation
@@ -161,6 +166,15 @@ def check_explain(snapshot: MessageSnapshot, explain: ExplainResult) -> None:
         done = view.interaction
         if done is not None and done.action == "explain_result" and (done.result_id, done.result_revision) == current:
             raise RuntimeSessionError(422, "INVALID_ACTIVITY_TRANSITION")
+
+
+def check_selection(snapshot: MessageSnapshot, request: SelectMajorsInteraction) -> None:
+    """A pick must come from the newest major_choices block and stay within its items and limit."""
+    block = snapshot.latest_blocks.get("major_choices")
+    ids = request.payload.major_ids
+    if (block is None or block["block_id"] != request.payload.block_id or len(set(ids)) != len(ids)
+            or len(ids) > block["max_select"] or not set(ids) <= {item["major_id"] for item in block["items"]}):
+        raise RuntimeSessionError(422, "INVALID_INPUT")
 
 
 def explain_fallback(card: Mapping[str, Any], display_name: str | None) -> TextBlock:

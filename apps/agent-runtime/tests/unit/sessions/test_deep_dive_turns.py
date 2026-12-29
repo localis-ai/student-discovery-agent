@@ -91,12 +91,6 @@ def test_completed_deep_dive_refuses_another_answer(handler):
     assert caught.value.code == "INVALID_ACTIVITY_TRANSITION"
 
 
-def test_select_majors_preserves_deep_dive_state(handler):
-    snapshot = make_deep_dive_snapshot(valid_deep_dive_doc())
-    draft = handler.prepare(snapshot, request(snapshot, "select_majors", {"major_ids": ["major-1"]}))
-    assert draft.next_state == snapshot.activity.state and draft.completion is None
-
-
 def test_counter_limit_still_precedes_deep_dive_dispatch(handler):
     snapshot = make_deep_dive_snapshot(valid_deep_dive_doc())
     snapshot = snapshot.model_copy(update={"parent": snapshot.parent.model_copy(update={"revision": MAX_COUNTER})})

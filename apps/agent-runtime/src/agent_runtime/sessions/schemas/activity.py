@@ -568,6 +568,32 @@ class ContactFormBlock(_OmitNoneOptionals):
     age_groups: tuple[Literal["under_16", "16_17", "18_plus"], ...] = ("under_16", "16_17", "18_plus")
 
 
+class MajorChoice(ContractModel):
+    major_id: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    name: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    summary: Annotated[str, StringConstraints(max_length=300)]
+    ihrd_offered: bool
+    origin: Literal["house", "more", "by_name", "related", "chosen"]
+    document_id: OpaqueId
+    revision: PositiveRevision
+
+
+class MajorChoicesBlock(ContractModel):
+    """Majors to pick from (select_majors). The pick replaces the student's saved majors, so the ones already saved
+    are listed and pre-selected."""
+    block_id: OpaqueId
+    type: Literal["major_choices"]
+    schema_version: Literal[1]
+    title: Annotated[str, StringConstraints(min_length=1, max_length=300)]
+    items: Annotated[tuple[MajorChoice, ...], Field(min_length=1, max_length=16)]
+    min_select: Literal[1] = 1
+    max_select: Annotated[int, Field(strict=True, ge=1, le=3)]
+    selected_ids: tuple[str, ...] = ()
+    seen_ids: Annotated[tuple[str, ...], Field(max_length=500)] = ()  # every major offered so far in the conversation
+    # Saved profile values the listed items stand for (a name or an alias); a selection drops them from the profile.
+    replaces: tuple[str, ...] = ()
+
+
 QuestionBlock = Annotated[
     AssessmentQuestionBlockV1 | AssessmentQuestionBlockV2 | AssessmentQuestionBlockV3, Field(discriminator="schema_version")
 ]
@@ -576,14 +602,14 @@ ClarificationBlock = Annotated[
 ]
 TypedBlock = Annotated[
     TextBlock | MarkdownBlock | SuggestionsBlock | QuestionBlock | ClarificationBlock | PersonalityCardBlock
-    | KnowledgeCardBlock | ProfileConfirmationBlock | ProfileReviewBlock | ProfileFormBlock
+    | KnowledgeCardBlock | MajorChoicesBlock | ProfileConfirmationBlock | ProfileReviewBlock | ProfileFormBlock
     | ContactInviteBlock | ContactFormBlock,
     Field(discriminator="type"),
 ]
 
 
 class StoredInteraction(ContractModel):
-    activity_id: OpaqueId
+    activity_id: OpaqueId | None = None  # select_majors belongs to no activity
     action: Literal["set_name", "submit_answer", "confirm_answer", "edit_answer", "explain_result", "select_majors"]
     question_id: OpaqueId | None
     option_id: OpaqueId | None

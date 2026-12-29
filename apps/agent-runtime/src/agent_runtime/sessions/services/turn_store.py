@@ -29,6 +29,7 @@ from agent_runtime.sessions.schemas.turn import (
     ConversationTurnResult,
     MessageTurnInput,
     ProfileEventInteraction,
+    SelectMajorsInteraction,
     SupportedInteraction,
 )
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft, TurnSnapshot
@@ -36,12 +37,13 @@ from agent_runtime.sessions.services.access import AccessPolicy
 from agent_runtime.sessions.services.activity import ActivityPersistence
 from agent_runtime.sessions.services.blocks import project_blocks
 from agent_runtime.sessions.services.conversations import ConversationService
-from agent_runtime.sessions.services.interaction_kinds import is_supported, needs_open_activity
+from agent_runtime.sessions.services.interaction_kinds import is_supported
 from agent_runtime.sessions.services.message_turns import (
     PROFILE_EVENT_TEXTS,
     MessagePlan,
     MessageSnapshot,
     check_explain,
+    check_selection,
 )
 from agent_runtime.sessions.services.results import is_current_result
 from agent_runtime.sessions.services.turn_input import runs_as_message, turn_fingerprint
@@ -143,6 +145,8 @@ class TurnStore:
             running = self.responses.active(session, parent.id)
             if running is not None:
                 raise RuntimeSessionError(409, "TURN_IN_PROGRESS", {"response_id": running.id})
+            if isinstance(request, SelectMajorsInteraction):
+                check_selection(snapshot, request)
             if isinstance(request, MessageTurnInput):  # a profile event has no text and no activity to check
                 if request.explain is not None:
                     check_explain(snapshot, request.explain)
@@ -177,7 +181,7 @@ class TurnStore:
         if request.expected_activity_revision is not None and request.expected_activity_revision != activity.revision:
             raise self._conflict(session, parent, "activity", request.expected_activity_revision,
                                  activity.revision)
-        if (needs_open_activity(request) and activity.state.status not in OPEN_STATES) or not is_supported(request):
+        if activity.state.status not in OPEN_STATES or not is_supported(request):
             raise RuntimeSessionError(422, "INVALID_ACTIVITY_TRANSITION")
         release = self.snapshots.get(session, activity.experience_snapshot)
         return TurnSnapshot(parent=parent, activity=activity, release=release,
@@ -225,6 +229,11 @@ class TurnStore:
             self.responses.finish(session, done)
         return done
 
+    def _latest_blocks(self, session, conversation_id: str) -> dict:
+        found = {kind: self.messages.latest_block(session, conversation_id, kind)
+                 for kind in ("personality_card", "major_choices")}
+        return {kind: block for kind, block in found.items() if block is not None}
+
     def _message_snapshot(self, session, parent: ConversationRecord) -> MessageSnapshot:
         agent_release = self.snapshots.get(session, parent.agent_snapshot)
         agent = AgentSnapshotV1.model_validate(agent_release.content)
@@ -249,14 +258,16 @@ class TurnStore:
                                history=history, next_result_revision=next_result_revision,
                                today=self.access.clock.now(session).date(), current_result=current,
                                agent_content_hash=agent_release.content_hash,
-                               user_turns=self.messages.count_user(session, parent.id))
+                               user_turns=self.messages.count_user(session, parent.id),
+                               latest_blocks=self._latest_blocks(session, parent.id))
 
     def commit_message(self, caller: VerifiedCaller, begun: Begun, plan: MessagePlan) -> TurnResponse:
         """One atomic write: user + assistant messages, the planned activity change and the completed Response.
 
-        A profile event stores only its code-owned event text as the user message: never its payload.
+        A profile event stores only its code-owned event text as the user message: never its payload. A major
+        selection stores the chosen ids. Neither changes an activity.
         """
-        request: MessageTurnInput | ProfileEventInteraction = begun.request
+        request: MessageTurnInput | ProfileEventInteraction | SelectMajorsInteraction = begun.request
         snapshot: MessageSnapshot = begun.snapshot
         with self.uow.begin() as session:
             parent = self._lock_running(session, caller, begun)
@@ -265,17 +276,25 @@ class TurnStore:
                 raise self._conflict(session, parent, "conversation", snapshot.parent.revision, parent.revision)
             turn_id = uuid4().hex
             event = isinstance(request, ProfileEventInteraction)
-            explain = None if event else request.explain
+            selection = isinstance(request, SelectMajorsInteraction)
+            explain = None if event or selection else request.explain
+            text = interaction = None
+            if event:
+                text = PROFILE_EVENT_TEXTS[request.action]
+            elif selection:
+                interaction = StoredInteraction(action="select_majors", question_id=None, option_id=None,
+                                                major_ids=request.payload.major_ids)
+            elif explain is not None:
+                interaction = StoredInteraction(
+                    activity_id=explain.activity_id, action="explain_result", question_id=None, option_id=None,
+                    result_id=explain.result_id, result_revision=explain.result_revision)
+            else:
+                text = redact_phones(request.content.text)
             user = NewMessage(message_id=begun.response.input_message_id, turn_id=turn_id, role="user", blocks=(),
-                              text=PROFILE_EVENT_TEXTS[request.action] if event
-                              else redact_phones(request.content.text) if explain is None else None,
-                              interaction=None if explain is None else StoredInteraction(
-                                  activity_id=explain.activity_id, action="explain_result", question_id=None,
-                                  option_id=None, result_id=explain.result_id,
-                                  result_revision=explain.result_revision))
+                              text=text, interaction=interaction)
             assistant = NewMessage(message_id=uuid4().hex, turn_id=turn_id, role="assistant",
                                    blocks=_without_prefill(plan.blocks))
-            if plan.draft is not None and not event:
+            if plan.draft is not None and not (event or selection):
                 current = self.activities.get(session, parent.id, snapshot.activity.id)
                 if current is None or current.revision != snapshot.activity.revision:
                     raise RuntimeSessionError(500, "INTERNAL_ERROR")
@@ -288,7 +307,7 @@ class TurnStore:
                 parent = parent.model_copy(update={"revision": parent.revision + 1,
                                                    "display_name": plan.draft.next_state.display_name})
             else:
-                if plan.start is not None and not event:
+                if plan.start is not None and not (event or selection):
                     start = plan.start
                     _, parent, now = self.persistence.insert_activity(session, caller, parent, start.release,
                         start.experience_id, start.algorithm_profile, activity_id=start.activity_id)

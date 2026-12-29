@@ -550,6 +550,8 @@ components:
       type: object
       properties:
         activity_id:
+          nullable: true
+          description: null với select_majors.
           type: string
           minLength: 1
           pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
@@ -561,6 +563,11 @@ components:
             - confirm_answer
             - edit_answer
             - explain_result
+            - select_majors
+        major_ids:
+          type: array
+          items: {type: string}
+          nullable: true
         question_id:
           type: string
           minLength: 1
@@ -582,7 +589,6 @@ components:
           maximum: 9007199254740991
           description: Chỉ có ở action explain_result.
       required:
-        - activity_id
         - action
         - question_id
         - option_id

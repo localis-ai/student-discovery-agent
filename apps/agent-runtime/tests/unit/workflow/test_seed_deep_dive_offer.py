@@ -9,6 +9,7 @@ import pytest
 from agent_runtime.agent.model import FakeModel, ModelReply
 from agent_runtime.agent.prompt import AgentContext
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1
+from agent_runtime.tools.kit import Refused
 from agent_runtime.workflow.executor import run_workflow
 from agent_runtime.workflow.expressions import evaluate, parse
 from agent_runtime.workflow.flows import compile_chatflow
@@ -24,15 +25,18 @@ class ExplanationTools:
     def offer(self, names):
         return ()
 
+    def call(self, name, arguments, *, via="model", **kwargs):
+        return Refused({"error": "catalog_empty"})  # no catalog here: the major list is simply left out
+
 
 def run_seed(query="", *, outcome="none", house="house_r", status="completed", port=None, profile=None, tools=None,
-             event=None, conv=None, flow=None, turn=20):
+             event=None, conv=None, flow=None, turn=20, sys=None):
     snapshot = AgentSnapshotV1.model_validate(SEED)
     graph = compile_chatflow(snapshot.workflow)
     if flow is not None:
         graph = replace(graph, entry=next(f.entry for f in snapshot.workflow.flows if f.id == flow))
     scope = scope_for(graph, query=query, outcome=outcome, result={"house_id": house} if house else None,
-                      profile=profile, conv=conv, sys={"activity_status": status, "turn_index": turn, "event": event})
+                      profile=profile, conv=conv, sys={"activity_status": status, "turn_index": turn, "event": event, **(sys or {})})
     return run_workflow(graph, scope, ports_for(snapshot=snapshot, profile=port or InMemoryProfilePort(),
                                                tools=tools or ExplanationTools(),
                                                agent_context=AgentContext(today=date(2026, 12, 15)),

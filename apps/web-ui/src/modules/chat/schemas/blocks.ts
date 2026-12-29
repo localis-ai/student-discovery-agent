@@ -246,6 +246,28 @@ export const contactFormBlockSchema = z
   })
   .passthrough();
 
+export const majorChoicesBlockSchema = z
+  .object({
+    ...blockBase,
+    type: z.literal('major_choices'),
+    title: z.string().min(1),
+    items: z
+      .array(
+        z
+          .object({
+            major_id: z.string().min(1),
+            name: z.string().min(1),
+            summary: z.string(),
+            ihrd_offered: z.boolean(),
+          })
+          .passthrough(),
+      )
+      .min(1),
+    max_select: z.number().int().min(1),
+    selected_ids: z.array(z.string()).optional(),
+  })
+  .passthrough();
+
 /** Các block UI hiểu. Thêm loại mới = thêm schema ở đây và một nhánh trong BlockRenderer. */
 export const knownBlockSchema = z.discriminatedUnion('type', [
   textBlockSchema,
@@ -258,6 +280,7 @@ export const knownBlockSchema = z.discriminatedUnion('type', [
   profileFormBlockSchema,
   contactInviteBlockSchema,
   contactFormBlockSchema,
+  majorChoicesBlockSchema,
 ]);
 
 export type TextBlock = z.infer<typeof textBlockSchema>;
@@ -270,6 +293,7 @@ export type ProfileReviewBlock = z.infer<typeof profileReviewBlockSchema>;
 export type ProfileFormBlock = z.infer<typeof profileFormBlockSchema>;
 export type ContactInviteBlock = z.infer<typeof contactInviteBlockSchema>;
 export type ContactFormBlock = z.infer<typeof contactFormBlockSchema>;
+export type MajorChoicesBlock = z.infer<typeof majorChoicesBlockSchema>;
 export type KnownBlock = z.infer<typeof knownBlockSchema>;
 
 /**

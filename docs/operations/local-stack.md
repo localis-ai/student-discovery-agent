@@ -104,6 +104,23 @@ Cảnh báo P3: các file doanh nghiệp có nội dung hoàn phí và cam kết
 
 Hạn chế: bước tạo field và import vào KB đang chạy là thủ công. Chứng cứ lọc đúng nằm ở `apps/agent-runtime/tests/integration/test_knowledge_ihrd_metadata.py` (cần `RUNTIME_TEST_ADMIN_DATABASE_URL` trỏ tới Postgres 16).
 
+### Catalog ngành nghề (tính năng 03)
+
+Catalog ngành → nghề → ngách là một knowledge base riêng, mỗi mục một tài liệu. Thêm, sửa, lưu trữ mục ngay trong Studio; không cần đổi code. Bản nháp 10 ngành ở [infra/local-releases/catalog](../../infra/local-releases/catalog) là **dữ liệu minh họa, chưa được IHRD duyệt**.
+
+1. Trong Studio, tạo KB `catalog-nganh-nghe` rồi tạo đúng chín field (bật `filterable`): `entry_type` (string), `entry_id` (string), `parent_ids` (string_list), `display_name` (string), `aliases` (string_list), `house_ids` (string_list), `ihrd_offered` (string), `related_major_ids` (string_list), `sort_order` (number).
+2. Nhập [import.csv](../../infra/local-releases/catalog/import.csv): ánh xạ `document_id`, `title`, `body` và chín field cùng tên; xem trước rồi ghi. Sửa file `.md` thì chạy lại `python3 scripts/catalog_to_csv.py infra/local-releases/catalog`.
+3. Bấm **Chạy index**.
+
+KB có field `entry_type` và `entry_id` được kiểm khi lưu và khi nhập:
+
+- `entry_type` là `major`, `occupation` hoặc `niche`; `entry_id` không trùng và không đổi.
+- Nghề trỏ `parent_ids` tới ít nhất một ngành đang active; ngách trỏ tới đúng một nghề. Ngành có `ihrd_offered` là `yes` hoặc `no`.
+- Ngành phải có mục `## Ngành học gì`, `## Phù hợp với ai`. Nghề và ngách phải có `## Công việc là gì`, `## Một ngày làm việc`, `## Kỹ năng cần có`, `## Cần học gì`, `## Xu hướng`, `## Ví dụ thực tế`.
+- Mục `## Media` không bắt buộc; link trong đó phải là `https`.
+
+Agent gợi ý ngành từ KB này bằng tool `career.suggest_majors` (`infra/local-releases/agent.json`: luồng `chon_nganh`, và tự hiện ngay sau lời giải thích kết quả bài khám phá): tối đa 4 ngành mỗi danh sách, học sinh giữ tối đa 3 (`max_items`, `max_selected`). Vì release trỏ tới KB `catalog-nganh-nghe`, **tạo KB trước khi publish `agent.json`**, nếu không validate báo `knowledge_base_not_found`. Catalog rỗng hoặc chưa index thì tool trả lỗi và agent không tự kể tên ngành thay.
+
 ## Chat học sinh
 
 `http://localhost:3000/chat` gọi thật qua BFF studio-api (`/api/v1/conversations*`, `/api/v1/responses/{id}`); UI được build với `NEXT_PUBLIC_CHAT_MOCK=false`. Lần tạo hội thoại đầu tiên cấp cookie ẩn danh `sda_owner` (HttpOnly, `Path=/api/v1`); studio-api ký `X-Caller-Context` cho học sinh bằng `SDA_LOCAL_RUNTIME_INTERNAL_KEY` rồi chuyển sang runtime. Agent không còn đọc từ `infra/local-releases/agent.json`: runtime lấy release agent đang active từ studio-api (xem mục "Cấu hình agent"). Bộ đánh giá vẫn đọc `infra/local-releases/experiences/` (mount read-only); sửa file trong đó rồi `docker compose ... restart agent-runtime` để áp dụng. Model chat dùng credential theo provider (`GOOGLE_API_KEY`, `VLLM_API_KEY` + `VLLM_BASE_URL`, hoặc `OPENROUTER_API_KEY` + `OPENROUTER_BASE_URL`).
