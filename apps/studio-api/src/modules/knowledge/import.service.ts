@@ -14,7 +14,8 @@ import {
 } from '@/modules/knowledge/knowledge.repository';
 import { requireKnowledgeBase } from '@/modules/knowledge/knowledge.service';
 import { MetadataValidationError, namedMetadata, validateMetadata } from '@/modules/knowledge/metadata';
-import { availableDocumentId, putDocument } from '@/modules/knowledge/writer';
+import { entryIssues, ENTRY_TYPES, isCatalog, linkIssues, type CatalogRef } from '@/modules/knowledge/catalog-entry';
+import { availableDocumentId, loadCatalogRefs, putDocument } from '@/modules/knowledge/writer';
 
 export interface PreviewRowDTO {
   row: number;
@@ -45,8 +46,26 @@ function inputError(error: ImportInputError): ProductError {
   });
 }
 
+/** Catalogue entries a row may point at: those already stored and those the same file brings. */
+interface CatalogContext {
+  stored: CatalogRef[];
+  batch: Array<CatalogRef & { row: number }>;
+}
+
+async function catalogContext(client: Queryable, kbId: string, fields: FieldRow[], parsed: ParsedRow[]): Promise<CatalogContext | null> {
+  if (!isCatalog(fields)) return null;
+  return {
+    stored: await loadCatalogRefs(client, kbId, fields),
+    batch: parsed.filter(row => row.metadata.entry_id).map(row => ({
+      row: row.row, documentId: row.documentId ?? '', active: true,
+      entryId: String(row.metadata.entry_id), entryType: String(row.metadata.entry_type ?? ''),
+    })),
+  };
+}
+
 async function resolveRow(
   client: Queryable, kbId: string, fields: FieldRow[], parsed: ParsedRow, seen: Map<string, string>,
+  catalog: CatalogContext | null,
 ): Promise<PreviewRowDTO> {
   const invalid = (errors: string[]): PreviewRowDTO => ({
     row: parsed.row, source: parsed.source, document_id: parsed.documentId, action: 'invalid',
@@ -86,9 +105,22 @@ async function resolveRow(
     throw error;
   }
   const hash = knowledgeContentHash(checked.data.title, checked.data.body, checked.data.source_url, stored);
+  const action = !existing ? 'create' : existing.content_hash === hash ? 'unchanged' : 'update';
+  if (catalog && action !== 'unchanged') {
+    const previous = catalog.stored.find(ref => ref.documentId === documentId)?.entryId || null;
+    const others = [
+      ...catalog.stored.filter(ref => ref.documentId !== documentId),
+      ...catalog.batch.filter(ref => ref.row !== parsed.row),
+    ];
+    const issues = [
+      ...entryIssues(checked.data.metadata, checked.data.body),
+      ...linkIssues(documentId, checked.data.metadata, others, previous),
+    ];
+    if (issues.length > 0) return invalid(issues.map(issue => `${issue.field}: ${issue.message}`));
+  }
   return {
     row: parsed.row, source: parsed.source, document_id: documentId,
-    action: !existing ? 'create' : existing.content_hash === hash ? 'unchanged' : 'update',
+    action,
     expected_revision: existing?.revision ?? 0, errors: [], notes, payload: checked.data,
   };
 }
@@ -105,7 +137,8 @@ export async function previewImport(kbId: string, input: ImportPreviewInput): Pr
     }
     const seen = new Map<string, string>();
     const rows: PreviewRowDTO[] = [];
-    for (const row of parsed) rows.push(await resolveRow(client, kbId, fields, row, seen));
+    const catalog = await catalogContext(client, kbId, fields, parsed);
+    for (const row of parsed) rows.push(await resolveRow(client, kbId, fields, row, seen, catalog));
     return { rows };
   });
 }
@@ -120,6 +153,9 @@ function replay(stored: { request_hash: string; report: unknown }, requestHash: 
 }
 
 type ReportRow = ImportReportDTO['rows'][number];
+
+const entryRank = (row: ImportCommitInput['rows'][number]) =>
+  ENTRY_TYPES.findIndex(type => type === row.payload.metadata.entry_type);
 
 async function commitRow(client: Queryable, kbId: string, item: ImportCommitInput['rows'][number]): Promise<ReportRow> {
   const row = (outcome: Outcome, revision: number | null, error: string | null): ReportRow =>
@@ -156,7 +192,9 @@ export async function commitImport(kbId: string, input: ImportCommitInput, actor
 
     const rows: ReportRow[] = new Array(input.rows.length);
     const order = input.rows.map((_, index) => index)
-      .sort((a, b) => input.rows[a]!.document_id.localeCompare(input.rows[b]!.document_id, 'en') || a - b);
+      // Catalogue parents before children; a no-op for other knowledge bases, which have no entry_type.
+      .sort((a, b) => entryRank(input.rows[a]!) - entryRank(input.rows[b]!)
+        || input.rows[a]!.document_id.localeCompare(input.rows[b]!.document_id, 'en') || a - b);
     for (const index of order) rows[index] = await commitRow(client, kbId, input.rows[index]!);
 
     const built: ImportReportDTO = { import_id: newId('imp'), created: 0, updated: 0, unchanged: 0, conflict: 0, failed: 0, rows };

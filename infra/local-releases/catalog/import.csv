@@ -1,0 +1,975 @@
+document_id,title,body,source_url,entry_type,entry_id,parent_ids,display_name,aliases,house_ids,ihrd_offered,related_major_ids,sort_order
+maj_cnsh,Công nghệ sinh học,"# Công nghệ sinh học
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Ứng dụng sinh học vào nông nghiệp, thực phẩm, y dược và môi trường: vi sinh, di truyền, nuôi cấy tế bào, kỹ thuật phòng thí nghiệm.
+
+## Phù hợp với ai
+
+Bạn thích môn Sinh, Hóa, làm thí nghiệm cẩn thận và muốn hiểu vì sao sự sống vận hành như vậy.",,major,maj_cnsh,,Công nghệ sinh học,sinh học ứng dụng;biotech,house_i,yes,,2
+maj_cntt,Công nghệ thông tin,"# Công nghệ thông tin
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Học cách xây dựng phần mềm, hệ thống mạng và xử lý dữ liệu: lập trình, cơ sở dữ liệu, mạng máy tính, an toàn thông tin.
+
+## Phù hợp với ai
+
+Bạn thích giải bài toán từng bước, tò mò cách một ứng dụng chạy bên trong và kiên nhẫn khi gặp lỗi.",,major,maj_cntt,,Công nghệ thông tin,CNTT;IT;tin học;lập trình,house_i,yes,,1
+maj_kientruc,Kiến trúc,"# Kiến trúc
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Học thiết kế không gian và công trình: công năng, thẩm mỹ, vật liệu, bản vẽ và mô hình.
+
+## Phù hợp với ai
+
+Bạn thích vẽ, hình dung không gian và cân bằng giữa đẹp với dùng được.",,major,maj_kientruc,,Kiến trúc,kiến trúc sư;thiết kế công trình,house_a,no,maj_ktxd,10
+maj_kt,Kế toán,"# Kế toán
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Học ghi chép, kiểm tra và phân tích số liệu tài chính của doanh nghiệp: nguyên lý kế toán, thuế, kiểm toán.
+
+## Phù hợp với ai
+
+Bạn cẩn thận, thích con số rõ ràng, làm việc có quy trình và giữ được bảo mật.",,major,maj_kt,,Kế toán,kế toán kiểm toán,house_c,yes,,9
+maj_ktxd,Kỹ thuật xây dựng,"# Kỹ thuật xây dựng
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Học thiết kế, thi công và giám sát công trình: sức bền vật liệu, kết cấu, bản vẽ kỹ thuật, tổ chức công trường.
+
+## Phù hợp với ai
+
+Bạn thích nhìn thấy thành quả bằng công trình thật, học được Toán, Lý và không ngại ra hiện trường.",,major,maj_ktxd,,Kỹ thuật xây dựng,xây dựng;kỹ sư xây dựng,house_r,yes,,3
+maj_nna,Ngôn ngữ Anh,"# Ngôn ngữ Anh
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Học sâu tiếng Anh cùng văn hóa, biên – phiên dịch và tiếng Anh dùng trong công việc.
+
+## Phù hợp với ai
+
+Bạn thích học ngoại ngữ, muốn làm cầu nối giữa người với người và chịu khó luyện đều mỗi ngày.",,major,maj_nna,,Ngôn ngữ Anh,tiếng Anh;English,house_a,yes,,6
+maj_oto,Công nghệ kỹ thuật Ôtô,"# Công nghệ kỹ thuật Ôtô
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Học cấu tạo, chẩn đoán và sửa chữa ô tô: động cơ, điện – điện tử trên xe, xe điện, quy trình dịch vụ.
+
+## Phù hợp với ai
+
+Bạn thích tháo lắp, tìm nguyên nhân hỏng hóc và làm việc bằng tay với máy móc.",,major,maj_oto,,Công nghệ kỹ thuật Ôtô,ô tô;kỹ thuật ô tô;cơ khí ô tô,house_r,yes,,4
+maj_qtkd,Quản trị kinh doanh,"# Quản trị kinh doanh
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Học cách vận hành một tổ chức: quản trị, marketing, tài chính cơ bản, nhân sự, bán hàng và khởi nghiệp.
+
+## Phù hợp với ai
+
+Bạn thích tổ chức công việc, thuyết phục người khác và muốn hiểu vì sao một cửa hàng đông khách.",,major,maj_qtkd,,Quản trị kinh doanh,kinh doanh;QTKD,house_e,yes,,8
+maj_tkdh,Thiết kế đồ họa,"# Thiết kế đồ họa
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Học truyền đạt ý tưởng bằng hình ảnh: bố cục, màu sắc, chữ, minh họa, thiết kế thương hiệu và giao diện.
+
+## Phù hợp với ai
+
+Bạn hay để ý cái gì đẹp hay chưa đẹp, thích vẽ hoặc dựng hình và chịu được việc sửa nhiều lần theo góp ý.",,major,maj_tkdh,,Thiết kế đồ họa,đồ họa;design;graphic design,house_a,yes,,5
+maj_tlh,Tâm lý học,"# Tâm lý học
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Ngành học gì
+
+Học về suy nghĩ, cảm xúc và hành vi con người: tâm lý phát triển, tham vấn, nghiên cứu, đánh giá tâm lý.
+
+## Phù hợp với ai
+
+Bạn lắng nghe tốt, quan tâm người khác và sẵn sàng học cả phần khoa học, thống kê.",,major,maj_tlh,,Tâm lý học,tâm lý,house_s,yes,,7
+nic_computer_vision,Computer Vision,"# Computer Vision
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Làm cho máy hiểu hình ảnh và video.
+
+## Một ngày làm việc
+
+Gắn nhãn và kiểm tra ảnh, huấn luyện mô hình nhận dạng, đo sai số trên tình huống khó.
+
+## Kỹ năng cần có
+
+Python; đại số tuyến tính; quan sát kỹ dữ liệu ảnh.
+
+## Cần học gì
+
+Xử lý ảnh, học sâu.
+
+## Xu hướng
+
+Được dùng trong sản xuất, nông nghiệp và giao thông.
+
+## Ví dụ thực tế
+
+Phân loại trái cây theo độ chín trên băng chuyền.",,niche,nic_computer_vision,occ_ai_engineer,Computer Vision,thị giác máy tính,,,,1
+nic_nlp_llm,NLP/LLM,"# NLP/LLM
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Làm cho máy xử lý tiếng nói và chữ viết của con người.
+
+## Một ngày làm việc
+
+Thiết kế cách hỏi mô hình, bổ sung tài liệu tham chiếu, chấm câu trả lời và giảm trả lời bịa.
+
+## Kỹ năng cần có
+
+Python; tư duy ngôn ngữ; đánh giá cẩn thận.
+
+## Cần học gì
+
+Xử lý ngôn ngữ tự nhiên, học sâu, truy xuất thông tin.
+
+## Xu hướng
+
+Trợ lý ảo tiếng Việt đang được nhiều nơi thử nghiệm.
+
+## Ví dụ thực tế
+
+Trợ lý trả lời học sinh dựa trên tài liệu tuyển sinh.",,niche,nic_nlp_llm,occ_ai_engineer,NLP/LLM,xử lý ngôn ngữ;mô hình ngôn ngữ,,,,2
+occ_accountant,Kế toán viên,"# Kế toán viên
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Ghi nhận thu chi, công nợ và lập báo cáo tài chính.
+
+## Một ngày làm việc
+
+Kiểm chứng từ, nhập sổ, đối chiếu ngân hàng và kê khai thuế theo kỳ.
+
+## Kỹ năng cần có
+
+Cẩn thận; đúng hạn; trung thực.
+
+## Cần học gì
+
+Nguyên lý kế toán, thuế, phần mềm kế toán.
+
+## Xu hướng
+
+Hóa đơn điện tử và phần mềm giảm nhập tay, tăng việc kiểm soát.
+
+## Ví dụ thực tế
+
+Đối chiếu công nợ cuối tháng cho một đại lý.",,occupation,occ_accountant,maj_kt,Kế toán viên,kế toán doanh nghiệp,,,,28
+occ_agri_bio,Kỹ thuật viên nuôi cấy mô cây trồng,"# Kỹ thuật viên nuôi cấy mô cây trồng
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Nhân giống cây sạch bệnh bằng nuôi cấy mô.
+
+## Một ngày làm việc
+
+Làm việc trong phòng vô trùng, chuyển mẫu cây, theo dõi sinh trưởng và đưa cây ra vườn ươm.
+
+## Kỹ năng cần có
+
+Khéo tay; kiên nhẫn; giữ vô trùng.
+
+## Cần học gì
+
+Sinh lý thực vật, nuôi cấy mô và quản lý vườn ươm.
+
+## Xu hướng
+
+Nông nghiệp ứng dụng công nghệ đang được khuyến khích.
+
+## Ví dụ thực tế
+
+Nhân giống hoa kiểng cho một làng hoa.",,occupation,occ_agri_bio,maj_cnsh,Kỹ thuật viên nuôi cấy mô cây trồng,nuôi cấy mô,,,,9
+occ_ai_engineer,AI Engineer,"# AI Engineer
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Đưa mô hình trí tuệ nhân tạo vào sản phẩm: chuẩn bị dữ liệu, chọn hoặc huấn luyện mô hình, đánh giá và triển khai.
+
+## Một ngày làm việc
+
+Xem mô hình trả lời sai ở đâu, bổ sung dữ liệu hoặc chỉnh cách gọi mô hình, đo lại chất lượng rồi phối hợp với nhóm phần mềm để phát hành.
+
+## Kỹ năng cần có
+
+Lập trình Python; Toán xác suất và đại số tuyến tính; đánh giá kết quả một cách khách quan.
+
+## Cần học gì
+
+Lập trình, thống kê, học máy, xử lý dữ liệu và cách vận hành mô hình.
+
+## Xu hướng
+
+Lĩnh vực thay đổi rất nhanh; người làm cần tự học liên tục.
+
+## Ví dụ thực tế
+
+Làm trợ lý trả lời câu hỏi tuyển sinh chỉ dựa trên tài liệu chính thức.",,occupation,occ_ai_engineer,maj_cntt,AI Engineer,kỹ sư AI;kỹ sư trí tuệ nhân tạo,,,,2
+occ_auditor,Trợ lý kiểm toán,"# Trợ lý kiểm toán
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Kiểm tra xem số liệu tài chính có đáng tin không.
+
+## Một ngày làm việc
+
+Thu thập bằng chứng, chọn mẫu chứng từ, kiểm kê và ghi nhận sai lệch.
+
+## Kỹ năng cần có
+
+Hoài nghi lành mạnh; phân tích; giữ bí mật.
+
+## Cần học gì
+
+Kế toán tài chính, chuẩn mực kiểm toán.
+
+## Xu hướng
+
+Phân tích dữ liệu được dùng để rà toàn bộ giao dịch.
+
+## Ví dụ thực tế
+
+Kiểm kê kho cuối năm của một công ty.",,occupation,occ_auditor,maj_kt,Trợ lý kiểm toán,kiểm toán,,,,29
+occ_auto_advisor,Cố vấn dịch vụ ô tô,"# Cố vấn dịch vụ ô tô
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Cầu nối giữa khách hàng và xưởng sửa chữa.
+
+## Một ngày làm việc
+
+Tiếp nhận xe, giải thích hạng mục và chi phí, theo dõi tiến độ và bàn giao.
+
+## Kỹ năng cần có
+
+Giao tiếp; hiểu kỹ thuật; sắp xếp công việc.
+
+## Cần học gì
+
+Kỹ thuật ô tô cơ bản và dịch vụ khách hàng.
+
+## Xu hướng
+
+Đại lý chú trọng trải nghiệm sau bán hàng.
+
+## Ví dụ thực tế
+
+Giải thích cho khách vì sao cần thay má phanh.",,occupation,occ_auto_advisor,maj_oto,Cố vấn dịch vụ ô tô,cố vấn dịch vụ,,,,14
+occ_auto_diagnosis,Kỹ thuật viên chẩn đoán ô tô,"# Kỹ thuật viên chẩn đoán ô tô
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Tìm nguyên nhân hỏng hóc và sửa chữa xe.
+
+## Một ngày làm việc
+
+Nghe khách mô tả, đọc mã lỗi, đo kiểm, sửa rồi chạy thử.
+
+## Kỹ năng cần có
+
+Khéo tay; suy luận tìm lỗi; an toàn lao động.
+
+## Cần học gì
+
+Động cơ, hệ thống gầm, điện – điện tử ô tô và máy chẩn đoán.
+
+## Xu hướng
+
+Xe càng nhiều điện tử càng cần biết đọc dữ liệu.
+
+## Ví dụ thực tế
+
+Tìm vì sao đèn cảnh báo động cơ sáng.",,occupation,occ_auto_diagnosis,maj_oto,Kỹ thuật viên chẩn đoán ô tô,thợ máy ô tô,,,,13
+occ_bio_qa,Chuyên viên kiểm soát chất lượng sinh phẩm,"# Chuyên viên kiểm soát chất lượng sinh phẩm
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Bảo đảm sản phẩm sinh học đạt tiêu chuẩn trước khi ra thị trường.
+
+## Một ngày làm việc
+
+Lấy mẫu trên dây chuyền, đối chiếu kết quả với tiêu chuẩn, lập biên bản khi có sai lệch.
+
+## Kỹ năng cần có
+
+Cẩn thận; hiểu tiêu chuẩn; trung thực với số liệu.
+
+## Cần học gì
+
+Công nghệ sinh học, thống kê và hệ thống quản lý chất lượng.
+
+## Xu hướng
+
+Yêu cầu truy xuất nguồn gốc ngày càng chặt.
+
+## Ví dụ thực tế
+
+Kiểm tra một lô men vi sinh trước khi đóng gói.",,occupation,occ_bio_qa,maj_cnsh,Chuyên viên kiểm soát chất lượng sinh phẩm,QA;QC,,,,8
+occ_cloud_devops,Cloud/DevOps,"# Cloud/DevOps
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Giúp phần mềm được đóng gói, triển khai và chạy ổn định trên máy chủ và đám mây.
+
+## Một ngày làm việc
+
+Cải tiến quy trình phát hành tự động, theo dõi hệ thống, xử lý khi dịch vụ chậm hoặc dừng và tối ưu chi phí.
+
+## Kỹ năng cần có
+
+Linux; mạng; viết script; bình tĩnh khi có sự cố.
+
+## Cần học gì
+
+Hệ điều hành, mạng, container, điện toán đám mây và giám sát hệ thống.
+
+## Xu hướng
+
+Nhiều tổ chức chuyển dần hệ thống lên đám mây.
+
+## Ví dụ thực tế
+
+Đưa phiên bản mới của trang bán vé lên mà khách không bị gián đoạn.",,occupation,occ_cloud_devops,maj_cntt,Cloud/DevOps,DevOps;kỹ sư đám mây;cloud engineer,,,,6
+occ_cybersecurity,Cybersecurity,"# Cybersecurity
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Bảo vệ hệ thống và dữ liệu trước tấn công, phát hiện lỗ hổng và xử lý sự cố.
+
+## Một ngày làm việc
+
+Xem cảnh báo bất thường, rà cấu hình, thử tìm lỗ hổng trong phạm vi được phép và viết hướng dẫn khắc phục.
+
+## Kỹ năng cần có
+
+Kiến thức mạng và hệ điều hành; tỉ mỉ; bình tĩnh; đạo đức nghề nghiệp rõ ràng.
+
+## Cần học gì
+
+Mạng máy tính, hệ điều hành, mật mã, kiểm thử xâm nhập và quy định về dữ liệu.
+
+## Xu hướng
+
+Yêu cầu bảo vệ dữ liệu cá nhân ngày càng được chú trọng.
+
+## Ví dụ thực tế
+
+Điều tra vì sao một tài khoản quản trị bị đăng nhập lạ và khóa lỗ hổng.",,occupation,occ_cybersecurity,maj_cntt,Cybersecurity,an ninh mạng;an toàn thông tin;bảo mật,,,,4
+occ_data_engineer,Data Engineer,"# Data Engineer
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Xây đường đi cho dữ liệu: thu thập, làm sạch, lưu trữ để người khác phân tích được.
+
+## Một ngày làm việc
+
+Kiểm tra các luồng dữ liệu chạy đêm, sửa luồng bị lỗi, thiết kế bảng mới và trao đổi với nhóm phân tích về số liệu họ cần.
+
+## Kỹ năng cần có
+
+SQL; lập trình; cẩn thận với chất lượng dữ liệu; hiểu hệ thống.
+
+## Cần học gì
+
+Cơ sở dữ liệu, kho dữ liệu, xử lý dữ liệu lớn và dịch vụ đám mây.
+
+## Xu hướng
+
+Doanh nghiệp càng dùng AI càng cần dữ liệu sạch và đáng tin.
+
+## Ví dụ thực tế
+
+Gom doanh số từ nhiều cửa hàng về một nơi để xem báo cáo mỗi sáng.",,occupation,occ_data_engineer,maj_cntt,Data Engineer,kỹ sư dữ liệu,,,,3
+occ_english_teacher,Giáo viên tiếng Anh,"# Giáo viên tiếng Anh
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Dạy tiếng Anh ở trường hoặc trung tâm.
+
+## Một ngày làm việc
+
+Soạn bài, đứng lớp, chấm bài và hỗ trợ học sinh yếu.
+
+## Kỹ năng cần có
+
+Phát âm và ngữ pháp tốt; kiên nhẫn; tổ chức lớp.
+
+## Cần học gì
+
+Ngôn ngữ Anh và nghiệp vụ sư phạm theo yêu cầu nơi dạy.
+
+## Xu hướng
+
+Lớp trực tuyến và học liệu số phổ biến hơn.
+
+## Ví dụ thực tế
+
+Tổ chức câu lạc bộ nói tiếng Anh cuối tuần.",,occupation,occ_english_teacher,maj_nna,Giáo viên tiếng Anh,dạy tiếng Anh,,,,20
+occ_entrepreneur,Người khởi nghiệp,"# Người khởi nghiệp
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Tự xây một mô hình kinh doanh từ ý tưởng.
+
+## Một ngày làm việc
+
+Nói chuyện với khách, làm thử sản phẩm, tính chi phí và điều chỉnh.
+
+## Kỹ năng cần có
+
+Chủ động; chịu rủi ro có tính toán; học nhanh.
+
+## Cần học gì
+
+Quản trị, tài chính, marketing và pháp lý kinh doanh.
+
+## Xu hướng
+
+Bán đặc sản địa phương qua mạng là hướng nhiều bạn trẻ thử.
+
+## Ví dụ thực tế
+
+Đóng gói và bán mứt trái cây của gia đình.",,occupation,occ_entrepreneur,maj_qtkd,Người khởi nghiệp,khởi nghiệp;startup;chủ cửa hàng,,,,27
+occ_ev_tech,Kỹ thuật viên xe điện,"# Kỹ thuật viên xe điện
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Bảo dưỡng, sửa chữa hệ thống pin, mô tơ và điện áp cao trên xe điện.
+
+## Một ngày làm việc
+
+Kiểm tra tình trạng pin, hệ thống sạc, làm mát và cập nhật phần mềm xe.
+
+## Kỹ năng cần có
+
+Nắm chắc an toàn điện; cẩn thận; chịu học cái mới.
+
+## Cần học gì
+
+Điện – điện tử công suất, pin, điều khiển và an toàn cao áp.
+
+## Xu hướng
+
+Số xe điện trên đường đang tăng.
+
+## Ví dụ thực tế
+
+Kiểm tra một xe điện sạc không vào.",,occupation,occ_ev_tech,maj_oto,Kỹ thuật viên xe điện,xe điện;EV,,,,15
+occ_graphic_designer,Nhà thiết kế đồ họa,"# Nhà thiết kế đồ họa
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Tạo ấn phẩm, hình ảnh thương hiệu cho in ấn và mạng xã hội.
+
+## Một ngày làm việc
+
+Nhận yêu cầu, phác ý tưởng, dựng thiết kế, sửa theo góp ý và xuất file.
+
+## Kỹ năng cần có
+
+Thẩm mỹ; phần mềm thiết kế; lắng nghe góp ý.
+
+## Cần học gì
+
+Nguyên lý thị giác, chữ, màu và phần mềm đồ họa.
+
+## Xu hướng
+
+Công cụ AI tạo hình làm ý tưởng và gu chọn lọc càng quan trọng.
+
+## Ví dụ thực tế
+
+Thiết kế bộ nhận diện cho một quán nước.",,occupation,occ_graphic_designer,maj_tkdh,Nhà thiết kế đồ họa,graphic designer,,,,16
+occ_hr_assessment,Chuyên viên tuyển dụng và đào tạo,"# Chuyên viên tuyển dụng và đào tạo
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Dùng hiểu biết về con người để tuyển và phát triển nhân viên.
+
+## Một ngày làm việc
+
+Đọc hồ sơ, phỏng vấn, tổ chức đào tạo và lấy phản hồi.
+
+## Kỹ năng cần có
+
+Giao tiếp; đánh giá công bằng; tổ chức.
+
+## Cần học gì
+
+Tâm lý học tổ chức, phỏng vấn và đào tạo.
+
+## Xu hướng
+
+Doanh nghiệp chú ý giữ chân người lao động.
+
+## Ví dụ thực tế
+
+Thiết kế buổi hội nhập cho nhân viên mới.",,occupation,occ_hr_assessment,maj_tlh,Chuyên viên tuyển dụng và đào tạo,nhân sự,,,,23
+occ_intl_coordinator,Chuyên viên đối ngoại,"# Chuyên viên đối ngoại
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Hỗ trợ tổ chức làm việc với đối tác nước ngoài.
+
+## Một ngày làm việc
+
+Viết thư, sắp lịch, chuẩn bị tài liệu và đón đoàn.
+
+## Kỹ năng cần có
+
+Tiếng Anh công việc; lịch thiệp; chu đáo.
+
+## Cần học gì
+
+Tiếng Anh thương mại, giao tiếp liên văn hóa và tổ chức sự kiện.
+
+## Xu hướng
+
+Nhiều địa phương mở rộng hợp tác quốc tế.
+
+## Ví dụ thực tế
+
+Chuẩn bị buổi ký kết với một trường đối tác.",,occupation,occ_intl_coordinator,maj_nna,Chuyên viên đối ngoại,quan hệ quốc tế;trợ lý đối ngoại,,,,21
+occ_lab_tech,Kỹ thuật viên phòng thí nghiệm sinh học,"# Kỹ thuật viên phòng thí nghiệm sinh học
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Thực hiện thí nghiệm, nuôi cấy và phân tích mẫu theo quy trình.
+
+## Một ngày làm việc
+
+Chuẩn bị môi trường, cấy mẫu, đọc kết quả, ghi sổ và vệ sinh thiết bị.
+
+## Kỹ năng cần có
+
+Tỉ mỉ; tuân thủ quy trình; ghi chép chính xác.
+
+## Cần học gì
+
+Vi sinh, hóa sinh, kỹ thuật phòng thí nghiệm và an toàn sinh học.
+
+## Xu hướng
+
+Thiết bị phân tích ngày càng tự động hóa.
+
+## Ví dụ thực tế
+
+Kiểm tra vi sinh một lô nước uống.",,occupation,occ_lab_tech,maj_cnsh,Kỹ thuật viên phòng thí nghiệm sinh học,kỹ thuật viên lab,,,,7
+occ_motion_designer,Motion Designer,"# Motion Designer
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Làm đồ họa chuyển động cho quảng cáo, video và bài giảng.
+
+## Một ngày làm việc
+
+Viết phân cảnh, dựng chuyển động, ghép âm thanh và chỉnh nhịp.
+
+## Kỹ năng cần có
+
+Cảm nhận nhịp điệu; phần mềm dựng chuyển động; kiên nhẫn.
+
+## Cần học gì
+
+Đồ họa, hoạt hình và dựng phim.
+
+## Xu hướng
+
+Video ngắn được dùng nhiều trong truyền thông.
+
+## Ví dụ thực tế
+
+Làm video 30 giây giới thiệu một ngày hội.",,occupation,occ_motion_designer,maj_tkdh,Motion Designer,đồ họa chuyển động;video,,,,18
+occ_operations,Quản lý vận hành cửa hàng,"# Quản lý vận hành cửa hàng
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Điều hành công việc hằng ngày của một điểm bán.
+
+## Một ngày làm việc
+
+Xếp ca, kiểm hàng, theo dõi doanh thu và giải quyết tình huống.
+
+## Kỹ năng cần có
+
+Tổ chức; dẫn dắt nhóm; đọc số liệu.
+
+## Cần học gì
+
+Quản trị, nhân sự và kế toán cơ bản.
+
+## Xu hướng
+
+Phần mềm bán hàng giúp quyết định dựa trên số liệu.
+
+## Ví dụ thực tế
+
+Giảm hàng tồn hết hạn ở một siêu thị mini.",,occupation,occ_operations,maj_qtkd,Quản lý vận hành cửa hàng,quản lý cửa hàng,,,,26
+occ_product,Product/AI Product,"# Product/AI Product
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Xác định sản phẩm cần giải quyết điều gì cho người dùng và phối hợp nhóm làm ra nó.
+
+## Một ngày làm việc
+
+Nói chuyện với người dùng, sắp thứ tự việc cần làm, giải thích yêu cầu cho nhóm kỹ thuật và xem số liệu sử dụng.
+
+## Kỹ năng cần có
+
+Giao tiếp; đặt câu hỏi; ra quyết định dựa trên dữ liệu; hiểu công nghệ ở mức đủ trao đổi.
+
+## Cần học gì
+
+Nền tảng CNTT, nghiên cứu người dùng, thiết kế trải nghiệm và kinh doanh.
+
+## Xu hướng
+
+Sản phẩm có AI cần người hiểu cả lợi ích lẫn giới hạn của mô hình.
+
+## Ví dụ thực tế
+
+Quyết định tính năng nào làm trước cho ứng dụng học từ vựng.",,occupation,occ_product,maj_cntt,Product/AI Product,product manager;quản lý sản phẩm,,,,5
+occ_psy_research,Trợ lý nghiên cứu tâm lý,"# Trợ lý nghiên cứu tâm lý
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Hỗ trợ khảo sát, thu thập và phân tích dữ liệu về hành vi.
+
+## Một ngày làm việc
+
+Soạn bảng hỏi, phỏng vấn, nhập và phân tích số liệu.
+
+## Kỹ năng cần có
+
+Thống kê; viết rõ ràng; trung thực dữ liệu.
+
+## Cần học gì
+
+Phương pháp nghiên cứu, thống kê và đạo đức nghiên cứu.
+
+## Xu hướng
+
+Dữ liệu hành vi được dùng nhiều khi thiết kế dịch vụ.
+
+## Ví dụ thực tế
+
+Khảo sát áp lực học tập của học sinh cuối cấp.",,occupation,occ_psy_research,maj_tlh,Trợ lý nghiên cứu tâm lý,nghiên cứu viên,,,,24
+occ_quantity_surveyor,Kỹ sư dự toán,"# Kỹ sư dự toán
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Tính khối lượng và chi phí xây dựng, theo dõi vật tư.
+
+## Một ngày làm việc
+
+Bóc khối lượng từ bản vẽ, lập bảng giá, đối chiếu vật tư thực tế và chuẩn bị hồ sơ thầu.
+
+## Kỹ năng cần có
+
+Chính xác với số liệu; đọc bản vẽ; dùng bảng tính.
+
+## Cần học gì
+
+Kinh tế xây dựng, định mức, đấu thầu và đọc bản vẽ.
+
+## Xu hướng
+
+Công cụ tính khối lượng từ mô hình 3D giúp làm nhanh hơn.
+
+## Ví dụ thực tế
+
+Lập dự toán cải tạo một chợ.",,occupation,occ_quantity_surveyor,maj_ktxd,Kỹ sư dự toán,dự toán;QS,,,,12
+occ_sales_exec,Chuyên viên kinh doanh,"# Chuyên viên kinh doanh
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Tìm khách hàng, tư vấn và chốt đơn, chăm sóc sau bán.
+
+## Một ngày làm việc
+
+Liên hệ khách, gặp tư vấn, cập nhật tiến độ và xử lý phản hồi.
+
+## Kỹ năng cần có
+
+Giao tiếp; bền bỉ; trung thực.
+
+## Cần học gì
+
+Bán hàng, marketing và hành vi khách hàng.
+
+## Xu hướng
+
+Bán hàng qua kênh số tăng.
+
+## Ví dụ thực tế
+
+Giới thiệu giải pháp tưới tự động cho một hợp tác xã.",,occupation,occ_sales_exec,maj_qtkd,Chuyên viên kinh doanh,sales;bán hàng,,,,25
+occ_school_counselor,Chuyên viên tâm lý học đường,"# Chuyên viên tâm lý học đường
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Hỗ trợ học sinh về cảm xúc, học tập và quan hệ.
+
+## Một ngày làm việc
+
+Trò chuyện riêng, tổ chức chuyên đề, phối hợp giáo viên và phụ huynh.
+
+## Kỹ năng cần có
+
+Lắng nghe; giữ bí mật; biết giới hạn để chuyển tuyến.
+
+## Cần học gì
+
+Tâm lý phát triển, tham vấn, đạo đức nghề và thực hành có giám sát.
+
+## Xu hướng
+
+Trường học quan tâm hơn tới sức khỏe tinh thần.
+
+## Ví dụ thực tế
+
+Giúp một học sinh lo lắng trước kỳ thi.",,occupation,occ_school_counselor,maj_tlh,Chuyên viên tâm lý học đường,tư vấn học đường,,,,22
+occ_site_engineer,Kỹ sư giám sát công trình,"# Kỹ sư giám sát công trình
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Theo dõi công trường để công trình làm đúng bản vẽ, đúng chất lượng và an toàn.
+
+## Một ngày làm việc
+
+Đi hiện trường, kiểm tra cốt thép, bê tông, ghi nhật ký và trao đổi với đội thi công.
+
+## Kỹ năng cần có
+
+Đọc bản vẽ; giao tiếp ở công trường; trách nhiệm.
+
+## Cần học gì
+
+Kết cấu, vật liệu, kỹ thuật thi công và quy chuẩn xây dựng.
+
+## Xu hướng
+
+Phần mềm mô hình công trình được dùng nhiều hơn.
+
+## Ví dụ thực tế
+
+Nghiệm thu móng cho một trường học.",,occupation,occ_site_engineer,maj_ktxd,Kỹ sư giám sát công trình,giám sát thi công,,,,10
+occ_software_engineer,Software Engineer,"# Software Engineer
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Thiết kế, viết và bảo trì phần mềm như ứng dụng web, di động hoặc hệ thống nội bộ.
+
+## Một ngày làm việc
+
+Buổi sáng họp ngắn với nhóm, sau đó viết code cho một chức năng, chạy kiểm thử, đọc lại code của đồng đội và sửa lỗi người dùng báo.
+
+## Kỹ năng cần có
+
+Tư duy logic; một ngôn ngữ lập trình thành thạo; đọc tài liệu tiếng Anh; làm việc nhóm.
+
+## Cần học gì
+
+Cấu trúc dữ liệu, giải thuật, cơ sở dữ liệu, mạng và quy trình phát triển phần mềm.
+
+## Xu hướng
+
+Công cụ AI hỗ trợ viết code ngày càng phổ biến, nên khả năng phân tích bài toán và kiểm tra kết quả càng quan trọng.
+
+## Ví dụ thực tế
+
+Làm chức năng đặt lịch khám trên ứng dụng của một phòng khám.",,occupation,occ_software_engineer,maj_cntt,Software Engineer,kỹ sư phần mềm;lập trình viên;dev,,,,1
+occ_structural_design,Kỹ sư thiết kế kết cấu,"# Kỹ sư thiết kế kết cấu
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Tính toán khung, móng, dầm, sàn để công trình chịu lực an toàn.
+
+## Một ngày làm việc
+
+Dựng mô hình tính, kiểm tra tải trọng, chỉnh phương án cùng kiến trúc sư và xuất bản vẽ.
+
+## Kỹ năng cần có
+
+Toán và cơ học tốt; cẩn thận; dùng phần mềm kết cấu.
+
+## Cần học gì
+
+Sức bền vật liệu, cơ học kết cấu, nền móng và tiêu chuẩn thiết kế.
+
+## Xu hướng
+
+Vật liệu và cách tính tiết kiệm tài nguyên được quan tâm hơn.
+
+## Ví dụ thực tế
+
+Tính kết cấu cho nhà ở ba tầng trên nền đất yếu.",,occupation,occ_structural_design,maj_ktxd,Kỹ sư thiết kế kết cấu,thiết kế kết cấu,,,,11
+occ_tax_officer,Chuyên viên thuế,"# Chuyên viên thuế
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Giúp tổ chức kê khai và nộp thuế đúng quy định.
+
+## Một ngày làm việc
+
+Cập nhật quy định, soát hồ sơ, lập tờ khai và giải trình.
+
+## Kỹ năng cần có
+
+Đọc văn bản pháp luật; tỉ mỉ; theo sát thời hạn.
+
+## Cần học gì
+
+Luật thuế và kế toán.
+
+## Xu hướng
+
+Quy định thay đổi thường xuyên nên phải cập nhật liên tục.
+
+## Ví dụ thực tế
+
+Rà tờ khai trước hạn nộp của một hộ kinh doanh.",,occupation,occ_tax_officer,maj_kt,Chuyên viên thuế,kế toán thuế,,,,30
+occ_translator,Biên – phiên dịch viên,"# Biên – phiên dịch viên
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Chuyển nội dung giữa tiếng Anh và tiếng Việt bằng văn bản hoặc lời nói.
+
+## Một ngày làm việc
+
+Đọc tài liệu, tra thuật ngữ, dịch, rà soát; hoặc dịch trực tiếp trong buổi làm việc.
+
+## Kỹ năng cần có
+
+Hai ngôn ngữ đều vững; phản xạ; hiểu văn hóa.
+
+## Cần học gì
+
+Lý thuyết và thực hành dịch, ngữ pháp, chuyên ngành cần dịch.
+
+## Xu hướng
+
+Máy dịch làm nhanh phần thô, người dịch giỏi tập trung vào độ chính xác và sắc thái.
+
+## Ví dụ thực tế
+
+Phiên dịch cho đoàn chuyên gia thăm vùng trồng xoài.",,occupation,occ_translator,maj_nna,Biên – phiên dịch viên,phiên dịch;dịch thuật,,,,19
+occ_ui_designer,UI/UX Designer,"# UI/UX Designer
+
+> Dữ liệu minh họa: bản nháp chưa được IHRD duyệt.
+
+## Công việc là gì
+
+Thiết kế màn hình ứng dụng sao cho dễ dùng.
+
+## Một ngày làm việc
+
+Phỏng vấn người dùng, vẽ luồng thao tác, dựng bản mẫu và thử với người thật.
+
+## Kỹ năng cần có
+
+Đồng cảm người dùng; tư duy hệ thống; thẩm mỹ.
+
+## Cần học gì
+
+Thiết kế giao diện, nghiên cứu người dùng và công cụ dựng mẫu.
+
+## Xu hướng
+
+Sản phẩm số cần giao diện đơn giản, dễ tiếp cận.
+
+## Ví dụ thực tế
+
+Thiết kế lại màn đăng ký khóa học cho gọn.",,occupation,occ_ui_designer,maj_tkdh,UI/UX Designer,thiết kế giao diện,,,,17
