@@ -18,7 +18,7 @@ from .activity import (
 from .common import ContractModel, IdempotencyKey, JsonObject, JsonSafeInt, NonEmptyText, OpaqueId, UtcDatetime
 from .conversation import InputVersion
 from .result import CurrentResultRef
-from .turn import PROFILE_EVENT_ACTIONS
+from .turn import CATALOG_ACTIONS, PROFILE_EVENT_ACTIONS
 
 ResponseStatus = Literal["in_progress", "completed", "cancelled", "failed"]
 TERMINAL_EVENTS: dict[ResponseStatus, str] = {
@@ -35,11 +35,11 @@ class TextPart(ContractModel):
 
 class InteractionPart(ContractModel):
     type: Literal["interaction"]
-    # Required for every activity action; profile events (PROFILE_EVENT_ACTIONS) carry none.
+    # Required for every activity action; profile events (PROFILE_EVENT_ACTIONS) and catalog presses carry none.
     activity_id: OpaqueId | None = None
     expected_activity_revision: JsonSafeInt | None = None
     action: Literal["set_name", "submit_answer", "confirm_answer", "edit_answer", "explain_result", "select_majors",
-                    "confirm_profile", "confirm_profile_review", "skip_profile", "submit_profile_form", "submit_contact",
+                    "select_occupations", "view_occupation", "confirm_profile", "confirm_profile_review", "skip_profile", "submit_profile_form", "submit_contact",
                     "dismiss_contact_invite"]
     payload: JsonObject
 
@@ -52,7 +52,7 @@ class InteractionPart(ContractModel):
 
     @model_validator(mode="after")
     def activity_actions_name_their_activity(self):
-        if self.action not in PROFILE_EVENT_ACTIONS and self.activity_id is None:
+        if self.action not in PROFILE_EVENT_ACTIONS | CATALOG_ACTIONS and self.activity_id is None:
             raise ValueError(f"{self.action} needs activity_id")
         return self
 

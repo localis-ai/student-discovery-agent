@@ -1,29 +1,23 @@
-"""Comprehensive tests for major selection handler, profile ranking and outcome (DEC-26, FR-WFL-08)."""
+"""A major selection: validation against the shown list, what reaches the profile and what the graph sees (DEC-26)."""
 from dataclasses import make_dataclass
-from datetime import date, datetime, timezone
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.evaluations.services.compatibility import PILOT_ENGINE_REGISTRY
+from agent_runtime.career.catalog import profile_after_selection
+from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1
 from agent_runtime.sessions.schemas.turn import SelectMajorsInteraction, SelectMajorsPayload
 from agent_runtime.sessions.services import chatflow_turns
 from agent_runtime.sessions.services.chatflow_turns import (
     interaction_outcome,
-    run_interaction_turn,
+    run_selection_turn,
 )
-from agent_runtime.sessions.services.message_turns import interaction_summary
-from agent_runtime.sessions.services.turn_handlers import PinnedAssessmentEngine, TurnHandler
-from agent_runtime.sessions.services.turn_response import finalize_turn
+from agent_runtime.sessions.services.message_turns import check_selection, interaction_summary
 from agent_runtime.workflow.executor import WorkflowRun
 from agent_runtime.workflow.ports import InMemoryProfilePort, NullProfilePort
-from tests.helpers.turns import make_turn_snapshot
 from tests.unit.workflow.helpers import MIN
-
-COMMITTED_AT = datetime(2026, 10, 20, 3, 0, 5, tzinfo=timezone.utc)
-INPUT_ID = "b" * 32
-
 
 # ---------------------------------------------------------------------------
 # Unit tests: NullProfilePort & InMemoryProfilePort
@@ -77,61 +71,43 @@ def test_in_memory_profile_port_ranking_and_revision():
 
 
 # ---------------------------------------------------------------------------
-# Unit tests: TurnHandler.prepare with select_majors
+# A pick is checked against the newest list and merged into what the profile holds
 # ---------------------------------------------------------------------------
 
-def test_turn_handler_prepare_select_majors_is_pure(valid_v2_doc):
-    handler = TurnHandler(PinnedAssessmentEngine(PILOT_ENGINE_REGISTRY))
-
-    snapshot = make_turn_snapshot(valid_v2_doc)
-    request = SelectMajorsInteraction(
-        type="interaction",
-        expected_revision=1,
-        idempotency_key="key-select-1",
-        activity_id=snapshot.activity.id,
-        action="select_majors",
-        payload=SelectMajorsPayload(major_ids=("cntt", "marketing", "kinh_te")),
-    )
-
-    draft = handler.prepare(snapshot, request)
-    assert draft.completion is None
-    # Activity state is preserved
-    assert draft.next_state.status == snapshot.activity.state.status
-
-    # prepare has no side effect: the profile is written by TurnService only after the commit
+BLOCK = {"block_id": "block-1", "type": "major_choices", "max_select": 3, "replaces": ["CNTT"],
+         "items": [{"major_id": "maj_cntt", "name": "Công nghệ thông tin"},
+                   {"major_id": "maj_kt", "name": "Kế toán"}, {"major_id": "maj_tlh", "name": "Tâm lý học"}]}
 
 
-# ---------------------------------------------------------------------------
-# Unit tests: finalize_turn with select_majors
-# ---------------------------------------------------------------------------
+def pick(major_ids, block_id="block-1"):
+    return SelectMajorsInteraction(type="interaction", action="select_majors", expected_revision=1,
+                                   idempotency_key="key-select-1",
+                                   payload=SelectMajorsPayload(major_ids=major_ids, block_id=block_id))
 
-def test_finalize_turn_select_majors(valid_v2_doc):
-    handler = TurnHandler(PinnedAssessmentEngine(PILOT_ENGINE_REGISTRY))
 
-    snapshot = make_turn_snapshot(valid_v2_doc)
-    request = SelectMajorsInteraction(
-        type="interaction",
-        expected_revision=1,
-        idempotency_key="key-select-2",
-        activity_id=snapshot.activity.id,
-        action="select_majors",
-        payload=SelectMajorsPayload(major_ids=("cntt", "marketing", "kinh_te")),
-    )
+def test_a_pick_from_the_shown_list_is_accepted():
+    check_selection(SimpleNamespace(latest_blocks={"major_choices": BLOCK}), pick(("maj_kt",)))
 
-    draft = handler.prepare(snapshot, request)
-    output = finalize_turn(snapshot, request, draft, COMMITTED_AT, input_message_id=INPUT_ID)
 
-    user, assistant = output.patch.append_messages
-    assert user.role == "user"
-    assert user.message_id == INPUT_ID
-    assert user.interaction.action == "select_majors"
-    assert user.interaction.major_ids == ("cntt", "marketing", "kinh_te")
-    assert user.interaction.question_id is None
-    assert user.interaction.option_id is None
+@pytest.mark.parametrize("request_,block", [
+    (pick(("maj_kt",)), None),
+    (pick(("maj_kt",), "block-old"), BLOCK),
+    (pick(("maj_oto",)), BLOCK),
+    (pick(("maj_kt", "maj_kt")), BLOCK),
+    (pick(("maj_kt", "maj_tlh")), BLOCK | {"max_select": 1}),
+])
+def test_a_pick_outside_the_shown_list_is_rejected(request_, block):
+    snapshot = SimpleNamespace(latest_blocks={"major_choices": block} if block else {})
+    with pytest.raises(RuntimeSessionError) as error:
+        check_selection(snapshot, request_)
+    assert error.value.code == "INVALID_INPUT"
 
-    assert assistant.role == "assistant"
-    assert len(assistant.blocks) >= 1
-    assert output.result.turn_id == user.turn_id == assistant.turn_id
+
+def test_the_pick_comes_first_and_unlisted_saved_values_are_kept_while_there_is_room():
+    saved = ["CNTT", "Marketing", "Du lịch", "Logistics"]
+    assert profile_after_selection(BLOCK, ["maj_kt"], saved) == ["Kế toán", "Marketing", "Du lịch"]
+    # a saved value the list showed and the student left unticked is dropped
+    assert profile_after_selection(BLOCK, ["maj_tlh"], ["CNTT", "Kế toán"]) == ["Tâm lý học"]
 
 
 # ---------------------------------------------------------------------------
@@ -181,9 +157,9 @@ def captured_scope(monkeypatch):
     return seen
 
 
-def test_chatflow_interaction_turn_exposes_profile_and_selection_made(monkeypatch):
+def test_selection_turn_exposes_the_new_choice_to_the_graph(monkeypatch):
     seen = captured_scope(monkeypatch)
-    profile = InMemoryProfilePort(initial_revision=1)  # nothing recorded yet: the commit has not happened
+    profile = InMemoryProfilePort({"interested_career_groups": ["Marketing"]})  # cached before the write
 
     activity_view = Activity(state=SimpleNamespace(status="completed", display_name="Nam", current_question=None))
     parent = SimpleNamespace(
@@ -206,36 +182,11 @@ def test_chatflow_interaction_turn_exposes_profile_and_selection_made(monkeypatc
         )
     )
 
-    req = SelectMajorsInteraction(
-        type="interaction",
-        expected_revision=1,
-        idempotency_key="key-select-3",
-        activity_id="act-1",
-        action="select_majors",
-        payload=SelectMajorsPayload(major_ids=("cntt", "marketing", "kinh_te")),
-    )
-    draft = SimpleNamespace(
-        completion=None,
-        next_state=SimpleNamespace(status="completed", display_name="Nam", current_question=None),
-    )
+    run_selection_turn(chat, pick(("maj_kt",)), ["Kế toán"], model=None, toolbox=None, knowledge_port=None,
+                       profile=profile, clock=lambda: 0.0)
 
-    run_interaction_turn(
-        chat,
-        req,
-        draft,
-        model=None,
-        toolbox=None,
-        knowledge_port=None,
-        profile=profile,
-        clock=lambda: 0.0,
-    )
-
-    assert len(seen) == 1
-    scope, ports = seen[0]
-
-    # Verify Scope values (DEC-26, FR-WFL-08)
+    ((scope, ports),) = seen
     assert scope.get("sys.interaction") == "select_majors"
     assert scope.get("sys.interaction_outcome") == "selection_made"
-    assert scope.get("profile.interested_career_groups") == ["cntt", "marketing", "kinh_te"]
-    assert profile.revision == 1  # the graph sees the ranking through the scope overlay, not a profile write
-    assert ports.user_text == "[Học sinh chọn ngành: cntt, marketing, kinh_te]"
+    assert scope.get("profile.interested_career_groups") == ["Kế toán"]
+    assert ports.user_text == "[Học sinh chọn ngành: Kế toán]"

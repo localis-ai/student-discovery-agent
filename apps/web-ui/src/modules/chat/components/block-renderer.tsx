@@ -4,6 +4,9 @@ import { ChatMarkdown } from './chat-markdown';
 import type { SendFn } from './activity-controls';
 import { ContactForm } from './contact-form';
 import { ContactInvite } from './contact-invite';
+import { MajorChoices } from './major-choices';
+import { OccupationCard } from './occupation-card';
+import { OccupationList } from './occupation-list';
 import { PersonalityCard } from './personality-card';
 import { ProfileConfirmation } from './profile-confirmation';
 import { ProfileReview } from './profile-review';
@@ -61,6 +64,15 @@ export function BlockRenderer({ block, send }: { block: RenderableBlock; send?: 
 
     case 'contact_form':
       return <ContactForm block={b} send={send} />;
+
+    case 'major_choices':
+      return <MajorChoices block={b} send={send} />;
+
+    case 'occupation_list':
+      return <OccupationList block={b} send={send} />;
+
+    case 'occupation_card':
+      return <OccupationCard block={b} send={send} />;
   }
 }
 

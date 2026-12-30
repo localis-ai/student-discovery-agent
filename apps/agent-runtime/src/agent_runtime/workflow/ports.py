@@ -23,6 +23,9 @@ class ProfilePort(Protocol):
     def record_career_groups(self, major_ids: Sequence[str]) -> int:
         """Record ordered career groups into the profile. Returns the resulting profile_revision."""
 
+    def record_occupations(self, occupations: Sequence[str]) -> int:
+        """Record the occupations the student ticked. Returns the resulting profile_revision."""
+
     def record_display_name(self, name: str) -> int:
         """Record the student's display name. Returns the resulting profile_revision."""
 
@@ -52,6 +55,9 @@ class NullProfilePort:
         return {}
 
     def record_career_groups(self, major_ids: Sequence[str]) -> int:
+        return 0
+
+    def record_occupations(self, occupations: Sequence[str]) -> int:
         return 0
 
     def record_display_name(self, name: str) -> int:
@@ -97,6 +103,13 @@ class InMemoryProfilePort:
 
     def accept(self, fields: Mapping[str, Any]) -> Mapping[str, Any]:
         return {}
+
+    def record_occupations(self, occupations: Sequence[str]) -> int:
+        picked = list(dict.fromkeys(occupations))
+        if list(self._profile.get("interested_occupations") or ()) != picked:
+            self._profile["interested_occupations"] = picked
+            self._revision += 1
+        return self._revision
 
     def record_career_groups(self, major_ids: Sequence[str]) -> int:
         """Rank top 3 career groups, deduplicating preserving order (DEC-26).

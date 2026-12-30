@@ -1,6 +1,6 @@
 """Knowledge contracts; request/response follow Dify's External Knowledge API shape."""
 from dataclasses import dataclass
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, StrictFloat, StrictInt, StrictStr, StringConstraints
 
@@ -15,6 +15,15 @@ OPERATORS: dict[str, frozenset[str]] = {
     "time": frozenset({"is", "before", "after", "empty", "not empty"}),
     "string_list": frozenset({"contains", "not contains", "empty", "not empty"}),
 }
+
+
+class KnowledgeDocument(ContractModel):
+    """The active revision of one document, whole: for catalog-style reads that search cannot answer."""
+    document_id: str
+    revision: int
+    title: str
+    body: str
+    metadata: dict[str, Any]
 
 
 class MetadataField(ContractModel):

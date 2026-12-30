@@ -27,6 +27,21 @@ class MessageRepository:
                             conversation_revision=row["committed_conversation_revision"], created_at=row["committed_at"])
                 for row in reversed(list(rows))]
 
+    def latest_block(self, session: Session, conversation_id: str, block_type: str) -> dict | None:
+        """The newest committed block of a type, however far back it is."""
+        blocks = session.scalar(select(messages.c.blocks).where(
+            messages.c.conversation_id == conversation_id,
+            messages.c.blocks.contains([{"type": block_type}])).order_by(messages.c.ordinal.desc()).limit(1))
+        return next((block for block in reversed(blocks or ()) if block.get("type") == block_type), None)
+
+    def find_block(self, session: Session, conversation_id: str, match: dict) -> dict | None:
+        """The newest committed block whose keys equal ``match``, e.g. ``{"block_id": ...}``."""
+        blocks = session.scalar(select(messages.c.blocks).where(
+            messages.c.conversation_id == conversation_id,
+            messages.c.blocks.contains([match])).order_by(messages.c.ordinal.desc()).limit(1))
+        return next((block for block in reversed(blocks or ())
+                     if all(block.get(key) == value for key, value in match.items())), None)
+
     def count_user(self, session: Session, conversation_id: str) -> int:
         """How many student messages the conversation has committed (``sys.turn_index`` of the next turn)."""
         return session.scalar(select(func.count()).select_from(messages).where(

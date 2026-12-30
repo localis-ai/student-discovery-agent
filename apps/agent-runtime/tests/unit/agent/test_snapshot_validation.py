@@ -39,6 +39,11 @@ def kb_of(content):
     return tool["params"]["knowledge_base_id"]
 
 
+def catalog_kb_of(content):
+    tool = next(t for t in content["tools"] if t["name"] == "career.suggest_majors")
+    return tool["params"]["catalog_knowledge_base_id"]
+
+
 def start_experience(content):
     tool = next(t for t in content["tools"] if t["name"] == "assessment.start")
     return tool["params"]["experiences"][0]["experience_id"]
@@ -46,7 +51,8 @@ def start_experience(content):
 
 def validator(bases=None, experiences=None):
     fields = frozenset({"school", "major", "doc_type", *ADVISORY_FIELDS})
-    return AgentSnapshotValidator(bases if bases is not None else Bases({kb_of(SEED): fields}),
+    found = {kb_of(SEED): fields, catalog_kb_of(SEED): frozenset({"entry_type", "entry_id"})}
+    return AgentSnapshotValidator(bases if bases is not None else Bases(found),
                                   experiences or Experiences(), "demo")
 
 
@@ -79,7 +85,8 @@ def test_advisory_filters_and_display_validate_against_the_knowledge_base():
 
 
 def test_advisory_field_missing_from_the_knowledge_base_is_reported():
-    bases = Bases({kb_of(SEED): frozenset({"school", "major", "doc_type"})})
+    bases = Bases({kb_of(SEED): frozenset({"school", "major", "doc_type"}),
+                   catalog_kb_of(SEED): frozenset({"entry_type", "entry_id"})})
     issues = validator(bases=bases).validate(with_advisory(SEED)).issues
     missing = {i.path.split(".params.")[1] for i in issues if i.code == "field_not_found"}
     assert "auto_filter_fields[1]" in missing and "display[1].field" in missing, issues

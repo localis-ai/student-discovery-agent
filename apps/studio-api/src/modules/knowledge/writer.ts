@@ -4,13 +4,44 @@ import type { DocumentContent } from '@/modules/knowledge/knowledge.schemas';
 import type { FieldRow } from '@/modules/knowledge/knowledge.repository';
 import { newId, prefixedDocumentIds } from '@/modules/knowledge/ids';
 import { findDocumentOwner } from '@/modules/knowledge/knowledge.repository';
-import { validateMetadata } from '@/modules/knowledge/metadata';
+import { entryIssues, isCatalog, linkIssues, type CatalogRef } from '@/modules/knowledge/catalog-entry';
+import { MetadataValidationError, namedMetadata, validateMetadata } from '@/modules/knowledge/metadata';
 
 export type PutOutcome =
   | { status: 'written'; outcome: 'created' | 'updated' | 'unchanged'; revision: number }
   | { status: 'conflict'; actual: number }
   | { status: 'not_found' }
   | { status: 'wrong_kb' };
+
+/** Every catalogue entry of a knowledge base, as the latest revision describes it. */
+export async function loadCatalogRefs(client: Queryable, kbId: string, fields: FieldRow[]): Promise<CatalogRef[]> {
+  const rows = (await client.query<{ id: string; status: string; metadata: Record<string, unknown> }>(
+    `SELECT d.id, d.status, r.metadata FROM knowledge.documents d
+       JOIN knowledge.document_revisions r ON r.id = d.latest_revision_id WHERE d.kb_id = $1`,
+    [kbId],
+  )).rows;
+  return rows.map(row => {
+    const metadata = namedMetadata(fields, row.metadata);
+    return {
+      documentId: row.id, active: row.status === 'active',
+      entryId: String(metadata.entry_id ?? ''), entryType: String(metadata.entry_type ?? ''),
+    };
+  });
+}
+
+async function assertCatalogEntry(
+  client: Queryable, kbId: string, documentId: string, fields: FieldRow[], content: DocumentContent,
+): Promise<void> {
+  // Uniqueness and parents are read-then-write: one catalogue writer at a time.
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`knowledge-catalog:${kbId}`]);
+  const refs = await loadCatalogRefs(client, kbId, fields);
+  const previous = refs.find(ref => ref.documentId === documentId)?.entryId || null;
+  const issues = [
+    ...entryIssues(content.metadata, content.body),
+    ...linkIssues(documentId, content.metadata, refs, previous),
+  ];
+  if (issues.length > 0) throw new MetadataValidationError(issues);
+}
 
 /**
  * Port of KnowledgeWriter.put_document plus optimistic concurrency. Must run inside a transaction:
@@ -48,6 +79,7 @@ export async function putDocument(
   // re-sent import report rows it already wrote as unchanged instead of conflicts.
   if (current.content_hash === hash) return { status: 'written', outcome: 'unchanged', revision: current.revision };
   if (current.revision !== expectedRevision) return { status: 'conflict', actual: current.revision };
+  if (isCatalog(fields)) await assertCatalogEntry(client, kbId, documentId, fields, content);
   const revision = current.revision + 1;
   const revisionId = newId('rev');
   await client.query(

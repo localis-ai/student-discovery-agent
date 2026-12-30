@@ -568,6 +568,84 @@ class ContactFormBlock(_OmitNoneOptionals):
     age_groups: tuple[Literal["under_16", "16_17", "18_plus"], ...] = ("under_16", "16_17", "18_plus")
 
 
+class MajorChoice(ContractModel):
+    major_id: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    name: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    summary: Annotated[str, StringConstraints(max_length=300)]
+    ihrd_offered: bool
+    origin: Literal["house", "more", "by_name", "related", "chosen"]
+    document_id: OpaqueId
+    revision: PositiveRevision
+
+
+class MajorChoicesBlock(ContractModel):
+    """Majors to pick from (select_majors). The pick replaces the student's saved majors, so the ones already saved
+    are listed and pre-selected."""
+    block_id: OpaqueId
+    type: Literal["major_choices"]
+    schema_version: Literal[1]
+    title: Annotated[str, StringConstraints(min_length=1, max_length=300)]
+    items: Annotated[tuple[MajorChoice, ...], Field(min_length=1, max_length=16)]
+    min_select: Literal[1] = 1
+    max_select: Annotated[int, Field(strict=True, ge=1, le=3)]
+    selected_ids: tuple[str, ...] = ()
+    seen_ids: Annotated[tuple[str, ...], Field(max_length=500)] = ()  # every major offered so far in the conversation
+    # Saved profile values the listed items stand for (a name or an alias); a selection drops them from the profile.
+    replaces: tuple[str, ...] = ()
+
+
+CatalogId = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+CatalogName = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
+class NicheRef(ContractModel):
+    niche_id: CatalogId
+    name: CatalogName
+
+
+class OccupationChoice(ContractModel):
+    occupation_id: CatalogId
+    name: CatalogName
+    one_liner: Annotated[str, StringConstraints(max_length=300)]
+    niches: Annotated[tuple[NicheRef, ...], Field(max_length=20)] = ()
+    document_id: OpaqueId
+    revision: PositiveRevision
+
+
+class OccupationListBlock(ContractModel):
+    """The occupations of one major: each opens a card (view_occupation), ticked ones are saved (select_occupations)."""
+    block_id: OpaqueId
+    type: Literal["occupation_list"]
+    schema_version: Literal[1]
+    major_id: CatalogId
+    title: Annotated[str, StringConstraints(min_length=1, max_length=300)]
+    items: Annotated[tuple[OccupationChoice, ...], Field(min_length=1, max_length=30)]
+    max_select: Annotated[int, Field(strict=True, ge=1, le=10)]
+    selected_ids: tuple[str, ...] = ()
+    replaces: tuple[str, ...] = ()  # saved profile values the listed items stand for
+
+
+class CardSection(ContractModel):
+    key: Literal["what", "daily", "skills", "study", "trends", "examples"]
+    label: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    markdown: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
+
+
+class OccupationCardBlock(ContractModel):
+    """One occupation or niche, its content verbatim from the catalog revision it names."""
+    block_id: OpaqueId
+    type: Literal["occupation_card"]
+    schema_version: Literal[1]
+    occupation_id: CatalogId
+    title: CatalogName
+    parents: Annotated[tuple[CatalogName, ...], Field(max_length=20)] = ()  # majors, or the occupation of a niche
+    sections: Annotated[tuple[CardSection, ...], Field(max_length=6)]
+    niches: Annotated[tuple[NicheRef, ...], Field(max_length=20)] = ()
+    notice: Annotated[str, StringConstraints(max_length=300)] = ""
+    document_id: OpaqueId
+    revision: PositiveRevision
+
+
 QuestionBlock = Annotated[
     AssessmentQuestionBlockV1 | AssessmentQuestionBlockV2 | AssessmentQuestionBlockV3, Field(discriminator="schema_version")
 ]
@@ -576,21 +654,23 @@ ClarificationBlock = Annotated[
 ]
 TypedBlock = Annotated[
     TextBlock | MarkdownBlock | SuggestionsBlock | QuestionBlock | ClarificationBlock | PersonalityCardBlock
-    | KnowledgeCardBlock | ProfileConfirmationBlock | ProfileReviewBlock | ProfileFormBlock
+    | KnowledgeCardBlock | MajorChoicesBlock | OccupationListBlock | OccupationCardBlock | ProfileConfirmationBlock | ProfileReviewBlock | ProfileFormBlock
     | ContactInviteBlock | ContactFormBlock,
     Field(discriminator="type"),
 ]
 
 
 class StoredInteraction(ContractModel):
-    activity_id: OpaqueId
-    action: Literal["set_name", "submit_answer", "confirm_answer", "edit_answer", "explain_result", "select_majors"]
+    activity_id: OpaqueId | None = None  # a press on a catalog block belongs to no activity
+    action: Literal["set_name", "submit_answer", "confirm_answer", "edit_answer", "explain_result", "select_majors",
+                    "select_occupations", "view_occupation"]
     question_id: OpaqueId | None
     option_id: OpaqueId | None
     # explain_result only: the result the explanation was written for.
     result_id: OpaqueId | None = None
     result_revision: PositiveRevision | None = None
     major_ids: tuple[str, ...] | None = None
+    occupation_ids: tuple[str, ...] | None = None
 
 
 class NewMessage(ContractModel):

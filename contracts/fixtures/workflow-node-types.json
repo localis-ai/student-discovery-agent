@@ -34,6 +34,8 @@
             "edit_answer",
             "explain_result",
             "select_majors",
+            "select_occupations",
+            "view_occupation",
             "confirm_profile",
             "confirm_profile_review",
             "skip_profile",

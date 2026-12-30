@@ -1,5 +1,5 @@
-"""One place knows what each interaction kind is: whether B-02 runs it, whether it needs an open activity, and how
-the model's history words it."""
+"""One place knows what each interaction kind is: whether B-02 runs it on an activity, and how the model's history
+words it."""
 from typing import get_args
 
 import pytest
@@ -11,7 +11,6 @@ from agent_runtime.sessions.schemas.turn import (
 from agent_runtime.sessions.services.interaction_kinds import (
     INTERACTION_KINDS,
     is_supported,
-    needs_open_activity,
     summarize,
 )
 from agent_runtime.sessions.services.turn_input import parse_turn_input
@@ -46,28 +45,24 @@ def test_only_the_shapes_b02_executes_are_supported(name, expected):
     assert is_supported(parse_turn_input(turn_examples()[name])) is expected
 
 
-def test_select_majors_is_supported_and_needs_no_open_activity():
-    request = _turn("select_majors", {"major_ids": ["cntt"]})
-    assert is_supported(request)
-    assert not needs_open_activity(request)
-
-
-@pytest.mark.parametrize("name", ["name_input", "option_input", "text_input", "confirm_input", "edit_input"])
-def test_every_other_kind_needs_an_open_activity(name):
-    assert needs_open_activity(parse_turn_input(turn_examples()[name]))
-
-
 def test_declared_but_not_executable_kinds_are_explicit():
     assert {action for action, kind in INTERACTION_KINDS.items() if not kind.runs(_turn_for(action))} == {
-        "confirm_answer", "edit_answer"}
+        "confirm_answer", "edit_answer",
+        "select_majors", "select_occupations", "view_occupation"}  # catalog presses take the message path, not an activity
 
 
 def _turn_for(action: str):
     examples = turn_examples()
+    press = {key: value for key, value in _BASE.items() if key != "activity_id"} | {"action": action}
+    if action == "select_occupations":
+        return parse_turn_input(press | {"payload": {"occupation_ids": ["occ"], "block_id": "block-1"}})
+    if action == "view_occupation":
+        return parse_turn_input(press | {"payload": {"occupation_id": "occ", "block_id": "block-1"}})
     return parse_turn_input({"set_name": examples["name_input"], "submit_answer": examples["option_input"],
                              "confirm_answer": examples["confirm_input"], "edit_answer": examples["edit_input"],
-                             "select_majors": _BASE | {"action": "select_majors",
-                                                      "payload": {"major_ids": ["cntt"]}}}[action])
+                             "select_majors": {key: value for key, value in _BASE.items() if key != "activity_id"}
+                             | {"action": "select_majors",
+                                "payload": {"major_ids": ["cntt"], "block_id": "block-1"}}}[action])
 
 
 @pytest.mark.parametrize("action,facts,expected", [

@@ -100,19 +100,50 @@ MAX_SELECTED_MAJORS = 3  # DEC-26: the student ranks their top three majors
 
 
 class SelectMajorsPayload(ContractModel):
-    # Ordered by the student's ranking. The runtime has no major catalogue yet, so ids are only bounded, not matched.
+    # Ordered by the student's ranking. Ids are matched against the major_choices block named by block_id.
     major_ids: Annotated[tuple[Annotated[NonEmptyText, Field(max_length=64)], ...],
                          Field(min_length=1, max_length=MAX_SELECTED_MAJORS)]
-    block_id: OpaqueId | None = None  # echoes the UI block the choice came from; correlation only
+    block_id: OpaqueId  # the major_choices block the choice was made in
 
 
-class SelectMajorsInteraction(_InteractionBase):
+class SelectMajorsInteraction(_TurnBase):
+    """A pick from a major_choices block. It saves to the profile and belongs to no activity."""
+    type: Literal["interaction"]
     action: Literal["select_majors"]
     payload: SelectMajorsPayload
 
 
+MAX_SELECTED_OCCUPATIONS = 10  # the interested_occupations profile field
+CatalogEntryId = Annotated[NonEmptyText, Field(max_length=64)]
+
+
+class SelectOccupationsPayload(ContractModel):
+    occupation_ids: Annotated[tuple[CatalogEntryId, ...], Field(min_length=1, max_length=MAX_SELECTED_OCCUPATIONS)]
+    block_id: OpaqueId  # the occupation_list block the choice was made in
+
+
+class SelectOccupationsInteraction(_TurnBase):
+    """A pick from an occupation_list block. It saves to the profile; no activity, no model."""
+    type: Literal["interaction"]
+    action: Literal["select_occupations"]
+    payload: SelectOccupationsPayload
+
+
+class ViewOccupationPayload(ContractModel):
+    occupation_id: CatalogEntryId  # an occupation or a niche the named block lists
+    block_id: OpaqueId  # an occupation_list or occupation_card block
+
+
+class ViewOccupationInteraction(_TurnBase):
+    """Open an occupation card. No activity, no model."""
+    type: Literal["interaction"]
+    action: Literal["view_occupation"]
+    payload: ViewOccupationPayload
+
+
 # Profile events: studio-api already wrote the Student Profile (proposal, form, contact, consent, invitation) before
 # forwarding the turn. The runtime writes nothing and touches no activity; the graph only hears what happened.
+CATALOG_ACTIONS = frozenset({"select_majors", "select_occupations", "view_occupation"})  # no activity
 ProfileEventAction = Literal["confirm_profile", "confirm_profile_review", "skip_profile", "submit_profile_form", "submit_contact",
                              "dismiss_contact_invite"]
 PROFILE_EVENT_ACTIONS: frozenset[str] = frozenset(ProfileEventAction.__args__)
@@ -154,12 +185,14 @@ InteractionTurnInput = Annotated[
     | ConfirmAnswerInteraction
     | EditAnswerInteraction
     | SelectMajorsInteraction
+    | SelectOccupationsInteraction
+    | ViewOccupationInteraction
     | ProfileEventInteraction,
     Field(discriminator="action"),
 ]
 ConversationTurnInput = Annotated[MessageTurnInput | InteractionTurnInput, Field(discriminator="type")]
 # B-02 executes only these shapes; SubmitAnswerInteraction must carry an option payload.
-SupportedInteraction = SetNameInteraction | SubmitAnswerInteraction | SelectMajorsInteraction
+SupportedInteraction = SetNameInteraction | SubmitAnswerInteraction
 
 
 class ConversationTurnResult(ContractModel):

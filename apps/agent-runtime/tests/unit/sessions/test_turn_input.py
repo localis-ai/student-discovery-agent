@@ -8,6 +8,7 @@ from agent_runtime.sessions.services.turn_input import (
     display_name_from_reply,
     parse_message_input,
     parse_turn_input,
+    runs_as_message,
     turn_fingerprint,
     validate_display_name,
     without_name_lead_ins,
@@ -99,16 +100,15 @@ def test_result_example_matches_model():
 def test_select_majors_turn_input():
     valid = {
         "type": "interaction",
-        "activity_id": "act-1",
         "action": "select_majors",
-        "payload": {"major_ids": ["cntt", "marketing", "kinh_te"]},
+        "payload": {"major_ids": ["cntt", "marketing", "kinh_te"], "block_id": "block-1"},
         "expected_revision": 1,
         "idempotency_key": "key-123",
     }
     parsed = parse_turn_input(valid)
     assert parsed.action == "select_majors"
     assert parsed.payload.major_ids == ("cntt", "marketing", "kinh_te")
-    assert is_supported(parsed)
+    assert runs_as_message(parsed)
 
     # message input roundtrip
     msg_input = {
@@ -119,21 +119,23 @@ def test_select_majors_turn_input():
             "type": "interaction",
             "activity_id": "act-1",
             "action": "select_majors",
-            "payload": {"major_ids": ["cntt", "marketing"]},
+            "payload": {"major_ids": ["cntt", "marketing"], "block_id": "block-1"},
         }],
     }
     parsed_msg = parse_message_input(msg_input)
     assert parsed_msg.action == "select_majors"
     assert parsed_msg.payload.major_ids == ("cntt", "marketing")
 
+    # invalid: a pick names the block it was made in
+    _invalid_input(valid | {"payload": {"major_ids": ["cntt"]}})
     # invalid: empty major_ids
-    _invalid_input(valid | {"payload": {"major_ids": []}})
+    _invalid_input(valid | {"payload": {"major_ids": [], "block_id": "block-1"}})
     # invalid: more than the three DEC-26 ranks
-    _invalid_input(valid | {"payload": {"major_ids": ["1", "2", "3", "4"]}})
+    _invalid_input(valid | {"payload": {"major_ids": ["1", "2", "3", "4"], "block_id": "block-1"}})
     # invalid: an id longer than 64 characters
-    _invalid_input(valid | {"payload": {"major_ids": ["x" * 65]}})
+    _invalid_input(valid | {"payload": {"major_ids": ["x" * 65], "block_id": "block-1"}})
     # invalid: whitespace-only major_id
-    _invalid_input(valid | {"payload": {"major_ids": ["  "]}})
+    _invalid_input(valid | {"payload": {"major_ids": ["  "], "block_id": "block-1"}})
 
 
 @pytest.mark.parametrize(("reply", "name"), [

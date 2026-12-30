@@ -12,6 +12,7 @@ from agent_runtime.sessions.services.message_turns import (
     EXPLAIN_REQUEST_TEXT,
     PROFILE_EVENT_ACK_TEXT,
     PROFILE_EVENT_TEXTS,
+    SELECTION_ACK_TEXT,
     MessagePlan,
     MessageSnapshot,
     agent_context,
@@ -29,7 +30,7 @@ from agent_runtime.workflow.flows import RunGraph, compile_chatflow
 from agent_runtime.workflow.implicit import implicit_workflow
 from agent_runtime.workflow.names import typed_name
 from agent_runtime.workflow.phones import find_phones, redact_phones
-from agent_runtime.workflow.ports import NullProfilePort, Ports, ProfilePort, rank_career_groups
+from agent_runtime.workflow.ports import NullProfilePort, Ports, ProfilePort
 from agent_runtime.workflow.scope import Scope
 from agent_runtime.workflow.validator import knowledge_base_ids
 
@@ -158,26 +159,42 @@ def run_interaction_turn(chat: MessageSnapshot, request, draft: TurnDraft, *, mo
         result = ({"house_id": card.house.house_id, "career_groups": list(card.career_groups),
                    "revision": draft.completion.result_revision} if isinstance(card, PersonalityCardData) else None)
     # sys.query stays empty (the student typed nothing); the model's user turn is the code-owned summary.
-    selected = request.payload.major_ids if isinstance(request, SelectMajorsInteraction) else None
     summary = interaction_summary(request.action, display_name=draft.next_state.display_name,
-                                  option_id=getattr(getattr(request, "payload", None), "option_id", None),
-                                  major_ids=selected)
-    # The profile is written after the commit, so the graph sees the ranking the student just chose via an overlay.
-    overlay = {"interested_career_groups": list(rank_career_groups(selected))} if selected else None
+                                  option_id=getattr(getattr(request, "payload", None), "option_id", None))
     return _execute(post, query="", interaction=request.action, outcome=interaction_outcome(request, draft),
                     explain=False, result=result, user_text=summary, model=model,
                     toolbox=toolbox, knowledge_port=knowledge_port, profile=profile, emit=emit, should_stop=should_stop,
                     deadline=deadline, clock=clock, knowledge_fields=knowledge_fields,
-                    reply_required=False, profile_overlay=overlay)  # the handler's own block is the reply
+                    reply_required=False)  # the handler's own block is the reply
 
 
-def plan_from_run(snapshot: MessageSnapshot, run: WorkflowRun, request: MessageTurnInput | ProfileEventInteraction,
+def run_selection_turn(snapshot: MessageSnapshot, request: SelectMajorsInteraction, majors: list[str], *, model,
+                       toolbox, knowledge_port, knowledge_fields: dict | None = None,
+                       profile: ProfilePort | None = None, emit=None, should_stop=None, deadline=None,
+                       clock) -> tuple[WorkflowRun, Budget, Workflow | RunGraph]:
+    """A pick from a major_choices block: the profile already holds ``majors``; the graph talks on."""
+    # The port's snapshot was cached before the write, so the graph sees the new choice through an overlay.
+    return _execute(snapshot, query="", interaction=request.action, outcome=INTERACTION_OUTCOMES[request.action],
+                    explain=False, result=_result_of(snapshot),
+                    user_text=interaction_summary(request.action, major_ids=majors), model=model,
+                    toolbox=toolbox, knowledge_port=knowledge_port, profile=profile, emit=emit,
+                    should_stop=should_stop, deadline=deadline, clock=clock, knowledge_fields=knowledge_fields,
+                    profile_overlay={"interested_career_groups": majors})
+
+
+def plan_from_run(snapshot: MessageSnapshot, run: WorkflowRun,
+                  request: MessageTurnInput | ProfileEventInteraction | SelectMajorsInteraction,
                   *, handler, persistence) -> MessagePlan:
     """What commit writes for a finished (completed or fallback) run; a cancelled run is never committed.
 
-    A profile event never changes an activity: a handoff its graph asks for is dropped (flagged in the trace).
+    A profile event or a major selection never changes an activity: a handoff its graph asks for is dropped
+    (flagged in the trace).
     """
-    if isinstance(request, ProfileEventInteraction):
+    if isinstance(request, SelectMajorsInteraction):
+        # The choice is saved: a failed graph still confirms it instead of saying the assistant is busy.
+        reply = () if run.fallback is not None else run.blocks
+        plan = MessagePlan(reply or (plain_text(SELECTION_ACK_TEXT),))
+    elif isinstance(request, ProfileEventInteraction):
         plan = MessagePlan(run.blocks or (plain_text(PROFILE_EVENT_ACK_TEXT),))
     elif request.explain is not None and run.fallback is not None:
         plan = MessagePlan((explain_fallback(snapshot.result_card, snapshot.activity.state.display_name),))

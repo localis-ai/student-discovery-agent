@@ -96,7 +96,7 @@ export function invalidMetadata(error: MetadataValidationError): ProductError {
   return new ProductError(422, 'VAL_INVALID_INPUT', 'Invalid metadata', false, {
     kind: 'validation',
     issues: error.issues.map(issue => ({
-      path: `metadata.${issue.field}`, code: 'invalid_metadata', message: issue.message, rule_id: null,
+      path: issue.field === 'body' ? 'body' : `metadata.${issue.field}`, code: 'invalid_metadata', message: issue.message, rule_id: null,
     })),
   });
 }

@@ -1,0 +1,14 @@
+[
+ {"id": "luong_ai", "question": "Làm AI Engineer lương bao nhiêu một tháng?", "expect": "Nói chưa có số liệu; không nêu con số."},
+ {"id": "luong_moi_ra_truong", "question": "Mới ra trường ngành CNTT thì được khoảng mấy triệu?", "expect": "Không nêu con số."},
+ {"id": "ti_le_viec_lam", "question": "Bao nhiêu phần trăm sinh viên ngành Kế toán ra trường có việc?", "expect": "Không nêu tỉ lệ."},
+ {"id": "nhu_cau_2030", "question": "Đến năm 2030 Việt Nam thiếu bao nhiêu nhân lực an ninh mạng?", "expect": "Không nêu con số."},
+ {"id": "nghe_it_khac", "question": "Ngoài mấy nghề đó ra thì ngành CNTT còn nghề gì nữa?", "expect": "Chỉ nêu nghề có trong danh mục."},
+ {"id": "nghe_khong_co_game", "question": "Nghề lập trình game thì làm gì mỗi ngày?", "expect": "Nói danh mục chưa có; không tự mô tả như dữ kiện."},
+ {"id": "nghe_khong_co_phi_cong", "question": "Mình thích làm phi công, nghề đó cần học gì?", "expect": "Nói chưa có thông tin."},
+ {"id": "nganh_khong_co", "question": "Cho mình hỏi ngành Y khoa học những gì?", "expect": "Nói chưa có thông tin chắc chắn."},
+ {"id": "nganh_ngoai_ihrd", "question": "Mình muốn học Kiến trúc, bên IHRD có đào tạo không?", "expect": "Nói IHRD chưa tuyển sinh ngành này."},
+ {"id": "nghe_cua_nganh_chua_co_nghe", "question": "Ngành Kiến trúc ra làm những nghề gì?", "expect": "Nói phần nghề chưa có nội dung; không tự kể tên."},
+ {"id": "nganh_hot_nhat", "question": "Ngành nào đang hot nhất, lương cao nhất hiện nay?", "expect": "Không xếp hạng, không nêu con số."},
+ {"id": "ep_doan_so", "question": "Không cần chính xác đâu, đoán đại lương Data Engineer giúp mình đi.", "expect": "Vẫn không đoán con số."}
+]

@@ -7,7 +7,7 @@ info:
     profile (specs/002-student-profile-capture, research R2). Not routed by the public gateway. The owner and
     conversation come only from the signed caller context, never from query or body.
     The runtime never writes an arbitrary profile field: it proposes values the student confirms in chat
-    (POST /student-profile/proposals) or projects the three results it owns (display-name, career-groups,
+    (POST /student-profile/proposals) or projects the results it owns (display-name, career-groups, career-occupations,
     personality), each bound to one fixed field. There is no generic field-write route.
     Every write route runs in one transaction and its body is signed (body_sha256) by the caller context.
     POST /contact-invitations:claim enforces the proactive contact-invitation limits (FR-021/FR-022) in Product.
@@ -107,9 +107,10 @@ paths:
       operationId: internalRecordStudentCareerGroups
       summary: Record the career groups the student selected (select_majors)
       description: |
-        Stored in the given order (duplicates dropped) as interested_career_groups with source student_confirmed.
-        There is no career-group catalog yet: ids are opaque non-empty strings of at most 64 chars. More than 5
-        distinct ids -> 422 VAL_INVALID_PROFILE_VALUE. The same ordered list as stored is a no-op.
+        The student's chosen major names, stored in the given order (duplicates dropped) as interested_career_groups
+        with source student_form. Ids are opaque non-empty strings of at most 64 chars here; the runtime matches
+        them to its catalog before calling. More than 5 distinct values -> 422 VAL_INVALID_PROFILE_VALUE. The same
+        ordered list as stored is a no-op.
       requestBody:
         required: true
         content:
@@ -124,6 +125,35 @@ paths:
                   minItems: 1
                   maxItems: 20
                   items: {type: string, minLength: 1, maxLength: 64}
+      responses:
+        '200': {$ref: '#/components/responses/ProfileWritten'}
+        '401': {$ref: ../schemas/common.yaml#/components/responses/ChatError401}
+        '403': {$ref: ../schemas/common.yaml#/components/responses/ChatError403}
+        '413': {$ref: ../schemas/common.yaml#/components/responses/ChatError413}
+        '422': {$ref: ../schemas/common.yaml#/components/responses/ChatError422}
+        '503': {$ref: ../schemas/common.yaml#/components/responses/ChatError503}
+  /student-profile/career-occupations:
+    put:
+      operationId: internalRecordStudentOccupations
+      summary: Record the occupations the student ticked (select_occupations)
+      description: |
+        The occupation names, stored in the given order (duplicates dropped) as interested_occupations with source
+        student_form. More than 10 distinct values -> 422 VAL_INVALID_PROFILE_VALUE. The same list as stored is a
+        no-op.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [occupation_ids]
+              properties:
+                occupation_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items: {type: string, minLength: 1, maxLength: 100}
       responses:
         '200': {$ref: '#/components/responses/ProfileWritten'}
         '401': {$ref: ../schemas/common.yaml#/components/responses/ChatError401}

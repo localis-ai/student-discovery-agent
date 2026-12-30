@@ -18,6 +18,7 @@ from agent_runtime.knowledge.filters import FilterError, compile_filter
 from agent_runtime.knowledge.metadata import named_metadata
 from agent_runtime.knowledge.repository import load_fields
 from agent_runtime.knowledge.schemas import (
+    KnowledgeDocument,
     KnowledgeUnavailable,
     MetadataCondition,
     MetadataField,
@@ -51,6 +52,14 @@ _SEARCH = """
     SELECT * FROM ranked WHERE place <= :per_doc AND score > 0 AND score >= :threshold
     ORDER BY score DESC, document_id, ordinal LIMIT :top_k
 """
+
+
+_DOCUMENTS = """
+    SELECT d.id AS document_id, r.revision, r.title, r.body, r.metadata
+    FROM knowledge.documents d JOIN knowledge.document_revisions r ON r.id = d.active_revision_id
+    WHERE d.kb_id = :kb AND d.status = 'active' ORDER BY d.id LIMIT :limit
+"""
+MAX_DOCUMENTS = 1000
 
 
 class PgKnowledge:
@@ -96,6 +105,23 @@ class PgKnowledge:
         except (DisconnectionError, InterfaceError, TimeoutError):
             return KnowledgeUnavailable("dependency_down")
         return RetrievalResult(records=tuple(self._record(row, fields) for row in rows), degraded=not semantic)
+
+    def documents(self, kb_id: str) -> tuple[KnowledgeDocument, ...] | KnowledgeUnavailable:
+        """Every active document of a knowledge base with its metadata by field name; no ranking, no embedding."""
+        try:
+            with self._uow.begin() as session:
+                session.execute(text(f"SET LOCAL statement_timeout = {self._timeout_ms}"))
+                found = session.execute(text("SELECT 1 FROM knowledge.knowledge_bases WHERE id = :id"),
+                                        {"id": kb_id}).scalar_one_or_none()
+                if found is None:
+                    return KnowledgeUnavailable("not_found")
+                fields = load_fields(session, kb_id)
+                rows = session.execute(text(_DOCUMENTS), {"kb": kb_id, "limit": MAX_DOCUMENTS}).mappings().all()
+        except (OperationalError, DisconnectionError, InterfaceError, TimeoutError):
+            return KnowledgeUnavailable("dependency_down")
+        return tuple(KnowledgeDocument(document_id=row["document_id"], revision=row["revision"], title=row["title"],
+                                       body=row["body"], metadata=named_metadata(fields, row["metadata"]))
+                     for row in rows)
 
     def fields(self, kb_ids: Sequence[str]) -> dict[str, tuple[MetadataField, ...]]:
         """Metadata fields per knowledge base in one read; an unreachable database yields none (tools still run)."""
