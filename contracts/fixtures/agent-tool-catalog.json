@@ -341,6 +341,38 @@
         ],
         "type": "object"
       }
+    },
+    {
+      "name": "career.propose_interest",
+      "version": 1,
+      "kind": "query",
+      "label": "Đề xuất ngành, nghề quan tâm",
+      "summary": "Thẻ xác nhận ngành/nghề học sinh nói bằng lời.",
+      "has_params": true,
+      "editor": "json",
+      "params_schema": {
+        "properties": {
+          "catalog_knowledge_base_id": {
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "type": "string"
+          },
+          "max_majors": {
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_occupations": {
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "catalog_knowledge_base_id"
+        ],
+        "type": "object"
+      }
     }
   ]
 }

@@ -173,3 +173,31 @@ def test_a_niche_card_names_its_occupation_and_an_unknown_job_has_none():
     assert block.parents == ("AI Engineer",) and block.niches == ()
     refused = occupation_box().call("career.show_occupation", {"occupation": "Phi công"})
     assert isinstance(refused, Refused) and refused.error["error"] == "occupation_not_in_catalog"
+
+
+def propose_box(**saved):
+    binding = {"name": "career.propose_interest", "version": 1, "params": {"catalog_knowledge_base_id": "catalog"}}
+    view = SimpleNamespace(agent=demo_agent(tools=[binding]), activity=None, result_card=None, latest_blocks={})
+    profile = InMemoryProfilePort(dict(saved))
+    return Toolbox(TurnWorld(view, knowledge=Port(), profile=profile)), profile
+
+
+def test_what_the_student_says_becomes_a_proposal_that_keeps_the_saved_values():
+    toolbox, profile = propose_box(interested_occupations=["Data Engineer"])
+    outcome = toolbox.call("career.propose_interest", {"occupations": ["kỹ sư AI"], "majors": ["CNTT"]})
+    assert isinstance(outcome, Answered), outcome
+    (block,) = outcome.blocks
+    assert block.type == "profile_confirmation"
+    assert {item.field_key: item.value for item in block.fields} == {
+        "interested_career_groups": ["Công nghệ thông tin"],
+        "interested_occupations": ["AI Engineer", "Data Engineer"]}
+    assert profile.snapshot()["interested_occupations"] == ["Data Engineer"]  # nothing is written
+
+
+@pytest.mark.parametrize("arguments,error", [
+    ({"occupations": ["Phi công"]}, "occupation_not_in_catalog"), ({"majors": ["Hàng không"]}, "major_not_in_catalog"),
+    ({"occupations": ["Data Engineer"]}, "already_saved")])
+def test_nothing_is_proposed_for_an_unknown_or_saved_value(arguments, error):
+    toolbox, _ = propose_box(interested_occupations=["Data Engineer"])
+    outcome = toolbox.call("career.propose_interest", arguments)
+    assert isinstance(outcome, Refused) and outcome.error["error"] == error

@@ -78,6 +78,25 @@ class ShowOccupationArguments(ContractModel):
         description="Tên hoặc id của nghề hay ngách nghề.")
 
 
+class ProposeInterestParams(ContractModel):
+    catalog_knowledge_base_id: OpaqueId
+    max_majors: Annotated[int, Field(strict=True, ge=1, le=3)] = 3
+    max_occupations: Annotated[int, Field(strict=True, ge=1, le=10)] = 10
+
+
+class ProposeInterestArguments(ContractModel):
+    majors: Annotated[tuple[Annotated[str, StringConstraints(max_length=200)], ...], Field(max_length=3)] = Field(
+        default=(), description="Tên ngành học sinh nói mình thích hoặc muốn theo.")
+    occupations: Annotated[tuple[Annotated[str, StringConstraints(max_length=200)], ...], Field(max_length=10)] = Field(
+        default=(), description="Tên nghề hoặc ngách học sinh nói mình thích hoặc muốn theo.")
+
+    @model_validator(mode="after")
+    def names_something(self) -> "ProposeInterestArguments":
+        if not self.majors and not self.occupations:
+            raise PydanticCustomError("interest_required", "cần ít nhất một ngành hoặc nghề")
+        return self
+
+
 def _house_id(view: Any) -> str | None:
     """The house of the newest personality result: the current card, else the last one shown in this conversation
     (a deep dive hides the current card)."""
@@ -95,9 +114,11 @@ def _house_id(view: Any) -> str | None:
 class CareerTools:
     def __init__(self, world: TurnWorld, params: SuggestMajorsParams | None = None, *,
                  list_params: ListOccupationsParams | None = None, show_params: ShowOccupationParams | None = None,
+                 propose_params: ProposeInterestParams | None = None,
                  new_id: Callable[[], str] = lambda: uuid4().hex):
         self._world, self._params, self._new_id = world, params, new_id
         self._list_params, self._show_params = list_params, show_params
+        self._propose_params = propose_params
         self._documents: dict[str, list] = {}
         previous = getattr(world.view, "latest_blocks", {}).get("major_choices")
         self._seen: list[str] = list(previous.get("seen_ids", ())) if previous else []
@@ -234,6 +255,45 @@ class CareerTools:
                                  "dùng nội dung này, không thêm lương hay số liệu."},
                         blocks=(block,))
 
+    def propose_interest(self, arguments: ProposeInterestArguments) -> Answered:
+        """What the student said they like, checked against the catalog, as a proposal they confirm. New values come
+        first and saved ones are kept while there is room, so the card shows the list exactly as it would be saved."""
+        from agent_runtime.sessions.schemas.activity import ProfileConfirmationBlock
+
+        params = self._propose_params
+        majors = self._majors(params)
+        occupations = parse_occupations(self._read(params))
+        profile = self._world.profile
+        if profile is None or not hasattr(profile, "propose"):
+            raise ToolError("profile_unavailable")
+        fields: dict[str, list[str]] = {}
+        for field, names, entries, key, limit, unknown in (
+                ("interested_career_groups", arguments.majors, majors, "major_id", params.max_majors,
+                 "major_not_in_catalog"),
+                ("interested_occupations", arguments.occupations, occupations, "occupation_id",
+                 params.max_occupations, "occupation_not_in_catalog")):
+            if not names:
+                continue
+            found = [find_entry(entries, name, key=key) for name in names]
+            if None in found:
+                raise ToolError(unknown)
+            saved = self._saved(field)
+            held = {entry.name for entry in chosen_entries(entries, saved)}
+            new = [entry.name for entry in found if entry.name not in held]
+            if new:
+                fields[field] = list(dict.fromkeys([*new, *saved]))[:limit]
+        if not fields:
+            raise ToolError("already_saved")
+        proposal = profile.propose(fields, "career_explore", "") or {}
+        if not proposal.get("proposal_id"):
+            raise ToolError("proposal_rejected")
+        block = ProfileConfirmationBlock.model_validate({
+            "block_id": self._new_id(), "type": "profile_confirmation", "schema_version": 1,
+            "proposal_id": proposal["proposal_id"], "fields": proposal.get("fields")})
+        return Answered({"proposed": fields,
+                         "note": "Chưa lưu. Thẻ xác nhận đã hiển thị; chỉ viết một câu mời học sinh xác nhận, không "
+                                 "nói là đã lưu."}, blocks=(block,))
+
 
 def _open(world: TurnWorld) -> CareerTools | None:
     def params(name: str, model):
@@ -243,9 +303,11 @@ def _open(world: TurnWorld) -> CareerTools | None:
     suggest_params = params("career.suggest_majors", SuggestMajorsParams)
     list_params = params("career.list_occupations", ListOccupationsParams)
     show_params = params("career.show_occupation", ShowOccupationParams)
-    if suggest_params is None and list_params is None and show_params is None:
+    propose_params = params("career.propose_interest", ProposeInterestParams)
+    if not any((suggest_params, list_params, show_params, propose_params)):
         return None
-    return CareerTools(world, suggest_params, list_params=list_params, show_params=show_params)
+    return CareerTools(world, suggest_params, list_params=list_params, show_params=show_params,
+                       propose_params=propose_params)
 
 
 CAREER = Group("career", _open, unavailable="career_unavailable")
@@ -288,4 +350,10 @@ TOOLS: tuple[Tool, ...] = (
          description="Hiển thị thẻ của một nghề hoặc ngách nghề. Dùng khi học sinh hỏi một nghề cụ thể làm gì, cần "
                      "kỹ năng gì, học gì. Nếu trả về lỗi, nói thật là danh mục chưa có nghề này.",
          params=ShowOccupationParams, arguments=ShowOccupationArguments, run=_run("show_occupation"), refs=_refs),
+    Tool(name="career.propose_interest", version=1, kind="query", group=CAREER, label="Đề xuất ngành, nghề quan tâm",
+         summary="Thẻ xác nhận ngành/nghề học sinh nói bằng lời.",
+         description="Khi học sinh tự nói mình thích hoặc muốn theo một ngành hay nghề, hiện thẻ để học sinh xác "
+                     "nhận lưu. Không dùng khi học sinh chỉ hỏi thông tin. Nếu trả về lỗi not_in_catalog, nói thật "
+                     "là danh mục chưa có mục đó.",
+         params=ProposeInterestParams, arguments=ProposeInterestArguments, run=_run("propose_interest"), refs=_refs),
 )

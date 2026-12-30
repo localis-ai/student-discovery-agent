@@ -2,7 +2,7 @@ from agent_runtime.tools.registry import TOOLS, find
 
 ORDER = ["assessment.start", "assessment.set_name", "assessment.current_question", "assessment.propose_answer",
          "result.explain", "ui.suggest_replies", "knowledge.search", "knowledge.show",
-         "career.suggest_majors", "career.list_occupations", "career.show_occupation"]
+         "career.suggest_majors", "career.list_occupations", "career.show_occupation", "career.propose_interest"]
 
 
 def test_registry_declares_the_catalog_s_tools_in_order():
