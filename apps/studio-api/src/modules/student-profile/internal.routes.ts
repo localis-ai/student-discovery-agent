@@ -9,7 +9,7 @@ import { verifyStudentProfileRequest } from '@/modules/agent/delivery-auth';
 import {
   createProposal,
 } from './proposals';
-import { recordCareerGroups, recordDisplayName, recordPersonality, type RuntimeCaller } from './runtime-projections';
+import { recordCareerGroups, recordDisplayName, recordOccupations, recordPersonality, type RuntimeCaller } from './runtime-projections';
 import { claimInvitation } from './contact.service';
 import { buildSnapshot } from './snapshot';
 import { kickDispatcher } from './outbox-runner';
@@ -50,6 +50,10 @@ const displayNameBody = z.object({ display_name: z.string().min(1).max(200) }).s
 
 const careerGroupsBody = z.object({
   major_ids: z.array(z.string().trim().min(1).max(64)).min(1).max(20),
+}).strict();
+
+const occupationsBody = z.object({
+  occupation_ids: z.array(z.string().trim().min(1).max(100)).min(1).max(20),
 }).strict();
 
 const personalityBody = z.object({
@@ -128,6 +132,9 @@ export const handleRecordDisplayName = writeRoute(displayNameBody, (tx, caller, 
 export const handleRecordCareerGroups = writeRoute(careerGroupsBody, (tx, caller, body) =>
   recordCareerGroups(tx, caller, body.major_ids));
 
+export const handleRecordOccupations = writeRoute(occupationsBody, (tx, caller, body) =>
+  recordOccupations(tx, caller, body.occupation_ids));
+
 export const handleRecordPersonality = writeRoute(personalityBody, (tx, caller, body) =>
   recordPersonality(tx, caller, body));
 
@@ -140,6 +147,7 @@ export function registerStudentProfileInternalRoutes(app: Hono): void {
   app.post(`${INTERNAL_STUDENT_PROFILE_PATH}/proposals`, honoHandler(handleCreateProposal));
   app.put(`${INTERNAL_STUDENT_PROFILE_PATH}/display-name`, honoHandler(handleRecordDisplayName));
   app.put(`${INTERNAL_STUDENT_PROFILE_PATH}/career-groups`, honoHandler(handleRecordCareerGroups));
+  app.put(`${INTERNAL_STUDENT_PROFILE_PATH}/career-occupations`, honoHandler(handleRecordOccupations));
   app.put(`${INTERNAL_STUDENT_PROFILE_PATH}/personality`, honoHandler(handleRecordPersonality));
   app.post(INTERNAL_CLAIM_INVITATION_PATH, honoHandler(handleClaimInvitation));
 }

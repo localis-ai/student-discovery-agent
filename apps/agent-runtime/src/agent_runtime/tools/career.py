@@ -1,4 +1,4 @@
-"""career.suggest_majors: majors from the catalog knowledge base as a list the student ticks (select_majors).
+"""The career tools: majors, the occupations of a major and one occupation, all from the catalog knowledge base.
 
 The catalog is read whole, not searched: which majors to offer is a rule over their metadata, and a major the
 catalog does not hold is never shown. One state per turn, so two calls build one conversation-long "already offered".
@@ -10,7 +10,18 @@ from uuid import uuid4
 from pydantic import Field, StringConstraints, model_validator
 from pydantic_core import PydanticCustomError
 
-from agent_runtime.career.catalog import Major, Origin, chosen_majors, parse_majors, suggest
+from agent_runtime.career.catalog import (
+    Major,
+    Occupation,
+    Origin,
+    chosen_entries,
+    find_entry,
+    niches_of,
+    occupations_of,
+    parse_majors,
+    parse_occupations,
+    suggest,
+)
 from agent_runtime.knowledge.schemas import KnowledgeUnavailable
 from agent_runtime.sessions.schemas.common import ContractModel, OpaqueId
 from agent_runtime.tools.kit import Answered, Call, Group, Ref, RefPorts, Tool, ToolError, TurnWorld
@@ -43,6 +54,30 @@ class SuggestMajorsArguments(ContractModel):
         return self
 
 
+MAX_MAJOR_LISTS = 3  # one occupation_list per chosen major
+MAX_OCCUPATIONS = 30  # OccupationListBlock
+
+
+class ListOccupationsParams(ContractModel):
+    catalog_knowledge_base_id: OpaqueId
+    max_selected: Annotated[int, Field(strict=True, ge=1, le=10)] = 10  # how many occupations the profile keeps
+
+
+class ShowOccupationParams(ContractModel):
+    catalog_knowledge_base_id: OpaqueId
+
+
+class ListOccupationsArguments(ContractModel):
+    majors: Annotated[tuple[Annotated[str, StringConstraints(max_length=200)], ...],
+                      Field(max_length=MAX_MAJOR_LISTS)] = Field(
+        default=(), description="Tên hoặc major_id của ngành. Để trống: các ngành học sinh đã lưu.")
+
+
+class ShowOccupationArguments(ContractModel):
+    occupation: Annotated[str, StringConstraints(min_length=1, max_length=200)] = Field(
+        description="Tên hoặc id của nghề hay ngách nghề.")
+
+
 def _house_id(view: Any) -> str | None:
     """The house of the newest personality result: the current card, else the last one shown in this conversation
     (a deep dive hides the current card)."""
@@ -58,31 +93,42 @@ def _house_id(view: Any) -> str | None:
 
 
 class CareerTools:
-    def __init__(self, world: TurnWorld, params: SuggestMajorsParams, *,
+    def __init__(self, world: TurnWorld, params: SuggestMajorsParams | None = None, *,
+                 list_params: ListOccupationsParams | None = None, show_params: ShowOccupationParams | None = None,
                  new_id: Callable[[], str] = lambda: uuid4().hex):
         self._world, self._params, self._new_id = world, params, new_id
-        self._majors: tuple[Major, ...] | None = None
+        self._list_params, self._show_params = list_params, show_params
+        self._documents: dict[str, list] = {}
         previous = getattr(world.view, "latest_blocks", {}).get("major_choices")
         self._seen: list[str] = list(previous.get("seen_ids", ())) if previous else []
 
-    def _catalog(self) -> tuple[Major, ...]:
-        if self._majors is None:
-            if self._world.knowledge is None:
-                raise ToolError("knowledge_unavailable")
-            documents = self._world.knowledge.documents(self._params.catalog_knowledge_base_id)
+    def _read(self, params) -> list:
+        """Every active document of the tool's catalog, read once per turn."""
+        if params is None or self._world.knowledge is None:
+            raise ToolError("knowledge_unavailable")
+        kb_id = params.catalog_knowledge_base_id
+        if kb_id not in self._documents:
+            documents = self._world.knowledge.documents(kb_id)
             if isinstance(documents, KnowledgeUnavailable):
                 raise ToolError("knowledge_unavailable")
-            self._majors = parse_majors(documents)
-            if not self._majors:
-                raise ToolError("catalog_empty")
-        return self._majors
+            self._documents[kb_id] = documents
+        return self._documents[kb_id]
+
+    def _majors(self, params) -> tuple[Major, ...]:
+        majors = parse_majors(self._read(params))
+        if not majors:
+            raise ToolError("catalog_empty")
+        return majors
+
+    def _saved(self, field: str) -> list[str]:
+        profile = self._world.profile.snapshot() if self._world.profile is not None else {}
+        return [name for name in profile.get(field) or () if isinstance(name, str)]
 
     def suggest_majors(self, arguments: SuggestMajorsArguments) -> Answered:
-        majors = self._catalog()
-        profile = self._world.profile.snapshot() if self._world.profile is not None else {}
-        saved = [name for name in profile.get("interested_career_groups") or () if isinstance(name, str)]
+        majors = self._majors(self._params)
+        saved = self._saved("interested_career_groups")
         excluded = set(arguments.exclude_major_ids)
-        chosen = [major for major in chosen_majors(majors, saved) if major.major_id not in excluded]
+        chosen = [major for major in chosen_entries(majors, saved) if major.major_id not in excluded]
         house = _house_id(self._world.view)
         if arguments.mode == "from_result" and house is None:
             raise ToolError("no_personality_result")
@@ -118,22 +164,103 @@ class CareerTools:
                            "ihrd_offered": major.offered, "origin": origin} for major, origin in listed],
                 "note": "Danh sách đã hiển thị cho học sinh. Chỉ viết một câu dẫn, không liệt kê lại."}
 
+    def list_occupations(self, arguments: ListOccupationsArguments) -> Answered:
+        majors = self._majors(self._list_params)
+        occupations = parse_occupations(self._read(self._list_params))
+        if arguments.majors:
+            wanted = [find_entry(majors, name, key="major_id") for name in arguments.majors]
+        else:
+            wanted = list(chosen_entries(majors, self._saved("interested_career_groups")))
+            if not wanted:
+                raise ToolError("no_major_chosen")
+        if None in wanted:
+            raise ToolError("major_not_in_catalog")
+        wanted = list({major.major_id: major for major in wanted}.values())[:MAX_MAJOR_LISTS]
+        saved = self._saved("interested_occupations")
+        blocks, shown, missing = [], [], []
+        for major in wanted:
+            listed = occupations_of(occupations, major.major_id)[:MAX_OCCUPATIONS]
+            if not listed:
+                missing.append(major.name)
+                continue
+            blocks.append(self._list_block(major, listed, occupations, saved))
+            shown.append({"major": major.name, "occupations": [item.name for item in listed]})
+        if not blocks:
+            raise ToolError("no_occupation_for_major")
+        note = f"Ngành {', '.join(missing)} chưa có nội dung nghề trong danh mục." if missing else ""
+        return Answered({"shown": shown, "missing_note": note,
+                         "note": "Danh sách nghề đã hiển thị cho học sinh. Không chép lại danh sách."},
+                        blocks=tuple(blocks))
+
+    def _list_block(self, major: Major, listed: tuple[Occupation, ...], occupations: tuple[Occupation, ...],
+                    saved: list[str]):
+        from agent_runtime.sessions.schemas.activity import OccupationListBlock
+
+        chosen = chosen_entries(listed, saved)
+        names = {name.casefold() for item in chosen for name in (item.name, *item.aliases)}
+        limit = self._list_params.max_selected
+        return OccupationListBlock(
+            block_id=self._new_id(), type="occupation_list", schema_version=1, major_id=major.major_id,
+            title=f"Nghề của ngành {major.name}"[:300], max_select=limit,
+            items=[{"occupation_id": item.occupation_id, "name": item.name, "one_liner": item.one_liner,
+                    "niches": [{"niche_id": niche.occupation_id, "name": niche.name}
+                               for niche in niches_of(occupations, item.occupation_id)[:20]],
+                    "document_id": item.document_id, "revision": item.revision} for item in listed],
+            selected_ids=tuple(item.occupation_id for item in chosen)[:limit],
+            replaces=tuple(name for name in saved if name.casefold() in names))
+
+    def show_occupation(self, arguments: ShowOccupationArguments) -> Answered:
+        from agent_runtime.sessions.schemas.activity import OccupationCardBlock
+
+        documents = self._read(self._show_params)
+        occupations = parse_occupations(documents)
+        entry = find_entry(occupations, arguments.occupation, key="occupation_id")
+        if entry is None:
+            raise ToolError("occupation_not_in_catalog")
+        if entry.niche:
+            parents = [item.name for item in occupations if item.occupation_id in entry.parent_ids]
+        else:
+            parents = [major.name for major in parse_majors(documents) if major.major_id in entry.parent_ids]
+        niches = () if entry.niche else niches_of(occupations, entry.occupation_id)[:20]
+        block = OccupationCardBlock(
+            block_id=self._new_id(), type="occupation_card", schema_version=1, occupation_id=entry.occupation_id,
+            title=entry.name, parents=tuple(parents[:20]),
+            sections=[{"key": key, "label": label, "markdown": text} for key, label, text in entry.sections],
+            niches=[{"niche_id": niche.occupation_id, "name": niche.name} for niche in niches],
+            notice=entry.notice, document_id=entry.document_id, revision=entry.revision)
+        return Answered({"name": entry.name, "parents": parents, "niches": [niche.name for niche in niches],
+                         "sections": {label: text for _, label, text in entry.sections},
+                         "note": "Thẻ nghề đã hiển thị cho học sinh. Tóm tắt 2–3 câu đúng điều học sinh hỏi, chỉ "
+                                 "dùng nội dung này, không thêm lương hay số liệu."},
+                        blocks=(block,))
+
 
 def _open(world: TurnWorld) -> CareerTools | None:
-    binding = world.view.agent.tool("career.suggest_majors")
-    return None if binding is None else CareerTools(world, SuggestMajorsParams.model_validate(binding.params))
+    def params(name: str, model):
+        binding = world.view.agent.tool(name)
+        return None if binding is None else model.model_validate(binding.params)
+
+    suggest_params = params("career.suggest_majors", SuggestMajorsParams)
+    list_params = params("career.list_occupations", ListOccupationsParams)
+    show_params = params("career.show_occupation", ShowOccupationParams)
+    if suggest_params is None and list_params is None and show_params is None:
+        return None
+    return CareerTools(world, suggest_params, list_params=list_params, show_params=show_params)
 
 
 CAREER = Group("career", _open, unavailable="career_unavailable")
 
 
-def _suggest_majors(call: Call) -> Answered:
-    if call.state is None:
-        raise ToolError("career_unavailable")
-    return call.state.suggest_majors(call.arguments)
+def _run(method: str) -> Callable[[Call], Answered]:
+    def run(call: Call) -> Answered:
+        if call.state is None:
+            raise ToolError("career_unavailable")
+        return getattr(call.state, method)(call.arguments)
+
+    return run
 
 
-def _refs(params: SuggestMajorsParams, ports: RefPorts, agent: Any) -> Iterator[Ref]:
+def _refs(params: Any, ports: RefPorts, agent: Any) -> Iterator[Ref]:
     known = ports.kb_fields(params.catalog_knowledge_base_id)
     if known is None:
         yield Ref("catalog_knowledge_base_id", "knowledge_base_not_found",
@@ -150,5 +277,15 @@ TOOLS: tuple[Tool, ...] = (
          description="Hiển thị danh sách ngành trong catalog của IHRD để học sinh tích chọn. Dùng khi học sinh muốn "
                      "xem ngành phù hợp, muốn thêm ngành khác, hoặc nêu tên một ngành muốn chọn. Nếu trả về lỗi, "
                      "nói thật là chưa có trong danh mục và không tự kể tên ngành thay.",
-         params=SuggestMajorsParams, arguments=SuggestMajorsArguments, run=_suggest_majors, refs=_refs),
+         params=SuggestMajorsParams, arguments=SuggestMajorsArguments, run=_run("suggest_majors"), refs=_refs),
+    Tool(name="career.list_occupations", version=1, kind="query", group=CAREER, label="Nghề theo ngành",
+         summary="Danh sách nghề và ngách của ngành từ catalog.",
+         description="Hiển thị các nghề và ngách nghề của ngành để học sinh xem và chọn. Dùng khi học sinh hỏi ngành "
+                     "đó làm nghề gì. Nếu trả về lỗi, nói thật là danh mục chưa có và không tự kể tên nghề thay.",
+         params=ListOccupationsParams, arguments=ListOccupationsArguments, run=_run("list_occupations"), refs=_refs),
+    Tool(name="career.show_occupation", version=1, kind="query", group=CAREER, label="Thẻ nghề",
+         summary="Thẻ nội dung một nghề hoặc ngách từ catalog.",
+         description="Hiển thị thẻ của một nghề hoặc ngách nghề. Dùng khi học sinh hỏi một nghề cụ thể làm gì, cần "
+                     "kỹ năng gì, học gì. Nếu trả về lỗi, nói thật là danh mục chưa có nghề này.",
+         params=ShowOccupationParams, arguments=ShowOccupationArguments, run=_run("show_occupation"), refs=_refs),
 )

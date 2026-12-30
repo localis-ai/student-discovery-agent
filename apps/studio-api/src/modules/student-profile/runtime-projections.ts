@@ -37,6 +37,11 @@ export async function recordCareerGroups(tx: ProductExecutor, caller: RuntimeCal
   return writeIfChanged(tx, caller, 'interested_career_groups', normalizeField('interested_career_groups', majorIds), 'student_form');
 }
 
+/** Occupations the student ticked in `select_occupations`: names, as `interested_occupations` (max 10). */
+export async function recordOccupations(tx: ProductExecutor, caller: RuntimeCaller, occupationIds: string[]): Promise<ProfileWriteResult> {
+  return writeIfChanged(tx, caller, 'interested_occupations', normalizeField('interested_occupations', occupationIds), 'student_form');
+}
+
 export interface PersonalityEvent {
   result_id: string;
   result_revision: number;

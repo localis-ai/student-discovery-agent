@@ -22,7 +22,9 @@ from agent_runtime.sessions.schemas.turn import (
     ConversationTurnInput,
     MessageTurnInput,
     SelectMajorsInteraction,
+    SelectOccupationsInteraction,
     SetNameInteraction,
+    ViewOccupationInteraction,
 )
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
 from agent_runtime.sessions.schemas.workflow import Workflow
@@ -36,6 +38,8 @@ from agent_runtime.sessions.services.chatflow_turns import (
     run_selection_turn,
 )
 from agent_runtime.sessions.services.message_turns import (
+    OCCUPATION_GONE_TEXT,
+    OCCUPATIONS_SAVED_TEXT,
     SELECTION_ACK_TEXT,
     MessagePlan,
     MessageSnapshot,
@@ -47,7 +51,7 @@ from agent_runtime.sessions.services.turn_handlers import TurnHandler
 from agent_runtime.sessions.services.turn_input import is_profile_event, runs_as_message
 from agent_runtime.sessions.services.turn_store import Begun, TurnCancelled, TurnStore
 from agent_runtime.sessions.trace import describe_metadata, emit_trace
-from agent_runtime.tools.kit import TurnWorld
+from agent_runtime.tools.kit import Answered, TurnWorld
 from agent_runtime.tools.knowledge import KnowledgePort
 from agent_runtime.tools.toolbox import Toolbox, open_turn
 from agent_runtime.workflow.budget import Budget
@@ -228,6 +232,10 @@ class TurnService:
                 response = self._run_interaction(caller, begun, draft, on_event, observed, profile)
             self._record_projections(begun, request, draft, response, profile)
             return response
+        if isinstance(request, SelectOccupationsInteraction):
+            return self._pick_occupations(caller, begun, profile)
+        if isinstance(request, ViewOccupationInteraction):
+            return self._open_occupation(caller, begun, profile)
         selected = None
         if isinstance(request, SelectMajorsInteraction):
             selected = self._save_selection(request, snapshot, profile)
@@ -255,6 +263,26 @@ class TurnService:
         if run.status == "cancelled":
             raise TurnCancelled()
         plan = plan_from_run(snapshot, run, request, handler=self.handler, persistence=self.store.persistence)
+        return self.store.commit_message(caller, begun, plan)
+
+    def _pick_occupations(self, caller: VerifiedCaller, begun: Begun, profile: ProfilePort | None) -> TurnResponse:
+        """Save the ticked occupations; a fixed reply, no graph and no model."""
+        current = profile.snapshot().get("interested_occupations") if profile else None
+        names = profile_after_selection(begun.snapshot.pressed_block, begun.request.payload.occupation_ids,
+                                        current or (), key="occupation_id")
+        if profile is not None and not profile.record_occupations(names):
+            raise RuntimeSessionError(503, "SERVICE_UNAVAILABLE")
+        reply = plain_text(OCCUPATIONS_SAVED_TEXT.format(names=", ".join(names)))
+        return self.store.commit_message(caller, begun, MessagePlan((reply,)))
+
+    def _open_occupation(self, caller: VerifiedCaller, begun: Begun, profile: ProfilePort | None) -> TurnResponse:
+        """Open a card through the same tool the agent uses, so both show the same catalog revision; no model."""
+        snapshot = begun.snapshot
+        toolbox = open_turn(TurnWorld(snapshot, self.knowledge, self._fields(snapshot.agent), profile))
+        outcome = toolbox.call("career.show_occupation", {"occupation": begun.request.payload.occupation_id},
+                               via="node")
+        blocks = outcome.blocks if isinstance(outcome, Answered) else None
+        plan = MessagePlan(tuple(blocks) if blocks else (plain_text(OCCUPATION_GONE_TEXT),))
         return self.store.commit_message(caller, begun, plan)
 
     @staticmethod

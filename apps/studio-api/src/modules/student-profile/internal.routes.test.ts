@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   createProposal: vi.fn(),
   recordDisplayName: vi.fn(),
   recordCareerGroups: vi.fn(),
+  recordOccupations: vi.fn(),
   recordPersonality: vi.fn(),
   claimInvitation: vi.fn(),
   tx: { tag: 'tx' },
@@ -18,6 +19,7 @@ vi.mock('./proposals', () => ({ createProposal: mocks.createProposal }));
 vi.mock('./runtime-projections', () => ({
   recordDisplayName: mocks.recordDisplayName,
   recordCareerGroups: mocks.recordCareerGroups,
+  recordOccupations: mocks.recordOccupations,
   recordPersonality: mocks.recordPersonality,
 }));
 vi.mock('./contact.service', () => ({ claimInvitation: mocks.claimInvitation }));
@@ -126,6 +128,14 @@ describe('internal student-profile writes', () => {
     expect(res.status).toBe(200);
     expect((await res.json()).data.profile_revision).toBe(2);
     expect(mocks.recordDisplayName).toHaveBeenCalledWith(mocks.tx, { ownerId: OWNER, conversationId: 'conv_1' }, 'Lan');
+  });
+
+  it('PUT /career-occupations keeps the order', async () => {
+    mocks.recordOccupations.mockResolvedValue({ fields_written: [], profile_revision: 1 });
+    await call('PUT', '/career-occupations', { occupation_ids: ['AI Engineer', 'Data Engineer'] });
+    expect(mocks.recordOccupations).toHaveBeenCalledWith(mocks.tx, expect.anything(), ['AI Engineer', 'Data Engineer']);
+    const res = await call('PUT', '/career-occupations', { occupation_ids: [] });
+    expect(res.status).toBe(422);
   });
 
   it('PUT /career-groups keeps the order', async () => {

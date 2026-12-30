@@ -128,3 +128,48 @@ def test_release_check_needs_a_catalog_knowledge_base():
     assert [issue.code for issue in check(agent(), ports)] == ["knowledge_base_not_found"]
     ports = SimpleNamespace(kb_fields=lambda kb_id: frozenset({"entry_type"}))
     assert [issue.code for issue in check(agent(), ports)] == ["field_not_found"]
+
+
+def occupation_box(*, saved_majors=(), saved_jobs=()):
+    bindings = [{"name": name, "version": 1, "params": {"catalog_knowledge_base_id": "catalog"}}
+                for name in ("career.list_occupations", "career.show_occupation")]
+    view = SimpleNamespace(agent=demo_agent(tools=bindings), activity=None, result_card=None, latest_blocks={})
+    profile = InMemoryProfilePort({"interested_career_groups": list(saved_majors),
+                                   "interested_occupations": list(saved_jobs)})
+    return Toolbox(TurnWorld(view, knowledge=Port(), profile=profile))
+
+
+def test_the_saved_majors_each_get_a_list_and_a_major_without_jobs_is_named():
+    outcome = occupation_box(saved_majors=["Công nghệ thông tin", "Kiến trúc"], saved_jobs=["AI Engineer"]).call(
+        "career.list_occupations", {})
+    assert isinstance(outcome, Answered), outcome
+    (block,) = outcome.blocks
+    assert block.major_id == "maj_cntt" and len(block.items) == 6 and block.selected_ids == ("occ_ai_engineer",)
+    niches = next(item.niches for item in block.items if item.occupation_id == "occ_ai_engineer")
+    assert [niche.niche_id for niche in niches] == ["nic_computer_vision", "nic_nlp_llm"]
+    assert "Kiến trúc" in outcome.result["missing_note"]
+
+
+@pytest.mark.parametrize("arguments,error", [
+    ({"majors": ["Kiến trúc"]}, "no_occupation_for_major"), ({"majors": ["Phi công"]}, "major_not_in_catalog"),
+    ({}, "no_major_chosen")])
+def test_nothing_to_list_is_an_error(arguments, error):
+    outcome = occupation_box().call("career.list_occupations", arguments)
+    assert isinstance(outcome, Refused) and outcome.error["error"] == error
+
+
+@pytest.mark.parametrize("query", ["occ_ai_engineer", "AI Engineer", "kỹ sư AI"])
+def test_the_card_holds_the_catalog_content(query):
+    outcome = occupation_box().call("career.show_occupation", {"occupation": query})
+    assert isinstance(outcome, Answered), outcome
+    (block,) = outcome.blocks
+    assert block.title == "AI Engineer" and block.parents == ("Công nghệ thông tin",) and block.notice
+    assert [section.key for section in block.sections] == ["what", "daily", "skills", "study", "trends", "examples"]
+    assert len(block.niches) == 2
+
+
+def test_a_niche_card_names_its_occupation_and_an_unknown_job_has_none():
+    (block,) = occupation_box().call("career.show_occupation", {"occupation": "Computer Vision"}).blocks
+    assert block.parents == ("AI Engineer",) and block.niches == ()
+    refused = occupation_box().call("career.show_occupation", {"occupation": "Phi công"})
+    assert isinstance(refused, Refused) and refused.error["error"] == "occupation_not_in_catalog"

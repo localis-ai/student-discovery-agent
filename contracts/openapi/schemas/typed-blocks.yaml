@@ -373,6 +373,66 @@ components:
         replaces: {type: array, items: {type: string}, description: Giá trị hồ sơ mà các mục trong danh sách đại diện.}
       description: Danh sách ngành để học sinh tích chọn; gửi select_majors kèm block_id. Server hạ về text v1 nếu
         client không khai báo major_choices trong supported_blocks.
+    NicheRef:
+      type: object
+      additionalProperties: false
+      required: [niche_id, name]
+      properties:
+        niche_id: {type: string, minLength: 1, maxLength: 64}
+        name: {type: string, minLength: 1, maxLength: 200}
+    OccupationChoice:
+      type: object
+      additionalProperties: false
+      required: [occupation_id, name, one_liner, document_id, revision]
+      properties:
+        occupation_id: {type: string, minLength: 1, maxLength: 64}
+        name: {type: string, minLength: 1, maxLength: 200}
+        one_liner: {type: string, maxLength: 300}
+        niches: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/NicheRef'}}
+        document_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        revision: {type: integer, minimum: 1, maximum: 9007199254740991}
+    OccupationListBlock:
+      type: object
+      additionalProperties: false
+      required: [block_id, type, schema_version, major_id, title, items, max_select]
+      properties:
+        block_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        type: {type: string, enum: [occupation_list]}
+        schema_version: {type: integer, enum: [1]}
+        major_id: {type: string, minLength: 1, maxLength: 64}
+        title: {type: string, minLength: 1, maxLength: 300}
+        items: {type: array, minItems: 1, maxItems: 30, items: {$ref: '#/components/schemas/OccupationChoice'}}
+        max_select: {type: integer, minimum: 1, maximum: 10}
+        selected_ids: {type: array, items: {type: string}, description: "Nghề đã lưu trong hồ sơ, tích sẵn."}
+        replaces: {type: array, items: {type: string}, description: Giá trị hồ sơ mà các mục trong danh sách đại diện.}
+      description: Nghề và ngách của một ngành. Mở thẻ bằng view_occupation, lưu bằng select_occupations. Server hạ về
+        text v1 nếu client không khai báo occupation_list.
+    CardSection:
+      type: object
+      additionalProperties: false
+      required: [key, label, markdown]
+      properties:
+        key: {type: string, enum: [what, daily, skills, study, trends, examples]}
+        label: {type: string, minLength: 1, maxLength: 100}
+        markdown: {type: string, minLength: 1, maxLength: 4000}
+    OccupationCardBlock:
+      type: object
+      additionalProperties: false
+      required: [block_id, type, schema_version, occupation_id, title, sections, document_id, revision]
+      properties:
+        block_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        type: {type: string, enum: [occupation_card]}
+        schema_version: {type: integer, enum: [1]}
+        occupation_id: {type: string, minLength: 1, maxLength: 64}
+        title: {type: string, minLength: 1, maxLength: 200}
+        parents: {type: array, maxItems: 20, items: {type: string, minLength: 1, maxLength: 200}, description: "Ngành cha, hoặc nghề cha của ngách."}
+        sections: {type: array, maxItems: 6, items: {$ref: '#/components/schemas/CardSection'}}
+        niches: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/NicheRef'}}
+        notice: {type: string, maxLength: 300, description: "Ghi chú đầu tài liệu, ví dụ dữ liệu minh họa."}
+        document_id: {type: string, minLength: 1, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$'}
+        revision: {type: integer, minimum: 1, maximum: 9007199254740991}
+      description: Thẻ một nghề hoặc ngách, nội dung nguyên văn từ revision catalog. Server hạ về markdown v1 (rồi
+        text v1) nếu client không khai báo occupation_card.
     ProfileInput:
       type: object
       required: [kind]
@@ -541,6 +601,8 @@ components:
       - $ref: '#/components/schemas/AssessmentClarificationBlockV2'
       - $ref: '#/components/schemas/KnowledgeCardBlock'
       - $ref: '#/components/schemas/MajorChoicesBlock'
+      - $ref: '#/components/schemas/OccupationListBlock'
+      - $ref: '#/components/schemas/OccupationCardBlock'
       - $ref: '#/components/schemas/ProfileConfirmationBlock'
       - $ref: '#/components/schemas/ProfileReviewBlock'
       - $ref: '#/components/schemas/ProfileFormBlock'
@@ -557,6 +619,8 @@ components:
           personality_card: '#/components/schemas/PersonalityCardBlock'
           knowledge_card: '#/components/schemas/KnowledgeCardBlock'
           major_choices: '#/components/schemas/MajorChoicesBlock'
+          occupation_list: '#/components/schemas/OccupationListBlock'
+          occupation_card: '#/components/schemas/OccupationCardBlock'
           profile_confirmation: '#/components/schemas/ProfileConfirmationBlock'
           profile_review: '#/components/schemas/ProfileReviewBlock'
           profile_form: '#/components/schemas/ProfileFormBlock'

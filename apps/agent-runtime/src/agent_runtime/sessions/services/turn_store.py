@@ -1,6 +1,6 @@
 """Turn begin (in-progress Response) and guarded commit. Engine/agent work happens between the two transactions."""
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from time import monotonic_ns
 from typing import Any
@@ -25,12 +25,15 @@ from agent_runtime.sessions.schemas.conversation import ConversationRecord
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1
 from agent_runtime.sessions.schemas.responses import ActivitySummary, ResponseError, ResponseOutput, TurnResponse
 from agent_runtime.sessions.schemas.turn import (
+    CATALOG_ACTIONS,
     ConversationTurnInput,
     ConversationTurnResult,
     MessageTurnInput,
     ProfileEventInteraction,
     SelectMajorsInteraction,
+    SelectOccupationsInteraction,
     SupportedInteraction,
+    ViewOccupationInteraction,
 )
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft, TurnSnapshot
 from agent_runtime.sessions.services.access import AccessPolicy
@@ -43,6 +46,7 @@ from agent_runtime.sessions.services.message_turns import (
     MessagePlan,
     MessageSnapshot,
     check_explain,
+    check_occupation_press,
     check_selection,
 )
 from agent_runtime.sessions.services.results import is_current_result
@@ -147,6 +151,8 @@ class TurnStore:
                 raise RuntimeSessionError(409, "TURN_IN_PROGRESS", {"response_id": running.id})
             if isinstance(request, SelectMajorsInteraction):
                 check_selection(snapshot, request)
+            if isinstance(request, SelectOccupationsInteraction | ViewOccupationInteraction):
+                snapshot = self._with_pressed_block(session, snapshot, request)
             if isinstance(request, MessageTurnInput):  # a profile event has no text and no activity to check
                 if request.explain is not None:
                     check_explain(snapshot, request.explain)
@@ -229,6 +235,16 @@ class TurnStore:
             self.responses.finish(session, done)
         return done
 
+    def _with_pressed_block(self, session, snapshot: MessageSnapshot, request) -> MessageSnapshot:
+        conversation_id = snapshot.parent.id
+        block = self.messages.find_block(session, conversation_id, {"block_id": request.payload.block_id})
+        latest = None
+        if block is not None and block["type"] == "occupation_list":
+            latest = self.messages.find_block(session, conversation_id,
+                                              {"type": "occupation_list", "major_id": block["major_id"]})
+        check_occupation_press(block, latest, request)
+        return replace(snapshot, pressed_block=block)
+
     def _latest_blocks(self, session, conversation_id: str) -> dict:
         found = {kind: self.messages.latest_block(session, conversation_id, kind)
                  for kind in ("personality_card", "major_choices")}
@@ -267,7 +283,7 @@ class TurnStore:
         A profile event stores only its code-owned event text as the user message: never its payload. A major
         selection stores the chosen ids. Neither changes an activity.
         """
-        request: MessageTurnInput | ProfileEventInteraction | SelectMajorsInteraction = begun.request
+        request: ConversationTurnInput = begun.request
         snapshot: MessageSnapshot = begun.snapshot
         with self.uow.begin() as session:
             parent = self._lock_running(session, caller, begun)
@@ -276,14 +292,18 @@ class TurnStore:
                 raise self._conflict(session, parent, "conversation", snapshot.parent.revision, parent.revision)
             turn_id = uuid4().hex
             event = isinstance(request, ProfileEventInteraction)
-            selection = isinstance(request, SelectMajorsInteraction)
+            selection = getattr(request, "action", None) in CATALOG_ACTIONS  # a press on a catalog block
             explain = None if event or selection else request.explain
             text = interaction = None
             if event:
                 text = PROFILE_EVENT_TEXTS[request.action]
             elif selection:
-                interaction = StoredInteraction(action="select_majors", question_id=None, option_id=None,
-                                                major_ids=request.payload.major_ids)
+                payload = request.payload
+                viewed = getattr(payload, "occupation_id", None)
+                interaction = StoredInteraction(
+                    action=request.action, question_id=None, option_id=None,
+                    major_ids=getattr(payload, "major_ids", None),
+                    occupation_ids=(viewed,) if viewed else getattr(payload, "occupation_ids", None))
             elif explain is not None:
                 interaction = StoredInteraction(
                     activity_id=explain.activity_id, action="explain_result", question_id=None, option_id=None,

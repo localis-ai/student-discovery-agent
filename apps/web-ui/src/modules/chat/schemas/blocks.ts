@@ -246,6 +246,43 @@ export const contactFormBlockSchema = z
   })
   .passthrough();
 
+const nicheSchema = z.object({ niche_id: z.string().min(1), name: z.string().min(1) }).passthrough();
+
+export const occupationListBlockSchema = z
+  .object({
+    ...blockBase,
+    type: z.literal('occupation_list'),
+    title: z.string().min(1),
+    items: z
+      .array(
+        z
+          .object({
+            occupation_id: z.string().min(1),
+            name: z.string().min(1),
+            one_liner: z.string(),
+            niches: z.array(nicheSchema).optional(),
+          })
+          .passthrough(),
+      )
+      .min(1),
+    max_select: z.number().int().min(1),
+    selected_ids: z.array(z.string()).optional(),
+  })
+  .passthrough();
+
+export const occupationCardBlockSchema = z
+  .object({
+    ...blockBase,
+    type: z.literal('occupation_card'),
+    occupation_id: z.string().min(1),
+    title: z.string().min(1),
+    parents: z.array(z.string()).optional(),
+    sections: z.array(z.object({ key: z.string(), label: z.string(), markdown: z.string() }).passthrough()),
+    niches: z.array(nicheSchema).optional(),
+    notice: z.string().optional(),
+  })
+  .passthrough();
+
 export const majorChoicesBlockSchema = z
   .object({
     ...blockBase,
@@ -281,6 +318,8 @@ export const knownBlockSchema = z.discriminatedUnion('type', [
   contactInviteBlockSchema,
   contactFormBlockSchema,
   majorChoicesBlockSchema,
+  occupationListBlockSchema,
+  occupationCardBlockSchema,
 ]);
 
 export type TextBlock = z.infer<typeof textBlockSchema>;
@@ -294,6 +333,8 @@ export type ProfileFormBlock = z.infer<typeof profileFormBlockSchema>;
 export type ContactInviteBlock = z.infer<typeof contactInviteBlockSchema>;
 export type ContactFormBlock = z.infer<typeof contactFormBlockSchema>;
 export type MajorChoicesBlock = z.infer<typeof majorChoicesBlockSchema>;
+export type OccupationListBlock = z.infer<typeof occupationListBlockSchema>;
+export type OccupationCardBlock = z.infer<typeof occupationCardBlockSchema>;
 export type KnownBlock = z.infer<typeof knownBlockSchema>;
 
 /**

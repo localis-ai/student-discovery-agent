@@ -15,7 +15,12 @@ from agent_runtime.sessions.schemas.activity import ActivityRecord, TextBlock, T
 from agent_runtime.sessions.schemas.conversation import ConversationRecord
 from agent_runtime.sessions.schemas.history import MessageView
 from agent_runtime.sessions.schemas.release import AgentSnapshotV1, ValidatedRelease
-from agent_runtime.sessions.schemas.turn import ExplainResult, SelectMajorsInteraction
+from agent_runtime.sessions.schemas.turn import (
+    ExplainResult,
+    SelectMajorsInteraction,
+    SelectOccupationsInteraction,
+    ViewOccupationInteraction,
+)
 from agent_runtime.sessions.schemas.turn_execution import TurnDraft
 from agent_runtime.sessions.services.interaction_kinds import summarize
 from agent_runtime.sessions.services.turn_input import display_name_from_reply
@@ -31,6 +36,8 @@ PROFILE_EVENT_TEXTS: dict[str, str] = {
     "dismiss_contact_invite": "[Học sinh đã từ chối lời mời liên hệ]",
 }
 SELECTION_ACK_TEXT = "Mình đã ghi lại ngành bạn chọn."
+OCCUPATIONS_SAVED_TEXT = "Mình lưu rồi nha. Nghề bạn đang quan tâm: {names} 🎯"
+OCCUPATION_GONE_TEXT = "Mục này hiện chưa mở được trong danh mục. Bạn thử lại sau hoặc hỏi tư vấn viên nha."
 PROFILE_EVENT_ACK_TEXT = "Mình ghi nhận rồi nhé!"  # only when an event's graph ended in a handoff with no reply
 # FR-PRF-10: a returning student is offered the saved name when an assessment asks for it; the chip sends the name
 # as the student's reply, which the assessment then takes through set_name as usual.
@@ -61,6 +68,7 @@ class MessageSnapshot:
     profile_display_name: str | None = None  # the Student Profile's saved name, valid as a set_name (FR-PRF-10)
     # The newest stored block of a type, however old (the history window is short and a deep dive hides the card).
     latest_blocks: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    pressed_block: Mapping[str, Any] | None = None  # the block an occupation press names, already checked
 
 
 @dataclass(frozen=True)
@@ -118,19 +126,25 @@ def _block_text(block) -> str | None:
         return f"[Hệ thống hiển thị thẻ kết quả: {block.data.house.name}]"
     if block.type == "major_choices":
         return f"[Hệ thống hiển thị danh sách ngành để chọn: {', '.join(item.name for item in block.items)}]"
+    if block.type == "occupation_list":
+        return f"[Hệ thống hiển thị {block.title}: {', '.join(item.name for item in block.items)}]"
+    if block.type == "occupation_card":
+        return f"[Hệ thống hiển thị thẻ nghề: {block.title}]"
     if block.type == "knowledge_card":
         return f"[Hệ thống hiển thị: {block.title}]"
     return None  # suggestions are UI affordances, not conversation
 
 
 def interaction_summary(action: str, *, display_name: str | None = None, option_id: str | None = None,
-                        major_ids: Sequence[str] | None = None) -> str:
+                        major_ids: Sequence[str] | None = None,
+                        occupation_ids: Sequence[str] | None = None) -> str:
     """The user turn a model sees for a button press: one source for history and an interaction's graph."""
     if action == "explain_result":
         return EXPLAIN_REQUEST_TEXT
     if action in PROFILE_EVENT_TEXTS:
         return PROFILE_EVENT_TEXTS[action]
-    return summarize(action, display_name=display_name, option_id=option_id, major_ids=major_ids)
+    return summarize(action, display_name=display_name, option_id=option_id, major_ids=major_ids,
+                     occupation_ids=occupation_ids)
 
 
 def chat_history(views: Sequence[MessageView]) -> list[ChatMessage]:
@@ -144,7 +158,8 @@ def chat_history(views: Sequence[MessageView]) -> list[ChatMessage]:
                 history.append(UserMessage(interaction_summary(
                     view.interaction.action, display_name=view.text,
                     option_id=view.interaction.option_id,
-                    major_ids=getattr(view.interaction, "major_ids", None))))
+                    major_ids=getattr(view.interaction, "major_ids", None),
+                    occupation_ids=getattr(view.interaction, "occupation_ids", None))))
         elif view.role == "assistant":
             parts = [text for text in map(_block_text, view.blocks) if text]
             if parts:
@@ -174,6 +189,27 @@ def check_selection(snapshot: MessageSnapshot, request: SelectMajorsInteraction)
     ids = request.payload.major_ids
     if (block is None or block["block_id"] != request.payload.block_id or len(set(ids)) != len(ids)
             or len(ids) > block["max_select"] or not set(ids) <= {item["major_id"] for item in block["items"]}):
+        raise RuntimeSessionError(422, "INVALID_INPUT")
+
+
+def check_occupation_press(block: Mapping[str, Any] | None, latest: Mapping[str, Any] | None,
+                           request: SelectOccupationsInteraction | ViewOccupationInteraction) -> None:
+    """A card opens from any list or card of this conversation that names the entry; a pick is only taken from
+    the newest list of its major."""
+    if isinstance(request, SelectOccupationsInteraction):
+        ids = request.payload.occupation_ids
+        if (block is None or block["type"] != "occupation_list" or latest is None
+                or latest["block_id"] != block["block_id"] or len(set(ids)) != len(ids)
+                or len(ids) > block["max_select"]
+                or not set(ids) <= {item["occupation_id"] for item in block["items"]}):
+            raise RuntimeSessionError(422, "INVALID_INPUT")
+        return
+    if block is None or block["type"] not in ("occupation_list", "occupation_card"):
+        raise RuntimeSessionError(422, "INVALID_INPUT")
+    named = {niche["niche_id"] for niche in block.get("niches", ())}
+    for item in block.get("items", ()):
+        named |= {item["occupation_id"], *(niche["niche_id"] for niche in item.get("niches", ()))}
+    if request.payload.occupation_id not in named:
         raise RuntimeSessionError(422, "INVALID_INPUT")
 
 

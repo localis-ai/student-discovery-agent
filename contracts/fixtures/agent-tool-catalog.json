@@ -292,6 +292,55 @@
         ],
         "type": "object"
       }
+    },
+    {
+      "name": "career.list_occupations",
+      "version": 1,
+      "kind": "query",
+      "label": "Nghề theo ngành",
+      "summary": "Danh sách nghề và ngách của ngành từ catalog.",
+      "has_params": true,
+      "editor": "json",
+      "params_schema": {
+        "properties": {
+          "catalog_knowledge_base_id": {
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "type": "string"
+          },
+          "max_selected": {
+            "maximum": 10,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "catalog_knowledge_base_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "career.show_occupation",
+      "version": 1,
+      "kind": "query",
+      "label": "Thẻ nghề",
+      "summary": "Thẻ nội dung một nghề hoặc ngách từ catalog.",
+      "has_params": true,
+      "editor": "json",
+      "params_schema": {
+        "properties": {
+          "catalog_knowledge_base_id": {
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalog_knowledge_base_id"
+        ],
+        "type": "object"
+      }
     }
   ]
 }

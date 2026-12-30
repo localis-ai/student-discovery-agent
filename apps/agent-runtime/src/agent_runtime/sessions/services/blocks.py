@@ -11,6 +11,8 @@ from agent_runtime.sessions.schemas.activity import (
     KnowledgeCardBlock,
     MajorChoicesBlock,
     MarkdownBlock,
+    OccupationCardBlock,
+    OccupationListBlock,
     ProfileConfirmationBlock,
     ProfileFormBlock,
     ProfileReviewBlock,
@@ -83,6 +85,24 @@ def _degrade_major_choices(block: MajorChoicesBlock) -> TextBlock:
     return _text(block.block_id, "\n".join(lines))
 
 
+def _degrade_occupation_list(block: OccupationListBlock) -> TextBlock:
+    lines = [block.title]
+    for item in block.items:
+        lines.append(f"• {item.name}" + (f": {item.one_liner}" if item.one_liner else ""))
+        lines.extend(f"   - {niche.name}" for niche in item.niches)
+    return _text(block.block_id, "\n".join(lines))
+
+
+def _degrade_occupation_card(block: OccupationCardBlock) -> TypedBlock:
+    parts = [f"## {block.title}", *([block.notice] if block.notice else []),
+             *(f"### {section.label}\n{section.markdown}" for section in block.sections)]
+    content = "\n\n".join(parts)
+    try:
+        return MarkdownBlock(block_id=block.block_id, type="markdown", schema_version=1, content=content)
+    except ValidationError:
+        return _text(block.block_id, markdown_to_text(content))
+
+
 def _degrade_profile_confirmation(block: ProfileConfirmationBlock) -> TypedBlock:
     parts = []
     for item in block.fields:
@@ -116,6 +136,8 @@ _DEGRADE: dict[str, Callable[[TypedBlock], TypedBlock]] = {
     "suggestions": _degrade_suggestions,
     "knowledge_card": _degrade_knowledge_card,
     "major_choices": _degrade_major_choices,
+    "occupation_list": _degrade_occupation_list,
+    "occupation_card": _degrade_occupation_card,
     "profile_confirmation": _degrade_profile_confirmation,
     "profile_review": _degrade_profile_review,
     "profile_form": _degrade_profile_form,

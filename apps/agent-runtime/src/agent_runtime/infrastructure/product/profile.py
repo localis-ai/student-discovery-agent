@@ -151,6 +151,9 @@ class HttpProfilePort:
     def record_career_groups(self, major_ids: Sequence[str]) -> int:
         return self._revision("PUT", _PROFILE + "/career-groups", {"major_ids": list(major_ids)})
 
+    def record_occupations(self, occupations: Sequence[str]) -> int:
+        return self._revision("PUT", _PROFILE + "/career-occupations", {"occupation_ids": list(occupations)})
+
     def record_display_name(self, name: str) -> int:
         return self._revision("PUT", _PROFILE + "/display-name", {"display_name": name})
 

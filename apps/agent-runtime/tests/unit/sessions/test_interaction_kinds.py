@@ -47,11 +47,17 @@ def test_only_the_shapes_b02_executes_are_supported(name, expected):
 
 def test_declared_but_not_executable_kinds_are_explicit():
     assert {action for action, kind in INTERACTION_KINDS.items() if not kind.runs(_turn_for(action))} == {
-        "confirm_answer", "edit_answer", "select_majors"}  # a selection takes the message path, not an activity
+        "confirm_answer", "edit_answer",
+        "select_majors", "select_occupations", "view_occupation"}  # catalog presses take the message path, not an activity
 
 
 def _turn_for(action: str):
     examples = turn_examples()
+    press = {key: value for key, value in _BASE.items() if key != "activity_id"} | {"action": action}
+    if action == "select_occupations":
+        return parse_turn_input(press | {"payload": {"occupation_ids": ["occ"], "block_id": "block-1"}})
+    if action == "view_occupation":
+        return parse_turn_input(press | {"payload": {"occupation_id": "occ", "block_id": "block-1"}})
     return parse_turn_input({"set_name": examples["name_input"], "submit_answer": examples["option_input"],
                              "confirm_answer": examples["confirm_input"], "edit_answer": examples["edit_input"],
                              "select_majors": {key: value for key, value in _BASE.items() if key != "activity_id"}

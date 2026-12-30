@@ -551,7 +551,7 @@ components:
       properties:
         activity_id:
           nullable: true
-          description: null với select_majors.
+          description: null với thao tác trên catalog.
           type: string
           minLength: 1
           pattern: ^[A-Za-z0-9][A-Za-z0-9._-]*$
@@ -564,6 +564,12 @@ components:
             - edit_answer
             - explain_result
             - select_majors
+            - select_occupations
+            - view_occupation
+        occupation_ids:
+          type: array
+          items: {type: string}
+          nullable: true
         major_ids:
           type: array
           items: {type: string}

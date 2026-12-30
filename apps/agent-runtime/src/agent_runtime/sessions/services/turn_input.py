@@ -8,12 +8,15 @@ from agent_runtime.sessions.errors import RuntimeSessionError
 from agent_runtime.sessions.schemas.common import JsonObject
 from agent_runtime.sessions.schemas.responses import InteractionPart, MessageInput
 from agent_runtime.sessions.schemas.turn import (
+    CATALOG_ACTIONS,
     PROFILE_EVENT_ACTIONS,
     ConversationTurnInput,
     MessageTurnInput,
     ProfileEventInteraction,
     SelectMajorsInteraction,
+    SelectOccupationsInteraction,
     SetNameInteraction,
+    ViewOccupationInteraction,
 )
 from agent_runtime.sessions.services.activity import request_fingerprint
 
@@ -54,7 +57,7 @@ def parse_message_input(value: JsonObject) -> ConversationTurnInput:
         if part.expected_activity_revision is not None:
             raise RuntimeSessionError(422, "INVALID_INPUT")
         turn = {**base, "type": "message", "explain": {"activity_id": part.activity_id, **part.payload}}
-    elif isinstance(part, InteractionPart) and part.action == "select_majors":
+    elif isinstance(part, InteractionPart) and part.action in CATALOG_ACTIONS:
         # Belongs to no activity; an activity id or guard the client may still send names nothing here.
         turn = {**base, "type": "interaction", "action": part.action, "payload": part.payload}
     elif isinstance(part, InteractionPart) and part.action in PROFILE_EVENT_ACTIONS:
@@ -91,8 +94,9 @@ def is_profile_event(request: ConversationTurnInput) -> bool:
 
 def runs_as_message(request: ConversationTurnInput) -> bool:
     """Turns that need no activity take the message path (snapshot, plan, commit): messages, profile events and
-    major selections."""
-    return isinstance(request, MessageTurnInput | ProfileEventInteraction | SelectMajorsInteraction)
+    presses on a catalog block."""
+    return isinstance(request, MessageTurnInput | ProfileEventInteraction | SelectMajorsInteraction
+                      | SelectOccupationsInteraction | ViewOccupationInteraction)
 
 
 def normalize_display_name(value: str) -> str:

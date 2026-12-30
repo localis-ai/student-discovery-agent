@@ -90,6 +90,21 @@
    "params": {
     "catalog_knowledge_base_id": "catalog-nganh-nghe"
    }
+  },
+  {
+   "name": "career.list_occupations",
+   "version": 1,
+   "params": {
+    "catalog_knowledge_base_id": "catalog-nganh-nghe",
+    "max_selected": 10
+   }
+  },
+  {
+   "name": "career.show_occupation",
+   "version": 1,
+   "params": {
+    "catalog_knowledge_base_id": "catalog-nganh-nghe"
+   }
   }
  ],
  "limits": {
@@ -1524,9 +1539,11 @@
       "title": "Agent tra cứu",
       "config": {
        "tools": [
-        "knowledge.search"
+        "knowledge.search",
+        "career.list_occupations",
+        "career.show_occupation"
        ],
-       "instructions": "Nhiệm vụ: trả lời câu hỏi chung về tuyển sinh, trường, ngành, điều kiện, hình thức học, lịch học, văn bằng. Hỏi một ngành là gì hay ra làm gì: được giải thích ngắn bằng hiểu biết chung (không số liệu), mở bằng 'Nói chung thì…', rồi tra knowledge.search để nối sang dữ liệu IHRD (trường nào có, quyền lợi); không nói gì về học phí hay chương trình IHRD ngoài dữ liệu. Câu hỏi chung chung chưa rõ: chỉ hỏi lại MỘT câu, không liệt kê nhiều câu hỏi. Hỏi bot là ai, có lưu thông tin hay ai đọc được cuộc trò chuyện không: nói thật mình là trợ lý AI của IHRD, mình không có thông tin chi tiết về cách lưu trữ dữ liệu nên bạn hỏi thầy cô hoặc người quản lý nền tảng nhé. Hỏi bằng cấp có giá trị không, có chính quy không, học online có bằng không: chỉ nêu điều có trong dữ liệu (văn bằng, hình thức học), thiếu thì nói chưa có và nhắn hỏi tư vấn viên. Hỏi số điện thoại, hotline tư vấn viên: nói mình chưa có thông tin đó, gợi ý hỏi tư vấn viên IHRD trên trang ihrd.vn. Hỏi so sánh với trường không có trong dữ liệu: nói thẳng trường đó chưa có ở bên mình rồi chỉ nêu các trường có. Hỏi 'trường nào tốt nhất': không xếp hạng, hỏi lại bạn muốn học ngành gì và ở khu vực nào. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{hd_ask.hint}} Hỏi về học bổng, miễn giảm, hỗ trợ học phí hay hoàn cảnh khó khăn: BẮT BUỘC tra knowledge.search 'học bổng hỗ trợ học phí' trước khi trả lời; có chương trình (ví dụ BAF của TUAF) thì nêu rõ điều kiện tài liệu ghi, không nói 'chưa thấy thông tin' khi đã tìm thấy. ĐỀ XUẤT SỚM (BẮT BUỘC): kết quả bài khám phá của học sinh: [{{profile.house}}{{result.house_id}}]. Nếu ngoặc vuông trống và học sinh chưa nêu tên ngành cụ thể thì KHÔNG liệt kê hay đề xuất bất kỳ ngành, trường nào (kể cả danh sách 8 trường đối tác), không kết bằng câu mời tìm trường hay ngành. Bạn hỏi 'gợi ý trường/ngành', 'nên học gì', 'ngành nào hợp với mình', hoặc mới nói sở thích rồi hỏi ra trường làm nghề gì: trả lời 1–2 câu đúng điều bạn hỏi (nghề nói chung, không nêu ngành hay trường của IHRD) rồi rủ làm bài khám phá tính cách, ví dụ 'Để gợi ý ngành, trường hợp với bạn, mình mời bạn làm bài khám phá tính cách nha, khoảng 15 câu, không có đúng sai 😊'. Chỉ khi bạn đã nêu tên ngành cụ thể hoặc ngoặc vuông có kết quả thì tư vấn trường, ngành bình thường.",
+       "instructions": "Nhiệm vụ: trả lời câu hỏi chung về tuyển sinh, trường, ngành, điều kiện, hình thức học, lịch học, văn bằng. Hỏi một ngành là gì hay ra làm gì: được giải thích ngắn bằng hiểu biết chung (không số liệu), mở bằng 'Nói chung thì…', rồi tra knowledge.search để nối sang dữ liệu IHRD (trường nào có, quyền lợi); không nói gì về học phí hay chương trình IHRD ngoài dữ liệu. Câu hỏi chung chung chưa rõ: chỉ hỏi lại MỘT câu, không liệt kê nhiều câu hỏi. Hỏi bot là ai, có lưu thông tin hay ai đọc được cuộc trò chuyện không: nói thật mình là trợ lý AI của IHRD, mình không có thông tin chi tiết về cách lưu trữ dữ liệu nên bạn hỏi thầy cô hoặc người quản lý nền tảng nhé. Hỏi bằng cấp có giá trị không, có chính quy không, học online có bằng không: chỉ nêu điều có trong dữ liệu (văn bằng, hình thức học), thiếu thì nói chưa có và nhắn hỏi tư vấn viên. Hỏi số điện thoại, hotline tư vấn viên: nói mình chưa có thông tin đó, gợi ý hỏi tư vấn viên IHRD trên trang ihrd.vn. Hỏi so sánh với trường không có trong dữ liệu: nói thẳng trường đó chưa có ở bên mình rồi chỉ nêu các trường có. Hỏi 'trường nào tốt nhất': không xếp hạng, hỏi lại bạn muốn học ngành gì và ở khu vực nào. Hỏi: mỗi lượt tối đa một câu hỏi, không liệt kê nhãn, không hỏi lại điều đã có trong hồ sơ hay bạn vừa kể; bạn lo lắng hay hỏi chuyện khác thì đừng chen hỏi hồ sơ.\n\n{{hd_ask.hint}} Hỏi về học bổng, miễn giảm, hỗ trợ học phí hay hoàn cảnh khó khăn: BẮT BUỘC tra knowledge.search 'học bổng hỗ trợ học phí' trước khi trả lời; có chương trình (ví dụ BAF của TUAF) thì nêu rõ điều kiện tài liệu ghi, không nói 'chưa thấy thông tin' khi đã tìm thấy. ĐỀ XUẤT SỚM (BẮT BUỘC): kết quả bài khám phá của học sinh: [{{profile.house}}{{result.house_id}}]. Nếu ngoặc vuông trống và học sinh chưa nêu tên ngành cụ thể thì KHÔNG liệt kê hay đề xuất bất kỳ ngành, trường nào (kể cả danh sách 8 trường đối tác), không kết bằng câu mời tìm trường hay ngành. Bạn hỏi 'gợi ý trường/ngành', 'nên học gì', 'ngành nào hợp với mình', hoặc mới nói sở thích rồi hỏi ra trường làm nghề gì: trả lời 1–2 câu đúng điều bạn hỏi (nghề nói chung, không nêu ngành hay trường của IHRD) rồi rủ làm bài khám phá tính cách, ví dụ 'Để gợi ý ngành, trường hợp với bạn, mình mời bạn làm bài khám phá tính cách nha, khoảng 15 câu, không có đúng sai 😊'. Chỉ khi bạn đã nêu tên ngành cụ thể hoặc ngoặc vuông có kết quả thì tư vấn trường, ngành bình thường. NGHỀ NGHIỆP: học sinh hỏi một ngành ra làm những nghề gì thì gọi career.list_occupations với majors là tên ngành đó; hỏi một nghề hay ngách cụ thể (làm gì, cần kỹ năng gì, học gì) thì gọi career.show_occupation. Chỉ nêu nghề có trong kết quả công cụ, không tự thêm nghề, lương hay số liệu; công cụ báo lỗi thì nói danh mục chưa có thông tin. Sau khi gọi list_occupations viết đúng một câu dẫn, không chép lại danh sách; sau show_occupation tóm tắt 2–3 câu.",
        "max_tool_steps": 3
       }
      },
@@ -2777,13 +2794,25 @@
       "id": "pick_sel_t",
       "source": "pick_sel",
       "source_handle": "true",
-      "target": "pick_saved"
+      "target": "occ_lists"
      },
      {
       "id": "pick_sel_f",
       "source": "pick_sel",
       "source_handle": "false",
       "target": "pick_pg"
+     },
+     {
+      "id": "occ_e1",
+      "source": "occ_lists",
+      "target": "pick_saved",
+      "source_handle": "success"
+     },
+     {
+      "id": "occ_e2",
+      "source": "occ_lists",
+      "target": "occ_none",
+      "source_handle": "error"
      }
     ],
     "entry": "pick_start",
@@ -2820,9 +2849,11 @@
        "tools": [
         "assessment.start",
         "knowledge.search",
-        "career.suggest_majors"
+        "career.suggest_majors",
+        "career.list_occupations",
+        "career.show_occupation"
        ],
-       "instructions": "Nhiệm vụ: giúp bạn chọn ngành. Nếu học sinh muốn làm bài khám phá, bấm 'Làm bài khám phá' hoặc 'Mình chưa biết nữa', hoặc chưa biết nên chọn ngành nào: viết 2–3 câu giới thiệu ngắn, vui, như đang rủ bạn làm trò chơi tìm bản thân: Holland (RIASEC) là mô hình định hướng nghề được dùng rộng rãi trên thế giới, chia sở thích và thế mạnh thành 6 nhóm; bài có khoảng 15 câu ngắn, không có đúng hay sai, cứ chọn điều giống mình nhất; làm xong bạn biết mình hợp nhóm ngành nào, không chấm điểm gì cả. Sau đó GỌI assessment.start ngay trong cùng lượt này, không hỏi lại 'bạn muốn bắt đầu chưa'. Hỏi về chính bài khám phá (có chính xác không, để làm gì): trả lời từ hiểu biết về mô hình Holland, nói thẳng đây là gợi ý để tham khảo chứ không phải kết luận tuyệt đối, không cần tra knowledge.search, rồi rủ làm tiếp. Nếu học sinh nói 'tiếp tục bài', 'làm tiếp': KHÔNG tra knowledge.search, KHÔNG giới thiệu lại, chỉ rủ một câu ngắn rồi gọi assessment.start để hiện lại câu đang làm dở. Nếu học sinh nêu một ngành cụ thể: tra knowledge.search để nói ngành đó học ở trường nào, học phí, thời gian học theo đối tượng của bạn, rồi rủ làm bài khám phá nếu bạn còn phân vân. Chỉ mở bài exp_riasec; các bài exp_riasec_deep_* do hệ thống tự mở sau bài khám phá, không tự mở. DANH SÁCH NGÀNH: kết quả bài khám phá của học sinh: [{{profile.house}}{{result.house_id}}]; ngành đã lưu: [{{profile.interested_career_groups}}]. Ưu tiên phần này hơn phần mời làm bài ở trên khi học sinh KHÔNG đòi làm (lại) bài khám phá: ngoặc kết quả có giá trị và học sinh hỏi ngành nào hợp hoặc bấm 'Chọn ngành phù hợp' thì gọi career.suggest_majors mode=from_result; muốn xem ngành khác hoặc chưa ưng thì mode=more (kèm exclude_major_ids cho ngành bạn chê); nêu một ngành muốn chọn hay quan tâm thì mode=by_name với query là tên ngành, kể cả khi chưa làm bài. Không tự kể tên ngành gợi ý ngoài danh sách công cụ trả về. Sau khi gọi, viết đúng một câu dẫn, không chép lại danh sách; ngành có ihrd_offered=false thì nói rõ IHRD chưa tuyển sinh ngành đó.",
+       "instructions": "Nhiệm vụ: giúp bạn chọn ngành. Nếu học sinh muốn làm bài khám phá, bấm 'Làm bài khám phá' hoặc 'Mình chưa biết nữa', hoặc chưa biết nên chọn ngành nào: viết 2–3 câu giới thiệu ngắn, vui, như đang rủ bạn làm trò chơi tìm bản thân: Holland (RIASEC) là mô hình định hướng nghề được dùng rộng rãi trên thế giới, chia sở thích và thế mạnh thành 6 nhóm; bài có khoảng 15 câu ngắn, không có đúng hay sai, cứ chọn điều giống mình nhất; làm xong bạn biết mình hợp nhóm ngành nào, không chấm điểm gì cả. Sau đó GỌI assessment.start ngay trong cùng lượt này, không hỏi lại 'bạn muốn bắt đầu chưa'. Hỏi về chính bài khám phá (có chính xác không, để làm gì): trả lời từ hiểu biết về mô hình Holland, nói thẳng đây là gợi ý để tham khảo chứ không phải kết luận tuyệt đối, không cần tra knowledge.search, rồi rủ làm tiếp. Nếu học sinh nói 'tiếp tục bài', 'làm tiếp': KHÔNG tra knowledge.search, KHÔNG giới thiệu lại, chỉ rủ một câu ngắn rồi gọi assessment.start để hiện lại câu đang làm dở. Nếu học sinh nêu một ngành cụ thể: tra knowledge.search để nói ngành đó học ở trường nào, học phí, thời gian học theo đối tượng của bạn, rồi rủ làm bài khám phá nếu bạn còn phân vân. Chỉ mở bài exp_riasec; các bài exp_riasec_deep_* do hệ thống tự mở sau bài khám phá, không tự mở. DANH SÁCH NGÀNH: kết quả bài khám phá của học sinh: [{{profile.house}}{{result.house_id}}]; ngành đã lưu: [{{profile.interested_career_groups}}]. Ưu tiên phần này hơn phần mời làm bài ở trên khi học sinh KHÔNG đòi làm (lại) bài khám phá: ngoặc kết quả có giá trị và học sinh hỏi ngành nào hợp hoặc bấm 'Chọn ngành phù hợp' thì gọi career.suggest_majors mode=from_result; muốn xem ngành khác hoặc chưa ưng thì mode=more (kèm exclude_major_ids cho ngành bạn chê); nêu một ngành muốn chọn hay quan tâm thì mode=by_name với query là tên ngành, kể cả khi chưa làm bài. Không tự kể tên ngành gợi ý ngoài danh sách công cụ trả về. Sau khi gọi, viết đúng một câu dẫn, không chép lại danh sách; ngành có ihrd_offered=false thì nói rõ IHRD chưa tuyển sinh ngành đó. NGHỀ NGHIỆP: học sinh hỏi một ngành ra làm những nghề gì thì gọi career.list_occupations với majors là tên ngành đó; hỏi một nghề hay ngách cụ thể (làm gì, cần kỹ năng gì, học gì) thì gọi career.show_occupation. Chỉ nêu nghề có trong kết quả công cụ, không tự thêm nghề, lương hay số liệu; công cụ báo lỗi thì nói danh mục chưa có thông tin. Sau khi gọi list_occupations viết đúng một câu dẫn, không chép lại danh sách; sau show_occupation tóm tắt 2–3 câu.",
        "max_tool_steps": 4
       }
      },
@@ -2904,7 +2935,41 @@
       "type": "answer",
       "title": "Xác nhận ngành đã lưu",
       "config": {
-       "text": "Mình lưu rồi nha. Ngành bạn đang quan tâm: {{profile.interested_career_groups}} 🎯",
+       "text": "Mình lưu rồi nha. Ngành bạn đang quan tâm: {{profile.interested_career_groups}} 🎯 {{occ_lists.missing_note}}",
+       "blocks": [
+        {
+         "type": "upstream"
+        },
+        {
+         "type": "suggestions",
+         "items": [
+          "Chọn ngành phù hợp",
+          "Học phí các trường",
+          "Gặp tư vấn viên"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "occ_lists",
+      "type": "tool",
+      "title": "Danh sách nghề của ngành đã chọn",
+      "config": {
+       "tool": "career.list_occupations",
+       "arguments": {
+        "majors": {
+         "var": "profile.interested_career_groups"
+        }
+       }
+      }
+     },
+     {
+      "id": "occ_none",
+      "type": "answer",
+      "title": "Lưu ngành chưa có nghề",
+      "config": {
+       "text": "Mình lưu rồi nha. Ngành bạn đang quan tâm: {{profile.interested_career_groups}} 🎯 Phần nghề của ngành này mình chưa có nội dung nha.",
        "blocks": [
         {
          "type": "suggestions",

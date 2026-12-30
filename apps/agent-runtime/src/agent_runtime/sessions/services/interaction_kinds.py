@@ -15,6 +15,7 @@ class InteractionFacts:
     display_name: str | None = None
     option_id: str | None = None
     major_ids: Sequence[str] | None = None
+    occupation_ids: Sequence[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,14 @@ def _chose_majors(facts: InteractionFacts) -> str:
     return f"[Học sinh chọn ngành: {', '.join(facts.major_ids)}]"
 
 
+def _chose_occupations(facts: InteractionFacts) -> str:
+    return f"[Học sinh chọn nghề: {', '.join(facts.occupation_ids or ())}]"
+
+
+def _viewed_occupation(facts: InteractionFacts) -> str:
+    return f"[Học sinh mở thẻ nghề: {', '.join(facts.occupation_ids or ())}]"
+
+
 _KINDS = (
     InteractionKind("set_name", _typed_name, _always),
     InteractionKind("submit_answer", _chose_option, _option_answer),
@@ -58,6 +67,8 @@ _KINDS = (
     InteractionKind("edit_answer", _chose_option, _never),
     # A profile choice, not an activity step (it takes the message path); declared for its history wording.
     InteractionKind("select_majors", _chose_majors, _never),
+    InteractionKind("select_occupations", _chose_occupations, _never),
+    InteractionKind("view_occupation", _viewed_occupation, _never),
 )
 INTERACTION_KINDS: Mapping[str, InteractionKind] = {kind.action: kind for kind in _KINDS}
 
@@ -72,7 +83,9 @@ def is_supported(request: ConversationTurnInput) -> bool:
 
 
 def summarize(action: str, *, display_name: str | None = None, option_id: str | None = None,
-              major_ids: Sequence[str] | None = None) -> str:
+              major_ids: Sequence[str] | None = None,
+              occupation_ids: Sequence[str] | None = None) -> str:
     """The user turn a model sees for a press. An action no kind declares reads as an option choice, as before."""
-    facts = InteractionFacts(display_name=display_name, option_id=option_id, major_ids=major_ids)
+    facts = InteractionFacts(display_name=display_name, option_id=option_id, major_ids=major_ids,
+                             occupation_ids=occupation_ids)
     return INTERACTION_KINDS.get(action, INTERACTION_KINDS["submit_answer"]).summary(facts)

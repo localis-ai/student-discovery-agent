@@ -34,6 +34,14 @@ class MessageRepository:
             messages.c.blocks.contains([{"type": block_type}])).order_by(messages.c.ordinal.desc()).limit(1))
         return next((block for block in reversed(blocks or ()) if block.get("type") == block_type), None)
 
+    def find_block(self, session: Session, conversation_id: str, match: dict) -> dict | None:
+        """The newest committed block whose keys equal ``match``, e.g. ``{"block_id": ...}``."""
+        blocks = session.scalar(select(messages.c.blocks).where(
+            messages.c.conversation_id == conversation_id,
+            messages.c.blocks.contains([match])).order_by(messages.c.ordinal.desc()).limit(1))
+        return next((block for block in reversed(blocks or ())
+                     if all(block.get(key) == value for key, value in match.items())), None)
+
     def count_user(self, session: Session, conversation_id: str) -> int:
         """How many student messages the conversation has committed (``sys.turn_index`` of the next turn)."""
         return session.scalar(select(func.count()).select_from(messages).where(
